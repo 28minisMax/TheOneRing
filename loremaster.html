@@ -2594,11 +2594,12 @@
         const e = c.endurance / (c.maxEndurance || 1);
         return e <= 0 ? 'Down' : e <= 1 / 3 || c.wounded ? 'Nearly down' : e < 1 ? 'Hurt' : 'Unhurt';
       }
+      const SKILL_ORDER = ['awe', 'athletics', 'awareness', 'hunting', 'song', 'craft', 'enhearten', 'travel', 'insight', 'healing', 'courtesy', 'battle', 'persuade', 'stealth', 'scan', 'explore', 'riddle', 'lore'];
       function liveTable() {
         if (!live) return;
         const target = c => { const t = foeTarget(c), h = t && state.party.find(x => x.id === t.heroId); return t ? (isLive(h) ? h.liveId : t.name) : ''; };
         const t = {
-          who: liveParty().map(h => ({ i: h.liveId, n: h.name })),
+          who: liveParty().map(h => { let s = {}; try { s = JSON.parse(h.raw) || {}; } catch {} return { i: h.liveId, n: h.name, c: String(s.calling || '').slice(0, 40), k: SKILL_ORDER.map(k => Math.max(0, Math.min(9, Number(s.skills?.[k]) || 0))).join('') }; }), // skill ranks let a new player see what the group is missing
           fight: live.fight ? { key: live.fight, round: state.round } : null,
           foes: state.combatants.filter(c => c.side !== 'Hero' && c.shown).map(c => ({ i: c.id, n: c.alias || c.name, p: c.parry, h: hurtWord(c), o: target(c) })),
           council: state.council.shared ? { g: state.council.goal, s: state.council.successes, a: state.council.attempts, m: state.council.mood || 0, i: !!state.council.intro } : null,

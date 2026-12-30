@@ -228,6 +228,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .sets .opt, .shead { display: grid; grid-template-columns: 34px 1fr 1fr 1fr; text-align: center; margin-bottom: 6px; } .shead { font: 400 14px/1 var(--display); color: var(--red2); padding: 0 14px; } .sets .opt b { font-size: 21px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips span { padding: 3px 9px; background: var(--paper2); border-radius: 99px; font-size: 15px; }
+.tip { padding: 7px 10px; border-left: 3px solid #4a5a94; background: rgba(74,90,148,.08); color: var(--ink); } .helprow { margin: 2px 0 6px; } .helprow [aria-pressed="false"] { color: var(--muted); border-color: var(--rule); } .aims .opt { min-height: 42px; padding: 6px 10px; } .aims .opt b { font-size: 16px; } .sets .settip { grid-column: 1 / -1; padding-top: 2px; } .tips { margin: 0 0 8px; padding-left: 18px; font-size: 16px; } .trow .tb { flex: none; } .trow .tb button { white-space: nowrap; } .trow small { display: block; font-size: 14px; line-height: 1.25; color: var(--muted); }
 .prog { display: grid; grid-auto-flow: column; gap: 4px; } .prog i { height: 6px; border-radius: 3px; background: var(--rule); } .prog i.on { background: var(--red); }
 .bigname { margin: 0; font: 400 24px/1.15 var(--display); color: var(--red2); } #p-create .card p { margin: 0; }
 .sticky { position: sticky; top: var(--toph, 120px); z-index: 5; padding: 8px 10px; background: var(--paper2); border-radius: 5px; text-align: center; font-size: 19px; }
@@ -787,7 +788,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   /* choosing the Reward or Virtue that comes with a new rank */
   var pv = "", keep = {};
   function virtueOptions(s, cult) {
-    return '<option value="">Choose\u2026</option>' + VIRT.filter(function (v) { return !has(s, v[0]); }).map(function (v) { return '<option' + (pv === v[0] ? " selected" : "") + ' value="' + v[0] + '">' + v[0] + '</option>'; }).join("") +
+    return '<option value="">Choose\u2026</option>' + VIRT.filter(function (v) { return !has(s, v[0]); }).map(function (v) { return '<option' + (pv === v[0] ? " selected" : "") + ' value="' + v[0] + '">' + v[0] + ": " + v[1] + '</option>'; }).join("") +
       (cult && CULT_VIRT[s.culture] ? '<optgroup label="Of your people (pp. ' + VPAGE[s.culture] + ')">' + CULT_VIRT[s.culture].filter(function (v) { return !has(s, v); }).map(function (v) { return '<option' + (pv === v ? " selected" : "") + '>' + escH(v) + '</option>'; }).join("") + '</optgroup>' : "");
   }
   function virtueExtras(s, id) {
@@ -861,7 +862,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
 
   /* ================= creating a hero (pp. 28-51) ================= */
   var LS_DR = LS + "-draft", D = null;
-  function newDraft() { return { step: 0, cult: "", set: -1, plus: "", cfav: "", p2: "", p1: "", feats: [], name: "", age: "", call: "", favs: [], enemy: "", up: {}, arms: {}, armour: "", helm: false, shield: "", rew: "", virt: "", vx: null }; }
+  function newDraft() { return { step: 0, cult: "", set: -1, plus: "", cfav: "", p2: "", p1: "", feats: [], name: "", age: "", call: "", favs: [], enemy: "", up: {}, arms: {}, armour: "", helm: false, shield: "", rew: "", virt: "", vx: null, aim: "", help: true }; }
   try { D = Object.assign(newDraft(), JSON.parse(localStorage.getItem(LS_DR) || "{}")); } catch (e) { D = newDraft(); }
   if (!MAKE[D.cult]) D = newDraft();
   function keepDraft() { try { localStorage.setItem(LS_DR, JSON.stringify(D)); } catch (e) {} }
@@ -888,43 +889,163 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     return s;
   }
   function loadOf(s) { var h = function (x) { return s.halveArm ? Math.ceil(iv(x.l) / 2) : iv(x.l); }; return h(s.armour) + h(s.helm) + iv(s.shield.l) + s.gear.reduce(function (t, g) { return t + iv(g.l); }, 0); }
+  /* ---------- "Help me choose": hints while creating a hero. The matches are this tool's own suggestions, not rules. ---------- */
+  var SKILL_TIP = {
+    awe: "Impress people, or scare them", athletics: "Run, climb, jump and swim", awareness: "Notice danger you weren't looking for", hunting: "Track, trap and find food", song: "Sing, recite and lift the mood", craft: "Make and mend things, light a fire",
+    enhearten: "Encourage people and stir up a crowd", travel: "Lead a journey and judge the road", insight: "Read how someone feels and what they want", healing: "Treat wounds and sickness", courtesy: "Good manners and first impressions", battle: "Read a fight and use the ground",
+    persuade: "Talk someone round with reasons", stealth: "Sneak and hide", scan: "Search a room, find hidden things", explore: "Find the way in the wild", riddle: "Work things out, and talk without giving much away", lore: "Know about history, places and legends"
+  };
+  var PROF_TIP = { axes: "Hit hardest, but offer the least defence", bows: "Ranged. In a melee you need two friends up front", spears: "Best at piercing and holding foes off. Can be thrown", swords: "All-rounder: some defence, some piercing" };
+  var CULT_TIP = {
+    "Bardings": "Brave, likeable leaders. Good in a fight and in company, weaker on hidden or bookish things.",
+    "Dwarves of Durin's Folk": "Tough and hard to tire, even in heavy armour. Great travellers and searchers, but blunt company.",
+    "Elves of Lindon": "Quiet, sharp-eyed and learned. Fine archers, but not talkers or guides.",
+    "Hobbits of the Shire": "Sneaky, polite and hard to corrupt. Small weapons, but plenty of Hope.",
+    "Men of Bree": "Friendly all-rounders who are good with people, and make the whole group stronger. They start with no Battle skill.",
+    "Rangers of the North": "Capable at nearly everything in the wild. Strong fighters, but slow to regain Hope."
+  };
+  var CALL_TIP = {
+    "Captain": ["You encourage the others and speak for them.", "you start to enjoy giving orders for their own sake"], "Champion": ["You go looking for the fight, and people notice you.", "you reach for your weapon too quickly"],
+    "Messenger": ["You lead the way on the road, and are welcome at the end of it.", "you drift, and stop caring where you belong"], "Scholar": ["You are the one with the answers.", "you grow secretive and look down on others"],
+    "Treasure Hunter": ["You scout ahead, search and slip into places.", "you become greedy and suspicious"], "Warden": ["You keep watch, tend wounds and see through people.", "you doubt yourself and become afraid to act"]
+  };
+  var VIRT_TIP = { fight: "Hardiness", bow: "Prowess", talk: "Confidence", sneak: "Nimbleness", lore: "Confidence", heal: "Confidence", lead: "Confidence", road: "Hardiness" };
+  /* name, Attributes in order of use, skills in order of use, Callings, peoples, weapons in order of use */
+  var AIMS = {
+    fight: ["Fighting up close", ["str", "heart", "wits"], ["battle", "athletics", "awe"], ["Champion", "Captain"], ["Dwarves of Durin's Folk", "Rangers of the North", "Bardings"], ["axes", "swords", "spears", "bows"]],
+    bow: ["Archery", ["str", "wits", "heart"], ["scan", "awareness", "hunting"], ["Champion", "Warden"], ["Elves of Lindon", "Bardings", "Hobbits of the Shire"], ["bows", "spears", "swords", "axes"]],
+    talk: ["Talking", ["wits", "heart", "str"], ["persuade", "courtesy", "riddle", "insight"], ["Messenger", "Captain"], ["Men of Bree", "Hobbits of the Shire", "Bardings"], ["swords", "spears", "axes", "bows"]],
+    sneak: ["Sneaking", ["wits", "str", "heart"], ["stealth", "scan", "explore"], ["Treasure Hunter"], ["Hobbits of the Shire", "Elves of Lindon"], ["swords", "bows", "spears", "axes"]],
+    lore: ["Knowing things", ["wits", "str", "heart"], ["lore", "riddle", "craft"], ["Scholar"], ["Elves of Lindon", "Dwarves of Durin's Folk"], ["spears", "swords", "bows", "axes"]],
+    heal: ["Healing", ["heart", "wits", "str"], ["healing", "insight", "enhearten"], ["Warden"], ["Rangers of the North", "Hobbits of the Shire"], ["spears", "swords", "bows", "axes"]],
+    lead: ["Leading", ["heart", "str", "wits"], ["enhearten", "battle", "persuade"], ["Captain"], ["Bardings", "Men of Bree"], ["swords", "axes", "spears", "bows"]],
+    road: ["Finding the way", ["heart", "wits", "str"], ["travel", "explore", "awareness", "hunting"], ["Messenger", "Treasure Hunter"], ["Dwarves of Durin's Folk", "Rangers of the North"], ["spears", "bows", "axes", "swords"]]
+  };
+  var NEED = [["travel", "a Guide for journeys"], ["explore", "a Scout"], ["awareness", "a Look-out"], ["hunting", "a Hunter"], ["healing", "a healer"], ["persuade", "someone persuasive"], ["lore", "someone who knows lore"]];
+  function help() { return D.help !== false; }
+  function aim() { return AIMS[D.aim] || null; }
+  function tip(t) { return help() ? t : ""; }
+  function fit(on) { return help() && on ? ' <i class="tag">Good fit</i>' : ""; }
+  function note(t) { return help() && t ? '<p class="note tip">' + t + '</p>' : ""; }
+  function list_(a, w) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " " + (w || "and") + " " + a[a.length - 1]; }
+  /* the others in the live session: { n: name, c: Calling, k: "18 skill ranks" } */
+  function mates() { return LV && lvTab && lvTab.who ? lvTab.who.filter(function (w) { return w.i !== LV.id && /^\d{18}$/.test(w.k || ""); }) : []; }
+  function gaps() {
+    var m = mates(), ks = Object.keys(SKILL_ATTR); if (!m.length) return [];
+    return NEED.filter(function (n) { return !m.some(function (w) { return +w.k[ks.indexOf(n[0])] >= 2; }); });
+  }
+  function wanted(k) { var a = aim(); return !!a && a[2].indexOf(k) >= 0; }
+  function missing(k) { return gaps().some(function (g) { return g[0] === k; }); }
+  function groupNote() {
+    if (!help()) return ""; var m = mates(), g = gaps(); if (!m.length) return "";
+    return note("<b>Your group so far:</b> " + escH(list_(m.map(function (w) { return w.n + (w.c ? " (" + w.c + ")" : ""); }))) + ". " + (g.length ? "You don't yet have " + list_(g.map(function (x) { return x[1] + " (" + SKILL_NAME[x[0]] + ")"; }), "or") + "." : "The main jobs are covered, so play what you like."));
+  }
+  function helpBar() {
+    var last = D.step === STEPS.length - 1;
+    return '<div class="btnrow helprow"><button type="button" class="actbtn sm" data-act="mkhelp" aria-pressed="' + help() + '">Help me choose: ' + (help() ? "on" : "off") + '</button>' + (help() && !last ? act("mksuggest", "Suggest for me", "actbtn sm") : "") + '</div>';
+  }
+  function aimPicker() {
+    if (!help()) return "";
+    return '<p class="note"><b>What would you like to be good at?</b> This only adds \u201cGood fit\u201d tags. Every choice stays open, and any mix can work.</p><div class="two aims">' + Object.keys(AIMS).map(function (k) { return opt("aim", k, AIMS[k][0], "", D.aim === k); }).join("") + '</div><p class="note"><b>Now pick your people.</b></p>';
+  }
+  function setScore(i) { var a = MAKE[D.cult].a[i], o = aim()[1], w = [3, 1.2, 1], t = 0; o.forEach(function (x, n) { t += w[n] * a[["str", "heart", "wits"].indexOf(x)]; }); return t; }
+  function bestSet() { var b = 0; for (var i = 1; i < 6; i++) if (setScore(i) > setScore(b)) b = i; return b; }
+  function setTip(a) {
+    var hi = Math.max.apply(0, a), lo = Math.min.apply(0, a), T = ["Fighting and physical skills", "Hope, leading and travelling", "Parry, talking and sneaking"], W = ["body", "heart", "wits"];
+    if (hi - lo <= 2) return "Balanced";
+    var top = []; a.forEach(function (x, i) { if (x === hi) top.push(i); });
+    return top.length > 1 ? "Strong in " + W[top[0]] + " and " + W[top[1]] + ", weak in " + W[a.indexOf(lo)] : T[top[0]];
+  }
+  function skillGuide() { return help() ? more("What every skill does", ATTRS.map(function (a) { return '<p><b>' + a[1] + '</b></p><ul class="tips">' + SKILLS[a[0]].map(function (s) { return '<li><b>' + s[1] + ':</b> ' + SKILL_TIP[s[0]] + '.</li>'; }).join("") + '</ul>'; }).join("") + '<p class="note">Pages 61\u201365.</p>') : ""; }
+  function gearTip(l, e, s) {
+    var room = e - l, two = s.gear.filter(function (g) { return g.n; }), o = [];
+    o.push(room >= 14 ? "You travel light and can take a lot before you tire." : room >= 8 ? "A fair balance of protection and stamina." : "This will tire you quickly. Try lighter armour or a smaller shield.");
+    if (!s.armour.n && !s.helm.n) o.push("With no armour you roll only the Feat die against a Piercing Blow.");
+    if (s.shield.n && two.length && two.every(function (g) { return /2-handed/.test(g.t); })) o.push("Your weapons all need two hands, so the shield won't help while you use them.");
+    if (!two.length) o.push("You haven't picked a weapon yet.");
+    return note(o.join(" "));
+  }
+  function readyTip(s) {
+    if (!help()) return ""; var ks = Object.keys(SKILL_ATTR), sc = function (k) { return s.skills[k] * 3.5 + (s.fav[k] ? 2 : 0) + s[SKILL_ATTR[k]]; };
+    var top = ks.filter(function (k) { return s.skills[k] > 0; }).sort(function (a, b) { return sc(b) - sc(a); }).slice(0, 4), R = { travel: "Guide", explore: "Scout", awareness: "Look-out", hunting: "Hunter" }, role = Object.keys(R).sort(function (a, b) { return sc(b) - sc(a) || missing(b) - missing(a); })[0];
+    var fills = gaps().filter(function (g) { return s.skills[g[0]] >= 2; });
+    return note("<b>You'll be best at</b> " + list_(top.map(function (k) { return SKILL_NAME[k]; })) + ". On a journey, you'd suit being the <b>" + R[role] + "</b>." + (fills.length ? " You give the group " + list_(fills.map(function (g) { return g[1]; })) + "." : ""));
+  }
+  /* fill in this step with something sensible; it can all be changed */
+  var CULT_AIM = { "Bardings": "lead", "Dwarves of Durin's Folk": "fight", "Elves of Lindon": "bow", "Hobbits of the Shire": "sneak", "Men of Bree": "talk", "Rangers of the North": "road" };
+  function nextOf(a, now) { return a[(a.indexOf(now) + 1) % a.length]; }
+  function suggest() {
+    var before = JSON.stringify(D), msg = "", m = MAKE[D.cult], name = STEPS[D.step][0];
+    if (!aim() && D.cult && D.step) D.aim = CULT_AIM[D.cult];
+    var a = aim(), first = function (w, from) { return w.filter(function (x) { return from.indexOf(x) >= 0; })[0] || from[0]; };
+    if (name === "Your people") { var pick = nextOf(a ? a[4] : CULT_NAMES, D.cult); createClick("cult:" + pick); msg = pick + "."; }
+    if (name === "Attributes") { D.set = bestSet(); if (m.plus) D.plus = a[1][0]; msg = "Set " + (D.set + 1) + "."; }
+    if (name === "Skills and weapons") { D.up = {}; D.cfav = first(a[2], m.f); D.favs = D.favs.filter(function (k) { return k !== D.cfav; }); D.p2 = first(a[5], m.p); D.p1 = first(a[5].filter(function (p) { return p !== D.p2; }), PROFS.map(function (p) { return p[0]; }).filter(function (p) { return p !== D.p2; })); msg = SKILL_NAME[D.cfav] + ", " + PROF_NAME[D.p2] + " and " + PROF_NAME[D.p1] + "."; }
+    if (name === "Who you are") { var f = m.d.split(","), i = D.feats.length === 2 ? f.indexOf(D.feats[0]) + 2 : 0; D.feats = [f[i % f.length], f[(i + 1) % f.length]]; msg = list_(D.feats) + "." + (D.name.trim() ? "" : " The name is up to you."); }
+    if (name === "Your Calling") {
+      var c = nextOf(a[3], D.call), cf = CALL[c].f.filter(function (k) { return k !== D.cfav; }); D.call = c; D.virt = "";
+      D.favs = cf.sort(function (x, y) { return (wanted(y) - wanted(x)) || (missing(y) - missing(x)); }).slice(0, 2); D.enemy = c === "Champion" ? D.enemy || "Orcs" : ""; msg = c + ".";
+    }
+    if (name === "Previous experience") {
+      D.up = {}; var left = function () { return 10 - spent(); }, buy = function (k, cap) { var x = costs(k)[nowRank(k)]; if (!x || x > left() || nowRank(k) >= cap) return false; D.up[k] = (D.up[k] || 0) + 1; return true; };
+      if (D.aim === "fight" || D.aim === "bow") buy("prof." + D.p2, 3);
+      var S = a[2].concat(gaps().map(function (g) { return g[0]; }).filter(function (k) { return !wanted(k); }).slice(0, 2)).map(function (k) { return "skills." + k; }), go = true;
+      while (go) { go = false; S.slice().sort(function (x, y) { return nowRank(x) - nowRank(y); }).some(function (k) { return (go = buy(k, 3)); }); }
+      ["awareness", "travel", "healing", "courtesy", "athletics", "explore", "stealth", "scan", "insight"].concat(Object.keys(SKILL_ATTR)).map(function (k) { return "skills." + k; }).sort(function (x, y) { return nowRank(x) - nowRank(y); }).forEach(function (k) { if (left()) buy(k, 3); });
+      msg = "All 10 points spent.";
+    }
+    if (name === "War gear") {
+      D.arms = {}; var W = { axes: ["Axe"], bows: ["Bow"], spears: ["Spear", "Short Spear"], swords: ["Sword", "Short Sword"] };
+      PROFS.forEach(function (p) { if (nowRank("prof." + p[0]) > 0) D.arms[p[0]] = W[p[0]].filter(allowed)[0] || ""; });
+      D.armour = D.shield = ""; D.helm = false; var room = D.aim === "fight" || D.aim === "lead" ? 10 : 12, ok = function () { var s = build(false); return s.str + s.eoff - loadOf(s) >= room; }, tryIt = function (k, names) { names.filter(allowed).some(function (n) { D[k] = n; if (ok()) return true; D[k] = ""; }); };
+      if (D.aim !== "bow") tryIt("shield", ["Buckler"]); tryIt("armour", ["Coat of Mail", "Mail-shirt", "Leather Corslet", "Leather Shirt"]);
+      if (D.shield) tryIt("shield", ["Great Shield", "Shield", "Buckler"]); D.helm = true; if (!ok()) D.helm = false; msg = list_(Object.keys(D.arms).map(function (k) { return D.arms[k]; }).concat(D.armour || [], D.shield || [], D.helm ? "Helm" : []).filter(Boolean)) + ".";
+    }
+    if (name === "Reward and Virtue") {
+      var s = build(false), r = rewardList(s), main = s.gear.reduce(function (b, g, i) { return g.p === D.p2 ? i : b; }, 0), ids = r.map(function (x) { return x[0]; });
+      D.rew = first(D.aim === "fight" || D.aim === "bow" || D.aim === "lead" ? ["Grievous|g" + main] : ["Close-fitting|armour", "Reinforced|shield", "Grievous|g" + main], ids) || ""; D.virt = VIRT_TIP[D.aim]; D.vx = null;
+      msg = (D.rew ? D.rew.split("|")[0] + " and " : "") + D.virt + ".";
+    }
+    keepDraft(); paintCreate(); toast("Suggested: " + msg + " Tap here to undo.", false, function () { D = JSON.parse(before); keepDraft(); paintCreate(); });
+  }
+
   var STEPS = [
-    ["Your people", function () { return Object.keys(MAKE).map(function (c) { var m = MAKE[c]; return opt("cult", c, escH(c), "<b>" + m.b + ".</b> " + m.bt + " " + CULT[c].liv + ". Page " + m.pg + ".", D.cult === c); }).join(""); }, function () { return D.cult ? "" : "Pick a people."; }],
+    ["Your people", function () { return aimPicker() + groupNote() + Object.keys(MAKE).map(function (c) { var m = MAKE[c]; return opt("cult", c, escH(c) + fit(aim() && aim()[4].indexOf(c) >= 0), tip(CULT_TIP[c] + "<br>") + "<b>" + m.b + ".</b> " + m.bt + " " + CULT[c].liv + ". Page " + m.pg + ".", D.cult === c); }).join(""); }, function () { return D.cult ? "" : "Pick a people."; }],
     ["Attributes", function () {
       var m = MAKE[D.cult], c = CULT[D.cult];
-      return '<p class="note">Pick one set, or roll for it. Strength is body, Heart is feeling, Wits is mind.</p>' + act("mkroll", "Roll a die for me") + '<div class="sets"><div class="shead"><span></span><span>Str</span><span>Heart</span><span>Wits</span></div>' + m.a.map(function (a, i) { return '<button type="button" class="opt" data-c="set:' + i + '" aria-pressed="' + (D.set === i) + '"><span>' + (i + 1) + '</span><b>' + a.join("</b><b>") + '</b></button>'; }).join("") + '</div>' +
+      return '<p class="note">Pick one set, or roll for it. Strength is body, Heart is feeling, Wits is mind.</p>' + note("Higher is easier: your target is 20 minus the Attribute, so Strength 6 means rolling 14 or more. All attacks use Strength.") + act("mkroll", "Roll a die for me") + '<div class="sets"><div class="shead"><span></span><span>Str</span><span>Heart</span><span>Wits</span></div>' + m.a.map(function (a, i) { return '<button type="button" class="opt" data-c="set:' + i + '" aria-pressed="' + (D.set === i) + '"><span>' + (i + 1) + '</span><b>' + a.join("</b><b>") + '</b>' + (help() ? '<span class="settip">' + setTip(a) + fit(aim() && bestSet() === i) + '</span>' : "") + '</button>'; }).join("") + '</div>' +
         (m.plus ? '<p class="note"><b>Kings of Men:</b> add 1 to one Attribute.</p><div class="seg">' + ATTRS.map(function (a) { return '<button type="button" data-c="plus:' + a[0] + '" aria-pressed="' + (D.plus === a[0]) + '">' + a[1] + '</button>'; }).join("") + '</div>' : "") +
-        (D.set >= 0 ? (function () { var a = attrs(); return '<p class="note">Endurance <b>' + (a[0] + c.e) + '</b> \u00b7 Hope <b>' + (a[1] + c.h) + '</b> \u00b7 Parry <b>' + (a[2] + c.p) + '</b><br>Target Numbers: Strength <b>' + (20 - a[0]) + '</b>, Heart <b>' + (20 - a[1]) + '</b>, Wits <b>' + (20 - a[2]) + '</b></p>'; })() : "");
+        (D.set >= 0 ? (function () { var a = attrs(); return '<p class="note">Endurance <b>' + (a[0] + c.e) + '</b> \u00b7 Hope <b>' + (a[1] + c.h) + '</b> \u00b7 Parry <b>' + (a[2] + c.p) + '</b><br>Target Numbers: Strength <b>' + (20 - a[0]) + '</b>, Heart <b>' + (20 - a[1]) + '</b>, Wits <b>' + (20 - a[2]) + '</b></p>'; })() + note("<b>Endurance</b> is how much you can take. <b>Hope</b> buys extra dice when it matters. <b>Parry</b> makes you harder to hit.") : "");
     }, function () { return D.set < 0 ? "Pick a set of Attributes." : MAKE[D.cult].plus && !D.plus ? "Choose the Attribute to raise." : ""; }],
     ["Skills and weapons", function () {
       var m = MAKE[D.cult], s = sk(m.s);
-      return '<p class="note">Your people taught you these:</p><div class="chips">' + Object.keys(s).filter(function (k) { return s[k]; }).map(function (k) { return '<span>' + SKILL_NAME[k] + ' <b>' + s[k] + '</b></span>'; }).join("") + '</div><p class="note"><b>One is Favoured.</b> Which?</p><div class="two">' + m.f.map(function (k) { return opt("cfav", k, SKILL_NAME[k], "", D.cfav === k); }).join("") + '</div><p class="note"><b>Best weapon skill</b> (rank 2):</p><div class="two">' + m.p.map(function (k) { return opt("p2", k, PROF_NAME[k], "", D.p2 === k); }).join("") + '</div><p class="note"><b>Second weapon skill</b> (rank 1):</p><div class="two">' + PROFS.filter(function (p) { return p[0] !== D.p2; }).map(function (p) { return opt("p1", p[0], p[1], "", D.p1 === p[0]); }).join("") + '</div>';
+      return '<p class="note">Your people taught you these:</p><div class="chips">' + Object.keys(s).filter(function (k) { return s[k]; }).map(function (k) { return '<span>' + SKILL_NAME[k] + ' <b>' + s[k] + '</b></span>'; }).join("") + '</div>' + skillGuide() + '<p class="note"><b>One is Favoured.</b> Which?</p>' + note("For a Favoured skill you roll two Feat dice and keep the better one, so pick something you'll use a lot.") + '<div class="two">' + m.f.map(function (k) { return opt("cfav", k, SKILL_NAME[k] + fit(wanted(k)), tip(SKILL_TIP[k]), D.cfav === k); }).join("") + '</div><p class="note"><b>Best weapon skill</b> (rank 2):</p><div class="two">' + m.p.map(function (k) { return opt("p2", k, PROF_NAME[k], tip(PROF_TIP[k]), D.p2 === k); }).join("") + '</div><p class="note"><b>Second weapon skill</b> (rank 1):</p><div class="two">' + PROFS.filter(function (p) { return p[0] !== D.p2; }).map(function (p) { return opt("p1", p[0], p[1], tip(PROF_TIP[p[0]]), D.p1 === p[0]); }).join("") + '</div>';
     }, function () { return !D.cfav ? "Pick your Favoured skill." : !D.p2 || !D.p1 ? "Pick both weapon skills." : ""; }],
-    ["Who you are", function () { return '<label class="fld"><span>Name</span><input class="box" data-ci="name" value="' + escH(D.name) + '" autocomplete="off"></label><label class="fld"><span>Age</span><input class="box" data-ci="age" inputmode="numeric" value="' + escH(D.age) + '" autocomplete="off"></label><p class="note">Names and usual ages are on page ' + MAKE[D.cult].pg + ' and the page after.</p><p class="note"><b>Two Distinctive Features:</b></p><div class="two">' + MAKE[D.cult].d.split(",").map(function (f) { return opt("feat", f, f, "", D.feats.indexOf(f) >= 0); }).join("") + '</div>'; }, function () { return !D.name.trim() ? "Give your hero a name." : D.feats.length !== 2 ? "Pick two Features." : ""; }],
+    ["Who you are", function () { return '<label class="fld"><span>Name</span><input class="box" data-ci="name" value="' + escH(D.name) + '" autocomplete="off"></label><label class="fld"><span>Age</span><input class="box" data-ci="age" inputmode="numeric" value="' + escH(D.age) + '" autocomplete="off"></label><p class="note">Names and usual ages are on page ' + MAKE[D.cult].pg + ' and the page after.</p><p class="note"><b>Two Distinctive Features:</b></p>' + note("These describe your hero. When one fits what you're doing, spending a Hope gives you 2 extra dice instead of 1. Pick two that will come up often.") + '<div class="two">' + MAKE[D.cult].d.split(",").map(function (f) { return opt("feat", f, f, "", D.feats.indexOf(f) >= 0); }).join("") + '</div>'; }, function () { return !D.name.trim() ? "Give your hero a name." : D.feats.length !== 2 ? "Pick two Features." : ""; }],
     ["Your Calling", function () {
-      return Object.keys(CALL).map(function (c) { var x = CALL[c]; return opt("call", c, c, x.t + " Gives " + x.d + ". Shadow Path: " + x.p + ".", D.call === c); }).join("") +
-        (D.call ? '<p class="note"><b>Two more Favoured skills:</b></p><div class="two">' + CALL[D.call].f.map(function (k) { return opt("fav", k, SKILL_NAME[k], D.cfav === k ? "Already Favoured" : "", D.favs.indexOf(k) >= 0, D.cfav === k); }).join("") + '</div>' : "") +
+      return note("Your Calling is why you left home. It gives you two more Favoured skills and hints at how the Shadow might change you.") + groupNote() + Object.keys(CALL).map(function (c) { var x = CALL[c]; return opt("call", c, c + fit(aim() && aim()[3].indexOf(c) >= 0), x.t + (help() ? " " + CALL_TIP[c][0] + "<br><b>Skills:</b> " + x.f.map(function (k) { return SKILL_NAME[k]; }).join(", ") + ".<br><b>If the Shadow wins:</b> " + CALL_TIP[c][1] + " (" + x.p + ")." : " Gives " + x.d + ". Shadow Path: " + x.p + "."), D.call === c); }).join("") +
+        (D.call ? '<p class="note"><b>Two more Favoured skills:</b></p><div class="two">' + CALL[D.call].f.map(function (k) { return opt("fav", k, SKILL_NAME[k] + fit(D.cfav !== k && wanted(k)), D.cfav === k ? "Already Favoured" : tip(SKILL_TIP[k]), D.favs.indexOf(k) >= 0, D.cfav === k); }).join("") + '</div>' : "") +
         (D.call === "Champion" ? '<p class="note"><b>Enemy-lore:</b> which enemy do you know?</p><div class="two">' + ENEMIES.map(function (e) { return opt("enemy", e, e, "", D.enemy === e); }).join("") + '</div>' : "");
     }, function () { return !D.call ? "Pick a Calling." : D.favs.length !== 2 ? "Pick two Favoured skills." : D.call === "Champion" && !D.enemy ? "Pick an enemy." : ""; }],
     ["Previous experience", function () {
-      var left = 10 - spent(), row = function (k, n) { var r = nowRank(k), c = costs(k)[r], up = D.up[k] || 0; return '<div class="trow"><span>' + n + ' <i>' + r + (up ? " (+" + up + ")" : "") + '</i></span><span class="tb"><button type="button" class="actbtn sm" data-c="down:' + k + '"' + (up ? "" : " disabled") + ' aria-label="Lower ' + n + '">\u2212</button><button type="button" class="actbtn sm" data-c="up:' + k + '"' + (c && c <= left ? "" : " disabled") + '>' + (c ? "+1 for " + c : "Full") + '</button></span></div>'; };
-      return '<p class="sticky"><b>' + left + '</b> of 10 points left</p><p class="note"><b>Weapon skills</b></p>' + PROFS.map(function (p) { return row("prof." + p[0], p[1]); }).join("") + '<p class="note"><b>Skills</b></p>' + Object.keys(SKILL_ATTR).map(function (k) { return row("skills." + k, SKILL_NAME[k] + ([D.cfav].concat(D.favs).indexOf(k) >= 0 ? " \u2605" : "")); }).join("");
+      var left = 10 - spent(), row = function (k, n, t) { var r = nowRank(k), c = costs(k)[r], up = D.up[k] || 0; return '<div class="trow"><span>' + n + ' <i>' + r + (up ? " (+" + up + ")" : "") + '</i>' + (t ? '<small>' + t + '</small>' : "") + '</span><span class="tb"><button type="button" class="actbtn sm" data-c="down:' + k + '"' + (up ? "" : " disabled") + ' aria-label="Lower ' + n + '">\u2212</button><button type="button" class="actbtn sm" data-c="up:' + k + '"' + (c && c <= left ? "" : " disabled") + '>' + (c ? "+1 for " + c : "Full") + '</button></span></div>'; };
+      return '<p class="sticky"><b>' + left + '</b> of 10 points left</p>' + note("Each rank adds a die, about 3 or 4 to a roll. A first rank in a skill costs only 1, so it's a cheap way to cover something. Weapon ranks cost more.") + groupNote() + '<p class="note"><b>Weapon skills</b></p>' + PROFS.map(function (p) { return row("prof." + p[0], p[1], tip(PROF_TIP[p[0]])); }).join("") + '<p class="note"><b>Skills</b></p>' + Object.keys(SKILL_ATTR).map(function (k) { return row("skills." + k, SKILL_NAME[k] + ([D.cfav].concat(D.favs).indexOf(k) >= 0 ? " \u2605" : ""), tip(SKILL_TIP[k] + (missing(k) ? ". <b>Your group needs this</b>" : wanted(k) ? ". <b>Good fit</b>" : ""))); }).join("");
     }, function () { return ""; }],
     ["War gear", function () {
-      var o = '<p class="note">One weapon for each weapon skill you have, and any armour, helm and shield. Heavy gear tires you sooner.</p>';
+      var o = '<p class="note">One weapon for each weapon skill you have, and any armour, helm and shield. Heavy gear tires you sooner.</p>' + note("<b>Damage</b> is Endurance the foe loses. <b>Injury</b> is how hard a Piercing Blow is to survive. <b>Load</b> counts against you: once your Endurance drops to your Load, you are Weary and low dice count for nothing.");
       PROFS.forEach(function (p) { if (nowRank("prof." + p[0]) > 0) o += '<label class="fld"><span>' + p[1] + '</span><select class="box" data-cs="arms.' + p[0] + '"><option value="">None</option>' + Object.keys(ARMS).filter(function (n) { return ARMS[n][0] === p[0] && allowed(n); }).map(function (n) { var w = ARMS[n]; return '<option value="' + n + '"' + (D.arms[p[0]] === n ? " selected" : "") + '>' + n + ": damage " + w[1] + ", Injury " + w[2] + ", Load " + w[3] + '</option>'; }).join("") + '</select></label>'; });
       [["armour", "Armour"], ["shield", "Shield"]].forEach(function (x) { o += '<label class="fld"><span>' + x[1] + '</span><select class="box" data-cs="' + x[0] + '"><option value="">None</option>' + PRESETS[x[0]].map(function (q) { var ok = allowed(q[0]); return '<option value="' + q[0] + '"' + (D[x[0]] === q[0] ? " selected" : "") + (ok ? "" : " disabled") + '>' + q[0] + ": " + (x[0] === "armour" ? "Protection " : "Parry +") + q[1] + ", Load " + q[2] + (ok ? "" : NEEDS[q[0]] && lvl(D.cult) < LIVING.indexOf(NEEDS[q[0]]) ? " (needs " + NEEDS[q[0]] + " living)" : " (not for your people)") + '</option>'; }).join("") + '</select></label>'; });
       o += opt("helm", "x", "Helm", "Protection +1d, Load 4", D.helm);
-      var s = build(false), l = loadOf(s), e = s.str + s.eoff; return o + '<p class="note' + (l >= e - 6 ? " warnline" : "") + '">Load <b>' + l + '</b>. You will be Weary once Endurance falls from ' + e + ' to ' + l + '.</p>';
+      var s = build(false), l = loadOf(s), e = s.str + s.eoff; return o + '<p class="note' + (l >= e - 6 ? " warnline" : "") + '">Load <b>' + l + '</b>. You will be Weary once Endurance falls from ' + e + ' to ' + l + '.</p>' + gearTip(l, e, s);
     }, function () { return ""; }],
     ["Reward and Virtue", function () {
       var s = build(false), r = rewardList(s);
-      return '<label class="fld"><span>Reward</span><select class="box" data-cs="rew"><option value="">Choose\u2026</option>' + r.map(function (x) { return '<option value="' + escH(x[0]) + '"' + (D.rew === x[0] ? " selected" : "") + '>' + escH(x[1]) + " (" + REWT[x[0].split("|")[0]] + ')</option>'; }).join("") + '</select></label>' + (r.length ? "" : '<p class="note">Go back and pick some gear first.</p>') +
+      return note("A <b>Reward</b> improves one piece of gear. A <b>Virtue</b> improves you. For you, <b>" + (aim() ? VIRT_TIP[D.aim] : "Hardiness</b> or <b>Confidence") + "</b> would be a solid Virtue.") + '<label class="fld"><span>Reward</span><select class="box" data-cs="rew"><option value="">Choose\u2026</option>' + r.map(function (x) { return '<option value="' + escH(x[0]) + '"' + (D.rew === x[0] ? " selected" : "") + '>' + escH(x[1]) + " (" + REWT[x[0].split("|")[0]] + ')</option>'; }).join("") + '</select></label>' + (r.length ? "" : '<p class="note">Go back and pick some gear first.</p>') +
         '<label class="fld"><span>Virtue</span><select class="box" data-cv>' + (pv = D.virt, virtueOptions(s, false)) + '</select></label>' + virtueExtras(s, "cv");
     }, function () { return !rewardList(build(false)).some(function (r) { return r[0] === D.rew; }) ? "Pick a Reward." : !D.virt ? "Pick a Virtue." : ""; }],
     ["Ready", function () {
       var s = build(true), e = s.str + s.eoff + s.ebon, h = s.heart + s.hoff + s.hbon, p = s.wits + s.poff + s.pbon + iv(s.shield.p);
-      return '<p class="bigname">' + escH(s.name) + '</p><p>' + escH(s.culture) + ", " + s.calling + '</p><p>Endurance <b>' + e + '</b> \u00b7 Hope <b>' + h + '</b> \u00b7 Parry <b>' + p + '</b> \u00b7 Load <b>' + loadOf(s) + '</b></p><p><b>Features:</b> ' + escH(s.features) + '</p><p><b>Favoured:</b> ' + Object.keys(SKILL_ATTR).filter(function (k) { return s.fav[k]; }).map(function (k) { return SKILL_NAME[k]; }).join(", ") + '</p><p>' + escH(s.virtues).replace(/\n/g, "<br>") + '</p>' + (spent() < 10 ? '<p class="note warnline">You still have ' + (10 - spent()) + ' experience points to spend.</p>' : "") + '<p class="note">Anything can still be changed on the sheet afterwards.</p>';
+      return '<p class="bigname">' + escH(s.name) + '</p><p>' + escH(s.culture) + ", " + s.calling + '</p><p>Endurance <b>' + e + '</b> \u00b7 Hope <b>' + h + '</b> \u00b7 Parry <b>' + p + '</b> \u00b7 Load <b>' + loadOf(s) + '</b></p><p><b>Features:</b> ' + escH(s.features) + '</p><p><b>Favoured:</b> ' + Object.keys(SKILL_ATTR).filter(function (k) { return s.fav[k]; }).map(function (k) { return SKILL_NAME[k]; }).join(", ") + '</p><p>' + escH(s.virtues).replace(/\n/g, "<br>") + '</p>' + readyTip(s) + (spent() < 10 ? '<p class="note warnline">You still have ' + (10 - spent()) + ' experience points to spend.</p>' : "") + '<p class="note">Anything can still be changed on the sheet afterwards.</p>';
     }, function () { return ""; }]
   ];
   function createPanel() { return '<div data-create></div>'; }
@@ -932,13 +1053,14 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     var el = document.querySelector("[data-create]"); if (!el) return;
     if (!D.cult) D.step = 0; D.step = Math.max(0, Math.min(STEPS.length - 1, D.step));
     var st = STEPS[D.step], why = st[2](), last = D.step === STEPS.length - 1;
-    el.innerHTML = '<div class="panel">' + sect("create a hero") + '<div class="prog" aria-label="Step ' + (D.step + 1) + ' of ' + STEPS.length + '">' + STEPS.map(function (x, i) { return '<i' + (i <= D.step ? ' class="on"' : "") + '></i>'; }).join("") + '</div><div class="card"><p class="bigname">' + (D.step + 1) + ". " + st[0] + '</p>' + st[1]() + '</div><p class="note" id="mk-why">' + why + '</p><div class="btnrow">' +
+    el.innerHTML = '<div class="panel">' + sect("create a hero") + '<div class="prog" aria-label="Step ' + (D.step + 1) + ' of ' + STEPS.length + '">' + STEPS.map(function (x, i) { return '<i' + (i <= D.step ? ' class="on"' : "") + '></i>'; }).join("") + '</div><div class="card"><p class="bigname">' + (D.step + 1) + ". " + st[0] + '</p>' + helpBar() + st[1]() + '</div><p class="note" id="mk-why">' + why + '</p><div class="btnrow">' +
       (D.step ? act("mkback", "Back") : act("mkcancel", "Fill in the sheet myself")) + (last ? act("mkdone", "Make this hero", "dangerbtn") : act("mknext", "Next", "dangerbtn", !!why)) + '</div></div>';
   }
   function toggle2(list, v) { var i = list.indexOf(v); if (i >= 0) list.splice(i, 1); else { if (list.length > 1) list.shift(); list.push(v); } }
   function createClick(v) {
     var i = v.indexOf(":"), f = v.slice(0, i), x = v.slice(i + 1);
-    if (f === "cult" && x !== D.cult) { var n = D.name, a = D.age; D = newDraft(); D.name = n; D.age = a; D.cult = x; }
+    if (f === "cult" && x !== D.cult) { var n = D.name, a = D.age; var am = D.aim, he = D.help; D = newDraft(); D.name = n; D.age = a; D.aim = am; D.help = he; D.cult = x; }
+    else if (f === "aim") D.aim = D.aim === x ? "" : x;
     else if (f === "set") D.set = +x;
     else if (f === "p2") { D.p2 = x; if (D.p1 === x) D.p1 = ""; D.up = {}; }
     else if (f === "p1") { D.p1 = x; D.up = {}; }
@@ -953,12 +1075,14 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     keepDraft(); paintCreate();
   }
   async function createAct(a) {
+    if (a === "mkhelp") { D.help = !help(); keepDraft(); paintCreate(); return; }
+    if (a === "mksuggest") { suggest(); return; }
     if (a === "mkroll") { D.set = Math.floor(Math.random() * 6); keepDraft(); paintCreate(); toast("You rolled a " + (D.set + 1) + "."); return; }
     if (a === "mkcancel") { showTab("hero"); return; }
     if (a === "mkback") { D.step -= 1; keepDraft(); paintCreate(); window.scrollTo(0, 0); return; }
     if (a === "mknext") {
       if (STEPS[D.step][0] === "Reward and Virtue") { pv = D.virt; var x = readExtras("cv"); if (!x) return; D.vx = x; }
-      D.step += 1; keepDraft(); paintCreate(); window.scrollTo(0, 0); return;
+      toastEl.hidden = true; toastFn = null; D.step += 1; keepDraft(); paintCreate(); window.scrollTo(0, 0); return;
     }
     if (a === "mkdone") {
       if (hasData()) {
@@ -1156,6 +1280,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     var f = lvPicked(); if (f) state.foeParry = Math.max(0, +f.p || 0);
     document.documentElement.toggleAttribute("data-council", !!t.council); document.documentElement.toggleAttribute("data-foes", !!t.foes.length);
     lsSave(); paint(); lvNext();
+    var mk = document.querySelector("[data-create]"); if (mk && mk.offsetParent && !/INPUT|SELECT/.test((document.activeElement || {}).tagName || "")) paintCreate();
   }
   function lvPicked() { return lvTab && lvTab.foes ? lvTab.foes.filter(function (f) { return f.i === lvFoe; })[0] : null; }
   function lvCouncil() { return LV && lvTab ? lvTab.council : null; }

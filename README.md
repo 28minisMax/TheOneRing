@@ -46,3 +46,5 @@ The Loremaster page asks for a password once per device. It is there to stop pla
 Not affiliated with or endorsed by Free League Publishing, Sophisticated Games or the owners of Middle-earth. The One Ring and Middle-earth are trademarks of their respective owners. You need the official books to play. The quick reference was inspired by Rafamir's Unofficial Loremaster Charts. Fonts are under the SIL Open Font License: see `FONT-LICENSE.txt`.
 
 Middle-earth hex map by Tayla Sommer "Creaperbox", shared for free use online.
+
+Creating a hero has a **Help me choose** switch. Its hints and "Good fit" tags are this site's own suggestions, not rules.
