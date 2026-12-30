@@ -669,7 +669,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="font-serif text-xl font-bold text-forest">Party Roster</h2>
-              <p class="text-xs text-inkMuted">Track Fellowship heroes, TNs, Valour, Wisdom &amp; Shadow.</p>
+              <p class="text-xs text-inkMuted">Players change their own heroes. Heroes you add yourself are yours to edit.</p>
             </div>
             <button id="add-hero-btn" class="px-3 py-1.5 rounded bg-forest hover:bg-forestLight text-parchment text-xs font-bold transition">
               + Add Hero
@@ -1055,7 +1055,7 @@
         const text = v => typeof v === 'string' ? v : v === undefined || v === null ? '' : String(v);
         const safeId = (v, p) => /^[\w-]{1,40}$/.test(v) ? v : p + Math.random().toString(36).slice(2, 10);
         const objects = (v, d) => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : d);
-        merged.party = objects(parsed.party, base.party).map(h => { let raw = ''; try { if (typeof h.raw === 'string' && typeof JSON.parse(h.raw) === 'object') raw = h.raw; } catch {} return { ...h, raw, id: safeId(h.id, 'h_'), name: text(h.name) }; });
+        merged.party = objects(parsed.party, base.party).map(h => { let raw = ''; try { if (typeof h.raw === 'string' && typeof JSON.parse(h.raw) === 'object') raw = h.raw; } catch {} return { ...h, raw, player: text(h.player), lmNote: text(h.lmNote), mine: !!h.mine, id: safeId(h.id, 'h_'), name: text(h.name) }; });
         merged.combatants = objects(parsed.combatants, base.combatants).map(c => ({
           ...c, id: safeId(c.id, 'c_'), name: text(c.name), notes: text(c.notes), side: c.side === 'Hero' ? 'Hero' : 'Adversary',
           stance: ['Forward', 'Open', 'Defensive', 'Rearward'].includes(c.stance) ? c.stance : 'Open', wounded: !!c.wounded,
@@ -1533,7 +1533,7 @@
             <div class="parchment-card rounded-lg ${isHero ? 'p-3' : 'p-4'} border-l-4 ${isHero ? 'border-l-forest' : 'border-l-crimson'} flex flex-col gap-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="font-serif font-bold text-base ${isHero ? 'text-forest' : 'text-crimson'}">${escapeHtml(c.name)}</span>
+                  <span class="font-serif font-bold text-base ${isHero ? 'text-forest' : 'text-crimson'}">${escapeHtml(c.name)}</span>${isHero && playerOf(c) ? `<span class="text-xs font-semibold">(${escapeHtml(playerOf(c))})</span>` : ''}
                   <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded ${isHero ? 'bg-forest/10 text-forest' : 'bg-crimson/10 text-crimson'}">${c.side}</span>
                   ${isWeary ? `<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900">Weary</span>` : ''}
                   ${isMiserable ? `<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-crimson/20 text-crimson">Miserable</span>` : ''}
@@ -1594,7 +1594,7 @@
               ${isHero ? '' : `<form data-id="${c.id}" class="foe-damage flex items-center gap-1.5 text-xs"><label class="font-semibold text-inkMuted">Damage dealt <input name="n" type="number" min="1" max="200" inputmode="numeric" class="w-16 rounded border border-bronze/60 bg-white px-2 py-1 text-ink text-center font-bold" /></label><button class="px-3 py-1 rounded bg-forest text-parchment font-bold">Take off</button></form>`}
 
               ${!isHero && c.attacks?.length ? `<div class="flex flex-wrap items-center gap-1.5 text-xs">
-                <label class="font-semibold text-inkMuted">Attack <select data-id="${c.id}" class="foe-target rounded border border-bronze/60 bg-white px-1.5 py-1 text-ink" ${heroes.length ? '' : 'disabled'}>${heroes.length > 1 ? '<option value="">Nobody yet</option>' : ''}${heroes.map(h => `<option value="${h.id}" ${foeTarget(c) === h ? 'selected' : ''}>${escapeHtml(h.name)}</option>`).join('') || '<option>No heroes yet</option>'}</select></label>
+                <label class="font-semibold text-inkMuted">Attack <select data-id="${c.id}" class="foe-target rounded border border-bronze/60 bg-white px-1.5 py-1 text-ink" ${heroes.length ? '' : 'disabled'}>${heroes.length > 1 ? '<option value="">Nobody yet</option>' : ''}${heroes.map(h => `<option value="${h.id}" ${foeTarget(c) === h ? 'selected' : ''}>${escapeHtml(h.name)}${playerOf(h) ? ` (${escapeHtml(playerOf(h))})` : ''}</option>`).join('') || '<option>No heroes yet</option>'}</select></label>
                 ${c.attacks.map((a, i) => `<button data-id="${c.id}" data-attack="${i}" class="foe-attack px-2 py-1 rounded bg-crimson text-white text-[11px] font-semibold hover:bg-crimson/90" ${heroes.length ? '' : 'disabled'}>${escapeHtml(a[0])} ${a[1]}d (${a[2]}/${a[3]}${a[4] ? ', ' + escapeHtml(a[4]) : ''})</button>`).join('')}
               </div>` : ''}
               ${!isHero && live ? `<div class="flex flex-wrap items-center gap-2 text-xs"><button data-id="${c.id}" class="foe-show px-2 py-1 rounded border font-semibold ${c.shown ? 'bg-forest text-parchment border-forest' : 'bg-white border-bronze/60 text-ink'}" aria-pressed="${!!c.shown}">${c.shown ? '👁 Players can see it' : 'Hidden from players: show it'}</button>${c.shown ? `<label class="text-inkMuted">as <input data-id="${c.id}" class="foe-alias w-40 rounded border border-bronze/60 bg-white px-2 py-1 text-ink" maxlength="40" value="${escapeHtml(c.alias)}" placeholder="${escapeHtml(c.name)}" /></label>` : ''}</div>` : ''}
@@ -2387,6 +2387,38 @@
       const TOR_CALLINGS = ['Captain', 'Champion', 'Messenger', 'Scholar', 'Treasure Hunter', 'Warden'];
       const TOR_FEATURES = ['Bold', 'Cunning', 'Eager', 'Hardy', 'Honourable', 'Keen-eyed', 'Merry', 'Nimble', 'Patient', 'Secretive', 'Stern', 'Subtle', 'Swift', 'Tall', 'True-hearted', 'Wary', 'Wilful'];
       const optionList = (items, current) => [...new Set([...(items || []), ...(current && !items.includes(current) ? [current] : [])])].map(v => `<option value="${escapeHtml(v)}" ${v === current ? 'selected' : ''}>${escapeHtml(v)}</option>`).join('');
+      const heroLabel = h => h.player ? `${h.name} (${h.player})` : h.name;
+      const playerOf = c => state.party.find(h => h.id === c.heroId)?.player || '';
+      const fromPlayer = h => !!h.linkedAt && !h.mine;
+      const noteBox = h => `<label class="block text-inkMuted font-semibold">My notes on this hero (only you see these)<textarea data-id="${escapeHtml(h.id)}" data-field="lmNote" rows="2" class="party-input w-full rounded border border-bronze/40 bg-white px-2 py-1 text-ink font-normal">${escapeHtml(h.lmNote || '')}</textarea></label>`;
+      // A player's own hero: theirs to change, yours to read
+      function playerCard(h) {
+        const id = escapeHtml(h.id), on = isLive(h);
+        const stat = (l, v, c = 'bg-forest/10') => `<div class="${c} rounded p-1"><div class="text-inkMuted">${l}</div><div class="font-bold text-sm">${escapeHtml(v ?? '–')}</div></div>`;
+        const row = (l, v) => v ? `<p class="whitespace-pre-line break-words"><strong class="text-forest">${l}:</strong> ${escapeHtml(v)}</p>` : '';
+        const state_ = [Number(h.wounds) > 0 && 'Wounded', Number(h.endurance) <= Number(h.load) && 'Weary', Number(h.hope) <= Number(h.shadow) + Number(h.scars || 0) && 'Miserable'].filter(Boolean);
+        return `<article class="border border-bronze/50 rounded-lg p-3 bg-white/70 space-y-3 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-bronze/30 pb-1.5">
+              <div><h3 class="font-serif font-bold text-base text-forest">${escapeHtml(h.name)}${h.player ? ` <span class="font-sans text-xs text-ink">(${escapeHtml(h.player)})</span>` : ''}${on ? ' <span class="font-sans text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-bronze text-forest">Live</span>' : ''}</h3>
+              <p class="text-inkMuted">${escapeHtml([h.culture, h.calling, h.role].filter(Boolean).join(' · '))}</p></div>
+              <div class="flex items-center gap-1.5"><button data-id="${id}" class="send-to-combat px-2 py-1 rounded bg-forest text-parchment font-semibold whitespace-nowrap" title="Add to combat, or refresh the numbers if already there">⚔ Send</button>${on ? '' : `<button data-id="${id}" class="del-hero text-inkMuted hover:text-crimson font-bold px-1" title="Remove Hero" aria-label="Remove ${escapeHtml(h.name)}">✕</button>`}</div>
+            </div>
+            ${state_.length ? `<p class="font-bold text-crimson">${state_.join(' · ')}</p>` : ''}
+            <div class="grid grid-cols-4 gap-1.5 text-center">
+              ${stat('Endurance', `${h.endurance}/${h.maxEndurance}`)}${stat('Hope', `${h.hope}/${h.maxHope}`)}${stat('Shadow', Number(h.scars) ? `${h.shadow} + ${h.scars}` : h.shadow, 'bg-crimson/10')}${stat('Load', h.load)}
+              ${stat('Parry', h.parry)}${stat('Protection', `${h.protection}d`)}${stat('Valour', h.valour)}${stat('Wisdom', h.wisdom)}
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-center">${stat('Strength TN', h.tnStr, 'bg-parchmentDark/60')}${stat('Heart TN', h.tnHrt, 'bg-parchmentDark/60')}${stat('Wits TN', h.tnWits, 'bg-parchmentDark/60')}</div>
+            ${row('Skills', h.skills)}${row('Weapons', h.combatSkills)}
+            ${noteBox(h)}
+            <details class="border-t border-bronze/30 pt-2"><summary class="cursor-pointer font-bold text-forest">Gear, features and story</summary><div class="space-y-2 mt-2">${row('Features', h.features)}${row('Virtues and Rewards', h.virtues)}${row('Gear', h.gear)}${row('Blessing', h.culturalBlessing)}${row('Shadow Path', h.shadowWeakness)}${row('Background', h.background)}</div></details>
+            <div class="flex flex-wrap items-center gap-2 border-t border-bronze/30 pt-2">
+              ${h.raw ? `<button data-id="${id}" class="rescue-hero px-2 py-1 rounded border border-bronze/60 font-semibold" title="Makes a link that puts this hero on another phone, if the player has lost theirs">Rescue link</button>` : ''}
+              <button data-id="${id}" class="take-hero px-2 py-1 rounded border border-bronze/60 font-semibold" title="For when a player drops out or can't use their phone">Take over this hero</button>
+              <span class="text-inkMuted">${on ? 'Updates by itself' : `As of ${escapeHtml(new Date(h.linkedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))}`}</span>
+            </div>
+          </article>`;
+      }
       function renderParty() {
         const list = document.getElementById('party-list');
         if (!state.party.length) {
@@ -2396,6 +2428,7 @@
         list.innerHTML = state.party.map(h => {
           h.specialities ??= ''; h.features ??= ''; h.background ??= ''; h.shadowWeakness ??= '';
           h.culturalBlessing ??= ''; h.skills ??= ''; h.combatSkills ??= ''; h.endurance ??= ''; h.hope ??= ''; h.favouredAttributes ??= ''; h.rewards ??= ''; h.virtues ??= ''; h.gear ??= '';
+          if (fromPlayer(h)) return playerCard(h);
           return `
           <article class="border border-bronze/50 rounded-lg p-3 bg-white/70 space-y-3 text-xs">
             <div class="flex items-center justify-between gap-2 border-b border-bronze/30 pb-1.5">
@@ -2405,7 +2438,8 @@
               ${h.linkedAt ? '' : `<button data-id="${escapeHtml(h.id)}" class="generate-hero text-forest hover:text-bronzeDark font-bold px-2" title="Randomise culture, calling and sample features">✦ Randomise</button>`}
               <button data-id="${escapeHtml(h.id)}" class="del-hero text-inkMuted hover:text-crimson font-bold px-1" title="Remove Hero">✕</button>
             </div>
-            ${h.linkedAt ? `<p class="text-[11px] text-forest font-semibold">From the player's sheet, ${escapeHtml(new Date(h.linkedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }))}. Importing this hero again replaces these numbers.</p>` : ''}
+            ${h.mine ? `<div class="rounded border border-bronze/60 bg-bronze/10 p-2 space-y-1.5"><p>You are looking after this hero${h.player ? ` for ${escapeHtml(h.player)}` : ''}. Their phone no longer updates your copy.</p><button data-id="${escapeHtml(h.id)}" class="give-hero px-2 py-1 rounded border border-bronze/60 bg-white font-semibold">Give back to the player</button> <span class="text-inkMuted">Your changes here are dropped.</span></div>` : ''}
+            ${noteBox(h)}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <label class="text-inkMuted">Heroic Culture<select data-id="${escapeHtml(h.id)}" data-field="culture" class="party-input w-full rounded border border-bronze/40 bg-white px-1.5 py-1 text-ink">${optionList(TOR_CULTURES, h.culture)}</select></label>
               <label class="text-inkMuted">Calling<select data-id="${escapeHtml(h.id)}" data-field="calling" class="party-input w-full rounded border border-bronze/40 bg-white px-1.5 py-1 text-ink">${optionList(TOR_CALLINGS, h.calling)}</select></label>
@@ -2460,6 +2494,16 @@
         });
         list.querySelectorAll('.del-hero').forEach(btn => btn.addEventListener('click', () => { state.party = state.party.filter(x => x.id !== btn.dataset.id); saveState(); renderParty(); }));
         list.querySelectorAll('.send-to-combat').forEach(btn => btn.addEventListener('click', () => sendToCombat(state.party.find(x => x.id === btn.dataset.id))));
+        list.querySelectorAll('.take-hero').forEach(btn => btn.addEventListener('click', () => {
+          if (!btn.dataset.sure) { btn.dataset.sure = '1'; btn.textContent = 'Really? Their phone will stop updating your copy'; setTimeout(() => { if (btn.isConnected) { delete btn.dataset.sure; btn.textContent = 'Take over this hero'; } }, 4000); return; }
+          const h = state.party.find(x => x.id === btn.dataset.id); if (!h) return; h.mine = true; saveState(); renderParty(); renderCombat(); renderLive();
+        }));
+        list.querySelectorAll('.give-hero').forEach(btn => btn.addEventListener('click', () => {
+          const h = state.party.find(x => x.id === btn.dataset.id); if (!h) return; h.mine = false;
+          try { if (h.raw) Object.assign(h, heroFromSheet(JSON.parse(h.raw))); } catch {}
+          const c = state.combatants.find(x => x.heroId === h.id); if (c) Object.assign(c, combatStats(h));
+          saveState(); renderParty(); renderCombat(); renderLive();
+        }));
         list.querySelectorAll('.rescue-hero').forEach(btn => btn.addEventListener('click', () => rescueHero(state.party.find(x => x.id === btn.dataset.id))));
         list.querySelectorAll('.generate-hero').forEach(btn => btn.addEventListener('click', () => {
           const hero = state.party.find(x => x.id === btn.dataset.id); if (!hero) return;
@@ -2488,7 +2532,7 @@
         const ranks = (names, vals) => Object.keys(names).filter(k => n(vals?.[k]) > 0).map(k => `${s.fav?.[k] ? '★' : ''}${names[k]} ${n(vals[k])}`).join(', ');
         const str = n(s.str), heart = n(s.heart), wits = n(s.wits);
         return {
-          name: t(s.name) || 'Unnamed hero', culture: t(s.culture), calling: t(s.calling),
+          name: t(s.name) || 'Unnamed hero', player: t(s.player).slice(0, 30), culture: t(s.culture), calling: t(s.calling),
           strength: str, heart, wits, tnStr: 20 - str - n(s.pwstr), tnHrt: 20 - heart - n(s.pwheart), tnWits: 20 - wits - n(s.pwwits),
           valour: n(s.valour) || 1, wisdom: n(s.wisdom) || 1, shadow: n(s.shadow), scars: n(s.scars), wounds: s.wounded ? 1 : 0,
           endurance: n(s.endCur), maxEndurance: n(s.endMax), hope: n(s.hopeCur), maxHope: n(s.hopeMax),
@@ -2514,7 +2558,7 @@
           hero.linkedAt = Number.isNaN(Date.parse(f.saved)) ? new Date().toISOString() : f.saved;
           hero.raw = JSON.stringify({ ...f.state, notes: undefined });
           const old = state.party.find(h => String(h.name).trim().toLowerCase() === hero.name.toLowerCase());
-          if (old) { Object.assign(old, hero); updated.push(hero.name); }
+          if (old) { Object.assign(old, hero, { mine: false }); updated.push(hero.name); }
           else { state.party.push({ id: 'h_' + Date.now() + Math.random().toString(36).slice(2, 6), ...hero }); added.push(hero.name); }
           const role = { Guide: 'guide', Scout: 'scout', Hunter: 'hunter', 'Look-out': 'lookout' }[hero.role];
           if (role && !state.journey[role]) state.journey[role] = hero.name;
@@ -2566,7 +2610,8 @@
       let live = null, liveStop = null, liveHeroes = {}, liveStatus = '', liveLater = false, liveReq = [], liveSeen = new Set(), liveEvent = null, tableSent = '', tableT = 0, sentRoute = '';
       try { live = JSON.parse(localStorage.getItem(LIVE_KEY)); if (!Live.cleanCode(live?.room)) live = null; } catch {}
       const saveLive = () => { try { live ? localStorage.setItem(LIVE_KEY, JSON.stringify(live)) : localStorage.removeItem(LIVE_KEY); } catch {} };
-      const isLive = hero => !!(live && hero?.liveId && liveHeroes[hero.liveId]);
+      const isLive = hero => !!(live && hero?.liveId && !hero.mine && liveHeroes[hero.liveId]);
+      let livePending = []; // players who have joined but have no hero yet
       const liveOf = combatant => { const h = state.party.find(x => x.id === combatant.heroId); return isLive(h) ? h : null; };
       const liveParty = () => state.party.filter(isLive);
       const heroById = id => state.party.find(h => h.liveId === id && isLive(h));
@@ -2599,7 +2644,7 @@
         if (!live) return;
         const target = c => { const t = foeTarget(c), h = t && state.party.find(x => x.id === t.heroId); return t ? (isLive(h) ? h.liveId : t.name) : ''; };
         const t = {
-          who: liveParty().map(h => { let s = {}; try { s = JSON.parse(h.raw) || {}; } catch {} return { i: h.liveId, n: h.name, c: String(s.calling || '').slice(0, 40), k: SKILL_ORDER.map(k => Math.max(0, Math.min(9, Number(s.skills?.[k]) || 0))).join('') }; }), // skill ranks let a new player see what the group is missing
+          who: liveParty().map(h => { let s = {}; try { s = JSON.parse(h.raw) || {}; } catch {} return { i: h.liveId, n: h.name, p: h.player || '', c: String(s.calling || '').slice(0, 40), k: SKILL_ORDER.map(k => Math.max(0, Math.min(9, Number(s.skills?.[k]) || 0))).join('') }; }), // skill ranks let a new player see what the group is missing
           fight: live.fight ? { key: live.fight, round: state.round } : null,
           foes: state.combatants.filter(c => c.side !== 'Hero' && c.shown).map(c => ({ i: c.id, n: c.alias || c.name, p: c.parry, h: hurtWord(c), o: target(c) })),
           council: state.council.shared ? { g: state.council.goal, s: state.council.successes, a: state.council.attempts, m: state.council.mood || 0, i: !!state.council.intro } : null,
@@ -2620,20 +2665,24 @@
         for (const [id, v] of Object.entries(data)) {
           if (!v || typeof v.s !== 'string' || (liveHeroes[id] && liveHeroes[id].s === v.s)) continue;
           let s; try { s = JSON.parse(v.s); } catch { continue; } if (!s || typeof s !== 'object') continue;
+          const guest = String(s.player || '').trim().slice(0, 30); let earlier = null; try { earlier = JSON.parse(liveHeroes[id]?.s); } catch {}
+          if (!String(s.name || '').trim()) { if (!before.includes(id)) showToast(`${guest || 'Someone'} has joined and is making a hero.`); continue; }
           const hero = heroFromSheet(s); hero.linkedAt = new Date(Number(v.t) || Date.now()).toISOString(); hero.liveId = id; hero.raw = v.s;
           let old = state.party.find(h => h.liveId === id) || state.party.find(h => String(h.name).trim().toLowerCase() === hero.name.toLowerCase());
           // the same hero on a new phone takes over from the old phone
           if (old?.liveId && old.liveId !== id && data[old.liveId]) { if (Number(data[old.liveId].t) > Number(v.t)) continue; Live.put(`${live.room}/heroes/${old.liveId}`, null); }
+          if (old?.mine) { old.raw = v.s; old.liveId = id; changed = true; continue; }
           if (old) Object.assign(old, hero); else { old = { id: 'h_' + Date.now() + Math.random().toString(36).slice(2, 6), ...hero }; state.party.push(old); }
           const role = { Guide: 'guide', Scout: 'scout', Hunter: 'hunter', 'Look-out': 'lookout' }[hero.role];
           if (role && !state.journey[role]) state.journey[role] = hero.name;
           const c = state.combatants.find(x => x.heroId === old.id);
           if (c) { Object.assign(c, combatStats(old)); if (hero.stance) c.stance = hero.stance; }
-          if (!before.includes(id)) showToast(`${hero.name} has joined.`);
+          if (!before.includes(id)) showToast(`${heroLabel(hero)} has joined.`); else if (earlier && !earlier.name) showToast(`${guest || 'A player'}’s hero is ready: ${hero.name}.`);
           changed = true;
         }
         const gone = before.filter(id => !data[id]);
         liveHeroes = Object.fromEntries(Object.entries(data).filter(([, v]) => v && typeof v.s === 'string'));
+        livePending = Object.values(liveHeroes).map(v => { try { const s = JSON.parse(v.s); return String(s.name || '').trim() ? '' : String(s.player || 'Someone').slice(0, 30); } catch { return ''; } }).filter(Boolean);
         if (changed || gone.length) { saveState(); liveRender(); }
         renderLive(); renderRound(); liveTableSoon();
       }
@@ -2653,7 +2702,7 @@
           const hero = state.party.find(h => h.liveId === m.h);
           if (!d || !hero) { mailDone(id); continue; }
           if (m.k === 'council') { councilResult(hero, d); mailDone(id); continue; }
-          if (m.k === 'wquiet') { showToast(`${hero.name}’s whisper went unnoticed.`); mailDone(id); continue; }
+          if (m.k === 'wquiet') { showToast(`${heroLabel(hero)}’s whisper went unnoticed.`); mailDone(id); continue; }
           if (['dmg', 'wask', 'heard', 'evres'].includes(m.k)) liveReq.push({ id, k: m.k, hero, d }); else mailDone(id);
         }
         if (list.length && liveReq.length && drawer.classList.contains('hidden')) { drawerAuto = true; openDrawer(true); }
@@ -2687,7 +2736,7 @@
         if (!live) return;
         const btn = (a, t, c = 'border border-bronze bg-white text-forest') => `<button type="button" data-req="${a}" class="px-2.5 py-1.5 rounded font-bold ${c}">${t}</button>`, go = 'bg-forest text-parchment';
         reqBox.innerHTML = liveReq.map((r, i) => {
-          const n = `<strong>${escapeHtml(r.hero?.name || r.who || '')}</strong>`; let h = '';
+          const n = `<strong>${escapeHtml(r.hero ? heroLabel(r.hero) : r.who || '')}</strong>`; let h = '';
           if (r.k === 'dmg') {
             const foe = state.combatants.find(c => c.id === r.d.foe), dmg = Math.max(0, Math.min(200, Number(r.d.d) || 0)), inj = Math.max(0, Number(r.d.i) || 0);
             h = foe ? `<p>${n} hits <strong>${escapeHtml(foe.name)}</strong> with ${escapeHtml(r.d.w)}.${inj ? ` <strong class="text-crimson">Piercing Blow</strong>, Injury ${inj}.` : ''}</p>
@@ -2709,7 +2758,7 @@
         const card = b.closest('[data-i]'), r = liveReq[+card.dataset.i], a = b.dataset.req; if (!r) return;
         if (a === 'dmg') { const foe = state.combatants.find(c => c.id === r.d.foe), n = parseInt(card.querySelector('[data-dmg]').value, 10) || 0; if (foe) dealDamage(foe, n); }
         if (a === 'armour') { const foe = state.combatants.find(c => c.id === r.d.foe); performRoll(Number(r.d.i), foe.armour || 0, `${foe.name}: Protection against Injury ${r.d.i}`, { weary: isWearyHero(foe), miserable: false, foe: true }); showToast('Success: the armour holds. Failure: mark a Wound.'); return; }
-        const phone = isLive(r.hero) ? r.hero : null;
+        const phone = live && liveHeroes[r.hero?.liveId] ? r.hero : null;
         if (a === 'wroll' && phone) tell(phone, 'wroll', { w: r.d.w, skill: card.querySelector('[data-wskill]').value, mod: Number(card.querySelector('[data-wmod]').value) });
         if (a === 'wok' && phone) tell(phone, 'wok', { w: r.d.w });
         if (a === 'wno' && phone) tell(phone, 'wno', { w: r.d.w });
@@ -2724,7 +2773,7 @@
 
       // ---- sending effects, notes and points
       function renderWho() {
-        const opts = '<option value="">Everyone</option>' + liveParty().map(h => `<option value="${h.liveId}">${escapeHtml(h.name)}</option>`).join('');
+        const opts = '<option value="">Everyone</option>' + liveParty().map(h => `<option value="${h.liveId}">${escapeHtml(heroLabel(h))}</option>`).join('');
         drawer.querySelectorAll('select[name=who]').forEach(s => { if (s._h !== opts) { const v = s.value; s.innerHTML = opts; s._h = opts; s.value = [...s.options].some(o => o.value === v) ? v : ''; } });
       }
       const chosen = f => { const v = f.elements.who.value, l = liveParty().filter(h => !v || h.liveId === v); if (!l.length) showToast('Nobody is connected.', 'error'); return l; };
@@ -2732,11 +2781,11 @@
       $id('ld-fx').addEventListener('submit', e => {
         e.preventDefault(); const f = e.target, n = Math.max(1, Math.min(30, parseInt(f.elements.n.value, 10) || 1)), what = f.elements.what.value, l = chosen(f); if (!l.length) return;
         const d = { why: f.elements.why.value.trim().slice(0, 100) }; d[what] = n; if (what === 'sh') d.src = f.elements.src.value;
-        l.forEach(h => tell(h, 'fx', d)); f.elements.why.value = ''; showToast(`Sent to ${l.length === 1 ? l[0].name : 'everyone'}.`);
+        l.forEach(h => tell(h, 'fx', d)); f.elements.why.value = ''; showToast(`Sent to ${l.length === 1 ? heroLabel(l[0]) : 'everyone'}.`);
       });
       $id('ld-note').addEventListener('submit', e => {
         e.preventDefault(); const f = e.target, text = f.elements.text.value.trim().slice(0, 1500), l = chosen(f); if (!text || !l.length) return;
-        l.forEach(h => tell(h, 'note', { text })); f.elements.text.value = ''; showToast(`Note sent to ${l.length === 1 ? l[0].name : 'everyone'}.`);
+        l.forEach(h => tell(h, 'note', { text })); f.elements.text.value = ''; showToast(`Note sent to ${l.length === 1 ? heroLabel(l[0]) : 'everyone'}.`);
       });
       let endAsk = 0;
       $id('ld-end').addEventListener('click', e => {
@@ -2753,7 +2802,7 @@
         const box = $id('round-live'); box.classList.toggle('hidden', !live); if (!live) return;
         $id('round-ask').textContent = live.fight ? 'Next round' : 'Start the fight'; $id('round-stop').classList.toggle('hidden', !live.fight);
         const inFight = liveParty().filter(h => state.combatants.some(c => c.heroId === h.id)), wait = inFight.filter(h => Number(liveHeroes[h.liveId].r) !== live.fight);
-        $id('round-wait').textContent = !live.fight ? 'Asks each phone for a stance.' : wait.length ? `Waiting for ${wait.map(h => h.name).join(', ')}` : inFight.length ? 'Everyone has a stance.' : 'No connected heroes in the fight.';
+        $id('round-wait').textContent = !live.fight ? 'Asks each phone for a stance.' : wait.length ? `Waiting for ${wait.map(heroLabel).join(', ')}` : inFight.length ? 'Everyone has a stance.' : 'No connected heroes in the fight.';
       }
       $id('round-ask').addEventListener('click', () => {
         if (live.fight) state.round++; else { state.round = 1; liveParty().forEach(h => { if (!state.combatants.some(c => c.heroId === h.id)) sendToCombat(h); }); }
@@ -2774,7 +2823,7 @@
       $id('event-send').addEventListener('click', e => {
         if (!liveEvent || !live) return; const ev = liveEvent;
         const hero = liveParty().find(h => String(h.name).trim().toLowerCase() === String(state.journey[ev.key] || '').trim().toLowerCase()) || liveParty().find(h => h.role === ev.role);
-        if (hero) { tell(hero, 'event', ev); showToast(`Asked ${hero.name} for a ${ev.skill} roll.`); }
+        if (hero) { tell(hero, 'event', ev); showToast(`Asked ${heroLabel(hero)} for a ${ev.skill} roll.`); }
         else { liveReq.push({ id: '', k: 'evask', d: { ...ev } }); openDrawer(true); renderReq(); }
         e.target.disabled = true; e.target.textContent = 'Sent ✓';
       });
@@ -2787,9 +2836,9 @@
           box.innerHTML = `<p class="text-inkMuted">${Live.wrong ? 'The address in <strong>live-config.js</strong> doesn’t look like a Firebase Realtime Database address. It should start with https:// and end in firebaseio.com or firebasedatabase.app.' : 'Not set up yet. Follow the steps in <strong>LIVE-SETUP.md</strong> in your repository. Until then, players can send you their heroes with the import below.'}</p>`; return;
         }
         if (!live) { box.innerHTML = '<p class="text-inkMuted">Players join with a code. Their heroes then stay up to date here, and you can send things to their phones.</p><button type="button" data-live="start" class="px-3 py-1.5 rounded bg-forest text-parchment font-bold">Start live session</button>'; return; }
-        const names = liveParty().map(h => escapeHtml(h.name));
+        const names = liveParty().map(h => escapeHtml(heroLabel(h)));
         box.innerHTML = `<p><span class="font-serif font-bold text-lg text-forest select-all">${live.room}</span> <span class="${liveStatus === 'live' ? 'text-forest' : 'text-crimson'} font-semibold">${word}</span></p>
-          <p>${names.length ? `<strong>Joined:</strong> ${names.join(', ')}` : 'Nobody has joined yet. Send the invite link, or read out the code.'}</p>
+          <p>${names.length ? `<strong>Joined:</strong> ${names.join(', ')}` : livePending.length ? '' : 'Nobody has joined yet. Send the invite link, or read out the code.'}</p>${livePending.length ? `<p><strong>Making a hero:</strong> ${livePending.map(escapeHtml).join(', ')}</p>` : ''}
           <label class="flex items-center gap-2 font-semibold"><input type="checkbox" data-live-route ${live.route ? 'checked' : ''} class="accent-forest w-4 h-4" /> Show players the journey route, all the way to its end</label>
           <div class="flex flex-wrap items-center gap-2"><button type="button" data-live="invite" class="px-3 py-1.5 rounded bg-forest text-parchment font-bold">Copy invite link</button><button type="button" data-live="${live.ending ? 'end' : 'ask'}" class="px-3 py-1.5 rounded border border-crimson/60 text-crimson font-bold">${live.ending ? 'Really end it?' : 'End live session'}</button></div>`;
       }
@@ -2823,7 +2872,7 @@
         if (!hero) { showToast('That player is no longer connected.', 'error'); return; }
         const d = Math.max(0, Math.min(99, parseInt(box.querySelector('[data-hit-d]').value, 10) || 0)), p = box.querySelector('[data-hit-p]').checked;
         tell(hero, 'hit', { d, i: p ? Number(b.dataset.injury) || 0 : 0, f: b.dataset.from.slice(0, 110) });
-        b.disabled = true; b.textContent = 'Sent ✓'; showToast(`Sent to ${hero.name}.`);
+        b.disabled = true; b.textContent = 'Sent ✓'; showToast(`Sent to ${heroLabel(hero)}.`);
       });
 
       // Hero rescue: a link that puts your copy of a hero onto another phone

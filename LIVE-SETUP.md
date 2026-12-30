@@ -40,7 +40,7 @@ If the page says **Not allowed**, the site has new features that Firebase's rule
 - **When you upload a new version of the site later, leave out `live-config.js`.** Otherwise the empty one replaces yours and the live link turns off.
 - The database address is not a secret, and it is fine for it to be public. The rules only let someone in if they know a session's code, and nobody can list the codes.
 - Anyone with the code can see and change that session's heroes, so only share it with your group.
-- Heroes sent to the live link leave out photos and session notes. The Loremaster's notes and hex names are never sent. Foes are sent only once shown to players: the name you choose, Parry, who they are fighting and how hurt they look.
+- Heroes sent to the live link leave out photos and session notes. If a player types their own name, it is sent with their hero. The Loremaster's notes and hex names are never sent. Foes are sent only once shown to players: the name you choose, Parry, who they are fighting and how hurt they look.
 - The Loremaster's page needs to be open for requests from players (damage, whispers, council rolls) to be dealt with. They wait until it is.
 - A whisper that succeeds never reaches the Loremaster's page. It does pass through your database for a moment, so whoever owns the database could in theory look.
 - **End session** deletes everything from the database. Heroes stay on the players' phones.

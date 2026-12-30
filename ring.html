@@ -938,7 +938,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   function missing(k) { return gaps().some(function (g) { return g[0] === k; }); }
   function groupNote() {
     if (!help()) return ""; var m = mates(), g = gaps(); if (!m.length) return "";
-    return note("<b>Your group so far:</b> " + escH(list_(m.map(function (w) { return w.n + (w.c ? " (" + w.c + ")" : ""); }))) + ". " + (g.length ? "You don't yet have " + list_(g.map(function (x) { return x[1] + " (" + SKILL_NAME[x[0]] + ")"; }), "or") + "." : "The main jobs are covered, so play what you like."));
+    return note("<b>Your group so far:</b> " + escH(list_(m.map(function (w) { return w.n + (w.p || w.c ? " (" + [w.p, w.c].filter(Boolean).join(", ") + ")" : ""); }))) + ". " + (g.length ? "You don't yet have " + list_(g.map(function (x) { return x[1] + " (" + SKILL_NAME[x[0]] + ")"; }), "or") + "." : "The main jobs are covered, so play what you like."));
   }
   function helpBar() {
     var last = D.step === STEPS.length - 1;
@@ -1223,12 +1223,16 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   /* ---------- live link with the Loremaster ---------- */
   var LS_LV = "fellowship-live", LV = null, lvStop = null, lvState = "", lvSent = "", lvT = 0, lvQ = [], lvNow = null, lvDone = {}, lvTab = null, lvFoe = "";
   try { LV = JSON.parse(localStorage.getItem(LS_LV) || "null"); if (!LV || !Live.cleanCode(LV.room) || !LV.id) LV = null; } catch (e) { LV = null; }
-  if (LV && !LV.out) LV.out = {};
+  if (LV) { LV.out = LV.out || {}; LV.old = 1; }
   function lvSave() { try { if (LV) localStorage.setItem(LS_LV, JSON.stringify(LV)); else localStorage.removeItem(LS_LV); } catch (e) {} }
+  /* the player's own first name, kept on this phone and sent along with the hero */
+  var LS_ME = "fellowship-player", lvMe = ""; try { lvMe = (localStorage.getItem(LS_ME) || "").slice(0, 30); } catch (e) {}
+  function lvSetMe(n) { lvMe = String(n || "").trim().slice(0, 30); try { localStorage.setItem(LS_ME, lvMe); } catch (e) {} paintLiveBox(); lvPush(true); }
+  function lab(x) { return x.n + (x.p ? " (" + x.p + ")" : ""); }
   function lvPush(now) {
     clearTimeout(lvT); if (!LV) return;
     lvT = setTimeout(function () {
-      if (!LV || !state.name.trim()) return;
+      if (!LV || !(state.name.trim() || lvMe)) return;
       var s = JSON.stringify(shareState()), r = LV.fk || 0; if (s + r === lvSent) return;
       lvSent = s + r; Live.put(LV.room + "/heroes/" + LV.id, { s: s, t: Date.now(), r: r });
     }, now ? 0 : 700);
@@ -1240,15 +1244,18 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     var b = Live.listen(LV.room + "/meta", function (m) { if (m === null && LV) lvEnd("The Loremaster has ended the live session."); }, function () {});
     var c = Live.listen(LV.room + "/table", lvTable, function () {});
     lvStop = function () { a(); b(); c(); }; lvPush(true); paintLiveBox();
+    if (!lvMe && LV.old && !LV.asked) { LV.asked = 1; lvSave(); lvQ.push({ k: "me", d: {} }); lvNext(); } // joined before names were a thing
   }
   function lvEnd(msg) { if (lvStop) lvStop(); lvStop = null; if (LV) Live.drop(LV.room); LV = null; lvSave(); lvQ = []; lvTab = null; lvFoe = ""; if (lvNow) { lvNow = null; lvBox(false); } paintLiveBox(); paint(); if (msg) toast(msg); }
-  async function lvJoin(text) {
+  async function lvJoin(text, asked) {
+    if (!lvMe && !asked && Live.cleanCode(text)) { lvLocal({ k: "me", d: { code: text } }); return; }
     var code = Live.cleanCode(text); if (!code) { toast("That code doesn't look right. It's a word, a dash and six characters.", true); return; }
     if (LV && LV.room === code) { toast("You're already in that session."); return; }
     try { if (!await Live.get(code + "/meta")) { toast("There's no session with that code. Ask your Loremaster to check it.", true); return; } }
     catch (e) { toast("Couldn't reach the live link. Check your internet and try again.", true); return; }
     if (LV) lvLeave(); LV = { room: code, id: Live.newId(), out: {}, fk: 0 }; lvSave(); lvStart();
-    toast(state.name.trim() ? "Joined. Your Loremaster can see " + state.name.trim() + "." : "Joined. Your hero appears once they have a name.");
+    LV.asked = 1; lvSave();
+    toast(state.name.trim() ? "Joined. Your Loremaster can see " + state.name.trim() + "." : lvMe ? "Joined, " + lvMe + ". Your Loremaster knows you are making a hero." : "Joined. Your hero appears once they have a name.");
   }
   function lvLeave() { if (!LV) return; var r = LV.room, id = LV.id; lvEnd(""); Live.put(r + "/heroes/" + id, null); Live.put(r + "/inbox/" + id, null); }
   /* a different hero on this phone is a different hero to the Loremaster */
@@ -1257,8 +1264,8 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     var dot = document.getElementById("lvdot"), w = document.getElementById("lvw"); dot.hidden = w.hidden = !LV; dot.className = lvState === "live" ? "on" : ""; dot.title = lvState === "live" ? "Live with your Loremaster" : "Reconnecting"; dot.setAttribute("aria-label", dot.title);
     var el = document.getElementById("lvbox"); if (!el) return;
     if (!Live.ready) { el.innerHTML = '<p class="note">Your group hasn\'t set up the live link, so send your hero by hand.</p>'; return; }
-    el.innerHTML = LV ? '<p><b>' + LV.room + '</b> \u00b7 ' + (lvState === "live" ? "connected" : lvState === "rules" ? "not allowed: tell your Loremaster" : "reconnecting\u2026") + '</p><p class="note">Your Loremaster sees your hero as it changes, but not your photo or session notes. Anything they send pops up here by itself.</p><button type="button" class="actbtn" data-lv="leave">Leave the live session</button>'
-      : '<label class="fld"><span>Session code</span><input class="box" id="lvcode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BREE-XXXXXX"></label><button type="button" class="actbtn" data-lv="join">Join live session</button>';
+    el.innerHTML = LV ? '<p><b>' + LV.room + '</b> \u00b7 ' + (lvState === "live" ? "connected" : lvState === "rules" ? "not allowed: tell your Loremaster" : "reconnecting\u2026") + '</p><p>' + (lvMe ? 'You are <b>' + escH(lvMe) + '</b>.' : 'You haven\'t given your own name.') + '</p><button type="button" class="actbtn" data-lv="setme">' + (lvMe ? "Change my name" : "Add my name") + '</button><p class="note">Your Loremaster sees your hero as it changes, but not your photo or session notes. Anything they send pops up here by itself.</p><button type="button" class="actbtn" data-lv="leave">Leave the live session</button>'
+      : '<label class="fld"><span>Your own name</span><input class="box" id="lvplayer" autocomplete="off" maxlength="30" value="' + escH(lvMe) + '" placeholder="First name or nickname"></label><label class="fld"><span>Session code</span><input class="box" id="lvcode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BREE-XXXXXX"></label><button type="button" class="actbtn" data-lv="join">Join live session</button>';
   }
 
   /* what the Loremaster is showing everyone */
@@ -1286,7 +1293,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   function lvCouncil() { return LV && lvTab ? lvTab.council : null; }
   LIVE.foes = function () {
     if (!LV || !lvTab || !lvTab.foes || !lvTab.foes.length) return "";
-    var who = function (o) { if (!o) return ""; if (o === LV.id) return " \u00b7 <b>fighting you</b>"; var w = lvTab.who.filter(function (x) { return x.i === o; })[0]; return " \u00b7 fighting " + escH(w ? w.n : o); };
+    var who = function (o) { if (!o) return ""; if (o === LV.id) return " \u00b7 <b>fighting you</b>"; var w = lvTab.who.filter(function (x) { return x.i === o; })[0]; return " \u00b7 fighting " + escH(w ? lab(w) : o); };
     return sect("foes") + '<div class="card"><p class="note">Tap the one you are attacking.</p>' + lvTab.foes.map(function (f) { return '<button type="button" class="opt" data-lv="foe:' + escH(f.i) + '" aria-pressed="' + (f.i === lvFoe) + '"' + (f.h === "Down" ? " disabled" : "") + '><b>' + escH(f.n) + '</b><span>' + escH(f.h) + who(f.o) + ' \u00b7 Parry +' + (+f.p || 0) + '</span></button>'; }).join("") + '</div>';
   };
 
@@ -1295,7 +1302,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     Object.keys(all || {}).sort(function (a, b) { return (all[a].t || 0) - (all[b].t || 0); }).forEach(function (id) {
       var h = all[id]; if (lvDone[id] || lvQ.some(function (x) { return x.id === id; }) || (lvNow && lvNow.id === id)) return;
       var d = null; try { d = JSON.parse(h.j); } catch (e) {}
-      if (!d || !KINDS[h.k] || Date.now() - h.t > (h.k === "hit" ? 6 : 72) * 36e5) { lvClear(id); return; }
+      if (!d || !(KINDS[h.k] || h.k === "wok" || h.k === "wno") || Date.now() - h.t > (h.k === "hit" ? 6 : 72) * 36e5) { lvClear(id); return; }
       lvQ.push({ id: id, k: h.k, d: d });
     });
     lvNext();
@@ -1336,10 +1343,11 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     note: function (d) { return q_("A note for you", "Only you can see this.") + '<p class="letter">' + escH(d.text) + '</p>' + b_("done", "Close", "dangerbtn") + b_("keep", "Close, and copy it to my notes"); },
     whisper: function (d) { return q_(escH(d.from || "Someone") + " whispers", d.to && d.to.indexOf(",") > 0 ? "To " + escH(d.to) : "") + '<p class="letter">' + escH(d.text) + '</p>' + b_("done", "Close", "dangerbtn") + b_("reply", "Whisper back") + b_("keep", "Close, and copy it to my notes"); },
     wroll: function (d) { var w = LV.out[d.w]; return q_("Can you keep it quiet?", "Your whisper to " + escH(w.to.map(function (x) { return x.n; }).join(", "))) + (SKILL_ATTR[d.skill] ? skillRoll(d.skill, { mod: Math.max(-3, Math.min(3, +d.mod || 0)), hot: true, note: "" }) : "") + condLine() + b_("w:ok", "It worked: only they hear", "dangerbtn") + b_("w:heard", "It failed: the Loremaster hears too") + b_("w:no", "Never mind, don't send it"); },
+    me: function (d) { return q_("What's your name?", "Your own name, not your hero's. A first name or nickname is fine. Your Loremaster and the other players will see it.") + '<input class="box" id="mename" data-first maxlength="30" autocomplete="off" aria-label="Your name" value="' + escH(lvMe) + '">' + b_("me:save", d.code ? "Join" : "Save", "dangerbtn") + b_("me:skip", d.code ? "Join without a name" : "Not now"); },
     /* started on this phone */
     wnew: function (d) {
       var who = (lvTab && lvTab.who || []).filter(function (x) { return x.i !== LV.id; }); if (!who.length) return q_("Whisper") + '<p>Nobody else has joined yet.</p>' + b_("done", "Close", "dangerbtn");
-      return q_("Whisper", lvTab.free ? "It goes straight to them." : "Your Loremaster is told you are whispering, but not what you say, and may ask for a roll.") + '<div class="two">' + who.map(function (x) { return '<label class="opt wh"><input type="checkbox" value="' + escH(x.i) + '" data-n="' + escH(x.n) + '"' + (who.length === 1 || d.to === x.n ? " checked" : "") + '> <b>' + escH(x.n) + '</b></label>'; }).join("") + '</div><textarea class="box" id="wtext" maxlength="400" rows="3" data-first aria-label="What you whisper" placeholder="What do you say?"></textarea>' + b_("wsend", "Whisper", "dangerbtn") + b_("done", "Cancel");
+      return q_("Whisper", lvTab.free ? "It goes straight to them." : "Your Loremaster is told you are whispering, but not what you say, and may ask for a roll.") + '<div class="two">' + who.map(function (x) { return '<label class="opt wh"><input type="checkbox" value="' + escH(x.i) + '" data-who="' + escH(lab(x)) + '"' + (who.length === 1 || d.to === lab(x) ? " checked" : "") + '> <b>' + escH(lab(x)) + '</b></label>'; }).join("") + '</div><textarea class="box" id="wtext" maxlength="400" rows="3" data-first aria-label="What you whisper" placeholder="What do you say?"></textarea>' + b_("wsend", "Whisper", "dangerbtn") + b_("done", "Cancel");
     },
     dmg: function (d, n) {
       return q_("You hit " + escH(n.foe.n) + "!", escH(n.w)) + '<div class="two"><label class="fld"><span>Damage</span><input class="box" id="dn" inputmode="numeric" value="' + n.dmg + '"></label><label class="fld"><span>Injury</span><input class="box" id="di" inputmode="numeric" value="' + escH(n.inj) + '"></label></div>' + b_("heavy", "Heavy Blow: 1 Tengwar for +" + n.hb) + '<label class="opt wh"><input type="checkbox" id="dp"' + (n.pierce ? " checked" : "") + '> <b>Piercing Blow</b><span>Feat die 10 or \u16a0' + (n.keen ? ", or 9 for Keen" : "") + '</span></label>' + b_("dsend", "Send to the Loremaster", "dangerbtn") + b_("done", "Cancel");
@@ -1351,7 +1359,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     var w = LV.out[id]; if (!w) return; delete LV.out[id]; lvSave(); var names = w.to.map(function (x) { return x.n; }).join(", ");
     if (how === "no") { toast("There's no chance to whisper right now.", true); return; }
     if (how === "drop") return;
-    w.to.forEach(function (x) { Live.put(LV.room + "/inbox/" + x.i + "/" + Live.newId(), { k: "whisper", j: JSON.stringify({ from: state.name.trim() || "Someone", to: names, text: w.text }), t: Date.now() }); });
+    w.to.forEach(function (x) { Live.put(LV.room + "/inbox/" + x.i + "/" + Live.newId(), { k: "whisper", j: JSON.stringify({ from: lab({ n: state.name.trim() || "Someone", p: lvMe }), to: names, text: w.text }), t: Date.now() }); });
     if (how === "heard") lvTell("heard", { to: names, text: w.text }); else if (how === "quiet") lvTell("wquiet", {});
     toast(how === "heard" ? "They heard you. So did the Loremaster." : "Whispered to " + names + ".");
   }
@@ -1376,8 +1384,12 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (a === "keep") { state.notes = (state.notes.trim() ? state.notes.replace(/\s+$/, "") + "\n\n" : "") + (n.k === "whisper" ? d.from + " whispered: " : "") + d.text; paint(); touch(); return lvFinish("Copied to your session notes."); }
     if (a === "reply") { lvClear(n.id); lvNow = null; lvLocal({ k: "wnew", d: { to: d.from } }); return; }
     if (a === "w") { lvWhisperGo(d.w, v === "ok" ? "quiet" : v === "heard" ? "heard" : "drop"); return lvFinish(); }
+    if (a === "me") {
+      if (v === "save") { var nm = document.getElementById("mename").value.trim(); if (!nm) { toast("Type your name, or choose the other button.", true); return; } lvSetMe(nm); }
+      lvFinish(); if (d.code) lvJoin(d.code, true); return;
+    }
     if (a === "wsend") {
-      var to = Array.prototype.map.call(document.querySelectorAll("#lvh .wh input:checked"), function (c) { return { i: c.value, n: c.getAttribute("data-n") }; }), text = document.getElementById("wtext").value.trim();
+      var to = Array.prototype.map.call(document.querySelectorAll("#lvh .wh input:checked"), function (c) { return { i: c.value, n: c.getAttribute("data-who") }; }), text = document.getElementById("wtext").value.trim();
       if (!to.length) { toast("Pick who to whisper to.", true); return; } if (!text) { toast("Write something to whisper.", true); return; }
       var id = Live.newId(); LV.out[id] = { to: to, text: text }; lvSave();
       if (lvTab.free) { lvWhisperGo(id, "ok"); return lvFinish(); }
@@ -1390,7 +1402,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   function lvWound() { if (state.wounded) { state.endCur = 0; paint(); touch(); return "A second Wound: you are down and dying. You need a Healing roll within about an hour."; } state.wounded = true; paint(); touch(); return "Wounded. Roll a Feat die to see how bad it is: Combat, When you are hit."; }
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-lv]"); if (!b) return; var a = b.getAttribute("data-lv");
-    if (a === "join") lvJoin(document.getElementById("lvcode").value); else if (a === "leave") { lvLeave(); toast("You've left the live session."); }
+    if (a === "join") { var ln = document.getElementById("lvplayer").value, code_ = document.getElementById("lvcode").value; if (ln.trim()) lvSetMe(ln); lvJoin(code_); } else if (a === "setme") lvLocal({ k: "me", d: {} }); else if (a === "leave") { lvLeave(); toast("You've left the live session."); }
     else if (a === "wnew") lvLocal({ k: "wnew", d: {} });
     else if (a.indexOf("foe:") === 0) { lvFoe = lvFoe === a.slice(4) ? "" : a.slice(4); var f = lvPicked(); state.foeParry = f ? Math.max(0, +f.p || 0) : 0; paint(); lsSave(); }
     else if (a.indexOf("hitfoe:") === 0) {
@@ -1402,7 +1414,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   });
   function lvFromLink() {
     var h = location.hash, m = /[#&]join=([^&]+)/.exec(h), r = /[#&]hero=([\w-]+)/.exec(h); if (!m && !r) return; history.replaceState(null, "", location.pathname);
-    if (r) { var o = null; try { var b = atob(r[1].replace(/-/g, "+").replace(/_/g, "/")); o = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, function (c) { return c.charCodeAt(0); }))); } catch (e) {} if (!o) toast("That hero link is damaged. Ask for it again.", true); else importObject(o); return; }
+    if (r) { var o = null; try { var b = atob(r[1].replace(/-/g, "+").replace(/_/g, "/")); o = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, function (c) { return c.charCodeAt(0); }))); } catch (e) {} if (!o) toast("That hero link is damaged. Ask for it again.", true); else { if (!lvMe && o.state && typeof o.state.player === "string") lvSetMe(o.state.player); importObject(o); } return; }
     if (Live.ready) lvJoin(decodeURIComponent(m[1])); else toast("The live link isn't set up on this site.", true);
   }
   window.addEventListener("hashchange", lvFromLink);
@@ -1507,7 +1519,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     return v === "" || v === 0 || v === false ? undefined : v;
   }
   /* what the Loremaster gets: no photo, no session notes, none of the scratch counters */
-  function shareState() { var s = slim(state) || {}; ["notes", "fpb", "pick", "engaged", "foeParry", "fmod", "hit", "yule", "cGoal", "cSucc", "cAtt", "cMood"].forEach(function (k) { delete s[k]; }); return s; }
+  function shareState() { var s = slim(state) || {}; if (lvMe) s.player = lvMe; ["notes", "fpb", "pick", "engaged", "foeParry", "fmod", "hit", "yule", "cGoal", "cSucc", "cAtt", "cMood"].forEach(function (k) { delete s[k]; }); return s; }
   function heroCode() {
     var s = shareState();
     var bytes = new TextEncoder().encode(JSON.stringify({ app: "fellowship-sheet", format: 1, saved: new Date().toISOString(), state: s })), b = "";
