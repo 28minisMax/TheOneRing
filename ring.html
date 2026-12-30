@@ -187,6 +187,8 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
 .tab[aria-selected="true"] { color: var(--red2); border-top-color: var(--red); background: var(--field); }
 
 /* ---- game pages ---- */
+#lvdot { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--red); flex: none; } #lvdot.on { background: #4f8a2b; border-color: #4f8a2b; }
+#lvh { z-index: 81; } #lvh-bg { z-index: 80; }
 .linkbtn { display: grid; place-items: center; text-decoration: none; }
 .tab { font-size: 13px; }
 @media (max-width: 380px) { .tab { font-size: 12px; } .subnav button { font-size: 13.5px; } }
@@ -257,7 +259,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
 <noscript><p style="padding:16px">This sheet needs JavaScript to run.</p></noscript>
 
 <header id="top">
-  <div class="hrow1"><div class="hname" id="hname"></div></div>
+  <div class="hrow1"><div class="hname" id="hname"></div><span id="lvdot" role="img" hidden></span></div>
   <div class="badges" id="badges"></div>
   <div class="hrow2">
     <div class="res"><button type="button" class="step" data-step="endCur" data-d="-1" aria-label="Lose 1 Endurance">−</button>
@@ -285,9 +287,13 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   <button type="button" class="actbtn" id="ps-remove">Remove photo</button>
   <button type="button" class="actbtn" id="ps-cancel">Cancel</button>
 </div>
+<div class="bg" id="lvh-bg" hidden></div>
+<div class="sheet" id="lvh" role="alertdialog" aria-modal="true" aria-label="You are hit" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div id="printarea" aria-hidden="true"></div>
 
+<script src="live-config.js"></script>
+<script src="live.js"></script>
 <script>
 (function () {
   "use strict";
@@ -537,7 +543,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       '<div class="grid2">' + cell("Fellowship score", ctr("fscore", "Fellowship score")) +
       '<label class="fld"><span>My journey role</span><select class="box" data-k="role">' + opts(ROLES, "Not set") + '</select></label></div>' +
       area("members", "Company members", "Names, one per line") + area("haven", "Sanctuary and patron", "Where the company rests") + area("notes", "Session notes", "What happened, what is owed, what is next") + '</div>' +
-      sect("loremaster") + '<div class="card"><p class="note">Sends your numbers, not your photo or session notes. Send it again whenever they change.</p><button type="button" class="actbtn" id="lm-send">Send hero to Loremaster</button><p class="note"><a href="loremaster.html">Open the Loremaster\u2019s Companion</a></p></div>' +
+      sect("live session") + '<div class="card" id="lvbox"></div>' + sect("send by hand") + '<div class="card"><p class="note">Sends your numbers, not your photo or session notes. Send it again whenever they change.</p><button type="button" class="actbtn" id="lm-send">Send hero to Loremaster</button><p class="note"><a href="loremaster.html">Open the Loremaster\u2019s Companion</a></p></div>' +
       sect("keep it safe") + '<div class="card"><p class="note" id="bk-note"></p><div class="btnrow"><button type="button" class="actbtn" id="bk-save">Save backup file</button><button type="button" class="actbtn" id="bk-copy">Copy backup</button>' +
       '<button type="button" class="actbtn" id="bk-load">Restore from file</button><button type="button" class="actbtn" id="bk-paste">Paste a backup</button></div>' +
       '<input type="file" accept="application/json,.json" id="bk-file" hidden aria-label="Choose a backup file"><button type="button" class="actbtn" id="restore-open" hidden></button>' +
@@ -1074,13 +1080,87 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   var statusEl = document.getElementById("status");
   function setStatus(msg, warn) { statusEl.textContent = msg; statusEl.className = "status" + (warn ? " warn" : ""); }
   function lsSave() { try { localStorage.setItem(LS, JSON.stringify(state)); setStatus("Saved"); return true; } catch (e) { setStatus("Couldn't save here", true); return false; } }
-  function touch() { lsSave(); }
+  function touch() { lsSave(); lvPush(); }
   var toastEl = document.getElementById("toast"), toastT = null, toastFn = null;
   function toast(msg, bad, onTap) {
     toastFn = onTap || null; toastEl.textContent = msg; toastEl.className = "toast" + (bad ? " bad" : ""); toastEl.hidden = false;
     clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, bad ? 7000 : onTap ? 6000 : 3500);
   }
   toastEl.addEventListener("click", function () { toastEl.hidden = true; var f = toastFn; toastFn = null; if (f) f(); });
+
+  /* ---------- live link with the Loremaster ---------- */
+  var LS_LV = "fellowship-live", LV = null, lvStop = null, lvState = "", lvSent = "", lvT = 0, lvHits = [], lvNow = null, lvDone = {};
+  try { LV = JSON.parse(localStorage.getItem(LS_LV) || "null"); if (!LV || !Live.cleanCode(LV.room) || !LV.id) LV = null; } catch (e) { LV = null; }
+  function lvSave() { try { if (LV) localStorage.setItem(LS_LV, JSON.stringify(LV)); else localStorage.removeItem(LS_LV); } catch (e) {} }
+  function lvPush(now) {
+    clearTimeout(lvT); if (!LV) return;
+    lvT = setTimeout(function () {
+      if (!LV || !state.name.trim()) return;
+      var s = JSON.stringify(shareState()); if (s === lvSent) return;
+      lvSent = s; Live.put(LV.room + "/heroes/" + LV.id, { s: s, t: Date.now() });
+    }, now ? 0 : 700);
+  }
+  function lvStart() {
+    if (lvStop) lvStop(); lvSent = ""; lvState = "";
+    var a = Live.listen(LV.room + "/hits/" + LV.id, lvGot, function (s) { if (s !== lvState) { lvState = s; paintLiveBox(); if (s === "live") lvPush(); } });
+    var b = Live.listen(LV.room + "/meta", function (m) { if (m === null && LV) lvEnd("The Loremaster has ended the live session."); }, function () {});
+    lvStop = function () { a(); b(); }; lvPush(true); paintLiveBox();
+  }
+  function lvEnd(msg) { if (lvStop) lvStop(); lvStop = null; if (LV) Live.drop(LV.room); LV = null; lvSave(); lvHits = []; if (lvNow) { lvNow = null; lvBox(false); } paintLiveBox(); if (msg) toast(msg); }
+  async function lvJoin(text) {
+    var code = Live.cleanCode(text); if (!code) { toast("That code doesn't look right. It's a word, a dash and six characters.", true); return; }
+    if (LV && LV.room === code) { toast("You're already in that session."); return; }
+    try { if (!await Live.get(code + "/meta")) { toast("There's no session with that code. Ask your Loremaster to check it.", true); return; } }
+    catch (e) { toast("Couldn't reach the live link. Check your internet and try again.", true); return; }
+    if (LV) lvLeave(); LV = { room: code, id: Live.newId() }; lvSave(); lvStart();
+    toast(state.name.trim() ? "Joined. Your Loremaster can see " + state.name.trim() + "." : "Joined. Your hero appears once they have a name.");
+  }
+  function lvLeave() { if (!LV) return; var r = LV.room, id = LV.id; lvEnd(""); Live.put(r + "/heroes/" + id, null); Live.put(r + "/hits/" + id, null); }
+  /* a different hero on this phone is a different hero to the Loremaster */
+  function lvNewHero() { if (!LV) return; var r = LV.room; Live.drop(r); Live.put(r + "/heroes/" + LV.id, null); LV.id = Live.newId(); lvSave(); lvStart(); }
+  function paintLiveBox() {
+    document.documentElement.toggleAttribute("data-live-on", !!LV);
+    var dot = document.getElementById("lvdot"); dot.hidden = !LV; dot.className = lvState === "live" ? "on" : ""; dot.title = lvState === "live" ? "Live with your Loremaster" : "Reconnecting"; dot.setAttribute("aria-label", dot.title);
+    var el = document.getElementById("lvbox"); if (!el) return;
+    if (!Live.ready) { el.innerHTML = '<p class="note">Your group hasn\'t set up the live link, so send your hero by hand.</p>'; return; }
+    el.innerHTML = LV ? '<p><b>' + LV.room + '</b> \u00b7 ' + (lvState === "live" ? "connected" : lvState === "rules" ? "not allowed: tell your Loremaster" : "reconnecting\u2026") + '</p><p class="note">Your Loremaster sees your hero as it changes, but not your photo or session notes. Hits pop up here by themselves.</p><button type="button" class="actbtn" data-lv="leave">Leave the live session</button>'
+      : '<label class="fld"><span>Session code</span><input class="box" id="lvcode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BREE-XXXXXX"></label><button type="button" class="actbtn" data-lv="join">Join live session</button>';
+  }
+
+  /* hits sent by the Loremaster, one at a time */
+  function lvGot(all) {
+    Object.keys(all || {}).sort(function (a, b) { return (all[a].t || 0) - (all[b].t || 0); }).forEach(function (id) {
+      var h = all[id]; if (lvDone[id] || lvHits.some(function (x) { return x.id === id; }) || (lvNow && lvNow.id === id)) return;
+      if (!h || typeof h.d !== "number" || Date.now() - h.t > 6 * 36e5) { lvClear(id); return; }
+      lvHits.push({ id: id, d: Math.max(0, Math.min(99, Math.round(h.d))), i: Math.max(0, Math.round(h.i) || 0), f: String(h.f || "A foe") });
+    });
+    lvNext();
+  }
+  function lvClear(id) { lvDone[id] = 1; if (LV) Live.put(LV.room + "/hits/" + LV.id + "/" + id, null); }
+  function lvNext() { if (lvNow || !lvHits.length) return; lvNow = lvHits.shift(); lvNow.step = lvNow.d ? "hit" : "pierce"; try { navigator.vibrate && navigator.vibrate([80, 60, 80]); } catch (e) {} lvShow(); }
+  function lvBox(on) { document.getElementById("lvh").hidden = !on; document.getElementById("lvh-bg").hidden = !on; }
+  function lvShow() {
+    var h = lvNow, el = document.getElementById("lvh"), b = function (a, t, c) { return '<button type="button" class="' + (c || "actbtn") + '" data-lv="' + a + '">' + t + '</button>'; };
+    if (h.step === "hit") el.innerHTML = '<p class="q">You are hit!</p><p class="sub">' + escH(h.f) + '</p><p>You lose <b>' + h.d + '</b> Endurance' + (h.i ? ", and it is a <b>Piercing Blow</b>" : "") + '.</p>' + b("take", "Take it (" + Math.max(0, state.endCur - h.d) + " left)", "dangerbtn") + b("knock", "Be knocked back: lose " + Math.ceil(h.d / 2) + " (" + Math.max(0, state.endCur - Math.ceil(h.d / 2)) + " left)") + '<p class="sub">Knocked back: once a round, and you spend your next main action recovering.</p>' + b("ignore", "Ignore this hit");
+    else el.innerHTML = '<p class="q">Piercing Blow!</p><p class="sub">' + escH(h.f) + '</p><p>Roll Protection: <b>' + (protTotal() ? protTotal() + "d + Feat" : "Feat die only") + '</b> against <b>' + h.i + '</b>' + (has(state, "Close-fitting") ? ", adding 2 for Close-fitting" : "") + '.</p>' + (weary() ? '<p class="sub">Weary: 1\u20133 count as 0. If this hit made you Weary, that starts after this roll.</p>' : "") + b("safe", "My armour held") + b("wounded", state.wounded ? "It didn't: a second Wound" : "It didn't: I'm Wounded", "dangerbtn");
+    lvBox(true); el.querySelector("button").focus();
+  }
+  function lvAnswer(a) {
+    var h = lvNow; if (!h) return;
+    if (a === "take" || a === "knock") {
+      var n = a === "take" ? h.d : Math.ceil(h.d / 2); state.endCur = Math.max(0, state.endCur - n); paint(); touch();
+      if (h.i) { h.step = "pierce"; lvShow(); return; }
+    }
+    var msg = "";
+    if (a === "wounded") { if (state.wounded) { state.endCur = 0; msg = "A second Wound: you are down and dying. You need a Healing roll within about an hour."; } else { state.wounded = true; msg = "Wounded. Roll a Feat die to see how bad it is: Combat, When you are hit."; } paint(); touch(); }
+    lvClear(h.id); lvNow = null; lvBox(false); if (msg) toast(msg, true); lvNext();
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-lv]"); if (!b) return; var a = b.getAttribute("data-lv");
+    if (a === "join") lvJoin(document.getElementById("lvcode").value); else if (a === "leave") { lvLeave(); toast("You've left the live session."); } else lvAnswer(a);
+  });
+  function lvFromLink() { var m = /[#&]join=([^&]+)/.exec(location.hash); if (!m) return; history.replaceState(null, "", location.pathname); if (Live.ready) lvJoin(decodeURIComponent(m[1])); else toast("The live link isn't set up on this site.", true); }
+  window.addEventListener("hashchange", lvFromLink);
 
   /* ---------- number changes (with the follow-the-maximum rule) ---------- */
   function setNum(path, val) {
@@ -1181,8 +1261,10 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (v && typeof v === "object") { var o = {}; Object.keys(v).forEach(function (k) { var x = slim(v[k]); if (x !== undefined) o[k] = x; }); return Object.keys(o).length ? o : undefined; }
     return v === "" || v === 0 || v === false ? undefined : v;
   }
+  /* what the Loremaster gets: no photo, no session notes, none of the scratch counters */
+  function shareState() { var s = slim(state) || {}; ["notes", "fpb", "pick", "engaged", "foeParry", "fmod", "hit", "yule", "cGoal", "cSucc", "cAtt", "cMood"].forEach(function (k) { delete s[k]; }); return s; }
   function heroCode() {
-    var s = slim(state) || {}; ["notes", "fpb", "pick", "engaged", "foeParry", "fmod", "hit", "yule", "cGoal", "cSucc", "cAtt", "cMood"].forEach(function (k) { delete s[k]; });
+    var s = shareState();
     var bytes = new TextEncoder().encode(JSON.stringify({ app: "fellowship-sheet", format: 1, saved: new Date().toISOString(), state: s })), b = "";
     bytes.forEach(function (x) { b += String.fromCharCode(x); });
     return "HERO1." + btoa(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") + ".";
@@ -1204,7 +1286,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   }
   function applyState(ns, np) {
     state = fromRaw(ns); recompute(); photo = typeof np === "string" && np.indexOf("data:image/") === 0 && np.length < 900000 ? np : "";
-    lsSave(); savePhoto(); openRow = null; paint();
+    lsSave(); savePhoto(); openRow = null; paint(); lvNewHero();
   }
   async function importObject(obj) {
     if (!obj || obj.app !== "fellowship-sheet" || !obj.state || typeof obj.state !== "object") { toast("That isn't a Fellowship backup.", true); return; }
@@ -1356,6 +1438,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
 
   paint(); showTab(!hasData() ? "create" : tab === "create" && !D.cult ? "play" : tab);
   setStatus("Saved on this device");
+  paintLiveBox(); if (LV && Live.ready) lvStart(); lvFromLink();
 })();
 </script>
 </body>

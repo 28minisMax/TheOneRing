@@ -7,7 +7,7 @@ Two linked, unofficial tools for playing The One Ring (second edition) at the ta
 - `map.html`: the players' map. It shows only what is printed, plus a route if the Loremaster sends one
 - `loremaster.html`: rules reference, dice, combat, journeys and party, for the Loremaster
 
-There is no server. Everything is saved in the browser it was typed into.
+Everything is saved in the browser it was typed into. There is no server unless you set up the optional live link: see `LIVE-SETUP.md`.
 
 ## Getting heroes to the Loremaster
 
@@ -15,7 +15,7 @@ There is no server. Everything is saved in the browser it was typed into.
 2. Loremaster: **Party & Notes**, **Import heroes**, paste, **Import pasted heroes**.
 3. Press **Send** on a hero to put them in combat with their real Endurance, Load, Hope and Parry.
 
-Heroes are matched by name. Importing one again updates it. Several can be pasted at once, and backup files work too. It is a snapshot, not a live link, so changes made by the Loremaster do not go back to the player's phone.
+Heroes are matched by name. Importing one again updates it. Several can be pasted at once, and backup files work too. This is a snapshot, so changes made by the Loremaster do not go back to the player's phone.
 
 ## Rules used
 

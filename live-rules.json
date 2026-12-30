@@ -1,0 +1,35 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$room": {
+        ".read": "$room.length >= 10 && $room.length <= 17 && $room.matches(/^[A-Z]+-[A-Z0-9]+$/)",
+        ".write": "$room.length >= 10 && $room.length <= 17 && $room.matches(/^[A-Z]+-[A-Z0-9]+$/)",
+        "meta": { ".validate": "newData.hasChild('t')", "t": { ".validate": "newData.isNumber()" }, "$other": { ".validate": false } },
+        "route": { ".validate": "newData.isString() && newData.val().length < 700 && newData.parent().child('meta').exists()" },
+        "heroes": {
+          "$hero": {
+            ".validate": "$hero.length < 40 && newData.hasChildren(['s', 't']) && newData.parent().parent().child('meta').exists()",
+            "s": { ".validate": "newData.isString() && newData.val().length < 20000" },
+            "t": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "hits": {
+          "$hero": {
+            "$hit": {
+              ".validate": "$hero.length < 40 && newData.hasChildren(['d', 'i', 'f', 't']) && newData.parent().parent().parent().child('meta').exists()",
+              "d": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 100" },
+              "i": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 40" },
+              "f": { ".validate": "newData.isString() && newData.val().length < 120" },
+              "t": { ".validate": "newData.isNumber()" },
+              "$other": { ".validate": false }
+            }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

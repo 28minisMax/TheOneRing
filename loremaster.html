@@ -126,6 +126,7 @@
 
       <!-- Persistence Controls -->
       <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button id="live-pill" type="button" class="hidden px-2 py-1 rounded bg-bronze text-forest font-bold"></button>
         <span id="save-status" class="text-parchment/70 hidden sm:inline">Auto-saved</span>
         <button id="export-json-btn" class="px-2.5 py-1.5 rounded border border-bronze/60 text-parchment hover:bg-forestLight transition" title="Export campaign to JSON">
           Export
@@ -338,6 +339,7 @@
             <button id="clear-adversaries-btn" class="px-3 py-1.5 rounded border border-crimson/50 text-crimson text-xs font-semibold hover:bg-crimson hover:text-white transition">
               Clear Foes
             </button>
+            <button id="party-to-combat" type="button" class="px-3 py-1.5 rounded bg-forest text-parchment text-xs font-semibold hover:bg-forestLight">Add all heroes</button>
           </div>
         </div>
 
@@ -460,12 +462,14 @@
                 <button id="me-out" type="button" aria-label="Zoom out" class="w-9 h-9 rounded bg-white border border-bronze font-bold text-lg">−</button>
               </div>
             </div>
+            <p id="me-draw-help" class="hidden text-xs bg-parchmentDark/70 border border-bronze/40 rounded px-3 py-2"><strong>Drawing.</strong> Drag across the map to draw. Start on the line and finish back on it to change just that part. Start at its end to carry on. Go back over yourself to rub out. Two fingers or the scroll wheel still move and zoom.</p>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+              <button id="me-draw" type="button" aria-pressed="false" class="px-2.5 py-1.5 rounded border border-bronze bg-white text-forest font-bold">✏️ Draw route</button>
               <label class="flex items-center gap-1 font-semibold"><input id="me-tint" type="checkbox" class="accent-forest" /> Colour the land types</label>
               <label class="flex items-center gap-1"><input id="journey-mounted" type="checkbox" class="accent-forest" /> All mounted</label>
               <label class="flex items-center gap-1" title="Each hero gains 1 extra Fatigue per day"><input id="journey-forced" type="checkbox" class="accent-forest" /> Forced march</label>
               <button id="me-share" type="button" class="underline text-forest font-bold" title="Sends a link with the route and where the Company is. Your notes, names and edits are not in it.">Send route to players</button>
-              <button id="me-undo" type="button" class="underline text-forest">Undo last stop</button>
+              <button id="me-undo" type="button" class="underline text-forest disabled:opacity-40">Undo</button>
               <button id="me-clear" type="button" class="underline text-crimson">Clear journey</button>
             </div>
             <div id="me-summary" class="text-xs bg-parchmentDark/70 border border-bronze/40 rounded px-3 py-2"></div>
@@ -643,10 +647,12 @@
             </button>
           </div>
 
+          <div class="rounded border border-bronze/50 bg-parchmentDark/50 p-3 text-xs space-y-2"><h3 class="font-bold text-forest text-sm">Live session</h3><div id="live-box" class="space-y-2"></div></div>
+
           <details id="hero-import" class="rounded border border-bronze/50 bg-parchmentDark/50 p-3 text-xs">
-            <summary class="cursor-pointer font-bold text-forest">Import heroes from players' Fellowship Sheets</summary>
+            <summary class="cursor-pointer font-bold text-forest">Import heroes by hand</summary>
             <div class="space-y-2 mt-2">
-              <p class="text-inkMuted">Players: Hero, then Company, then “Send hero to Loremaster”. Paste what they send here (several at once is fine), or pick their backup files.</p>
+              <p class="text-inkMuted">For when you are not using a live session. Players: Hero, then Company, then “Send hero to Loremaster”. Paste what they send here (several at once is fine), or pick their backup files.</p>
               <textarea id="hero-code" rows="3" aria-label="Hero codes" placeholder="HERO1.…" class="w-full rounded border border-bronze/60 bg-white p-2 font-mono text-[11px]"></textarea>
               <div class="flex flex-wrap gap-2">
                 <button id="hero-code-btn" type="button" class="px-3 py-1.5 rounded bg-forest text-parchment font-bold">Import pasted heroes</button>
@@ -676,6 +682,8 @@
   </footer>
 
   <script src="map-data.js"></script>
+  <script src="live-config.js"></script>
+  <script src="live.js"></script>
   <!-- ==================== JAVASCRIPT ==================== -->
   <script>
     (() => {
@@ -1157,6 +1165,12 @@
         return val;
       }
 
+      // Under a foe's successful attack: send it to the player's phone, if they are connected
+      function hitForm(cond, pierce) {
+        const hero = cond.hero && liveOf(cond.hero); if (!hero) return '';
+        return `<div class="w-full rounded border border-crimson/40 bg-white/80 p-2 mb-2 text-xs space-y-1.5"><div class="flex items-center justify-center gap-3"><label>Damage <input data-hit-d type="number" min="0" max="99" value="${cond.damage}" class="w-14 rounded border border-bronze/60 px-1 py-1 text-center font-bold" /></label><label class="flex items-center gap-1"><input data-hit-p type="checkbox" ${pierce ? 'checked' : ''} class="accent-crimson" /> Piercing</label></div><button type="button" data-hit="${hero.id}" data-injury="${Number(cond.injury) || 0}" data-from="${escapeHtml(cond.from)}" class="w-full py-1.5 rounded bg-crimson text-white font-bold disabled:opacity-60">Send hit to ${escapeHtml(hero.name)}</button></div>`;
+      }
+
       function performRoll(overrideTn = null, overrideDice = null, label = '', cond = null) {
         const tn = overrideTn !== null ? overrideTn : (parseInt(document.getElementById('dice-tn').value, 10) || 14);
         const count = overrideDice !== null ? overrideDice : (parseInt(document.getElementById('dice-count').value, 10) || 0);
@@ -1205,7 +1219,7 @@
           ${weary || miserable ? `<div class="text-[10px] font-bold text-crimson mb-1">${[weary && 'Weary', miserable && 'Miserable'].filter(Boolean).join(' · ')}</div>` : ''}
           <div class="font-serif font-bold text-sm ${outcomeColor}">${outcomeText}</div>
           <div class="text-xs text-inkMuted mb-2">Total: <strong class="text-ink text-base">${total}</strong> vs TN ${tn}${quality}</div>
-          ${cond?.damage && success ? `<div class="text-xs font-bold text-crimson mb-2">${cond.damage} Endurance lost${chosenFeat === 10 || isGandalf ? `<br>Piercing Blow! Protection roll, TN ${cond.injury}` : ''}</div>` : ''}
+          ${cond?.damage && success ? `<div class="text-xs font-bold text-crimson mb-2">${cond.damage} Endurance lost${chosenFeat === 10 || isGandalf ? `<br>Piercing Blow! Protection roll, TN ${cond.injury}` : ''}${tengwar ? `<br><span class="font-normal">${tengwar} Tengwar to spend${cond.level ? `: Heavy Blow adds ${cond.level} each` : ''}</span>` : ''}</div>${hitForm(cond, chosenFeat === 10 || isGandalf)}` : ''}
           <div class="flex flex-wrap items-center justify-center gap-1.5 mb-1">
             <span class="px-2 py-0.5 rounded bg-forest text-parchment font-bold text-xs">${chosenFeat === 12 ? 'ᚠ Gandalf' : chosenFeat === 11 ? '👁 Eye' : chosenFeat}</span>
             ${featRolls.length === 2 ? `<span class="text-[10px] text-inkMuted">(${featRolls.map(r => r === 12 ? 'ᚠ' : r === 11 ? '👁' : r).join(', ')})</span>` : ''}
@@ -1460,6 +1474,7 @@
       const isWearyHero = c => c.side === 'Hero' ? c.endurance <= c.load : c.resolve <= 0;
       const isMiserableHero = c => c.side === 'Hero' && c.resolve <= (c.shadow || 0);
 
+      const openCards = new Set();
       function renderCombat() {
         document.getElementById('round-display').textContent = state.round;
         document.getElementById('combat-phase').value = state.phase;
@@ -1474,9 +1489,9 @@
         const heroes = state.combatants.filter(x => x.side === 'Hero');
         list.innerHTML = state.combatants.map(c => {
           const isHero = c.side === 'Hero';
-          const isWeary = isWearyHero(c), isMiserable = isMiserableHero(c);
+          const isWeary = isWearyHero(c), isMiserable = isMiserableHero(c), linked = isHero && !!liveOf(c);
           return `
-            <div class="parchment-card rounded-lg p-4 border-l-4 ${isHero ? 'border-l-forest' : 'border-l-crimson'} flex flex-col gap-3">
+            <div class="parchment-card rounded-lg ${isHero ? 'p-3' : 'p-4'} border-l-4 ${isHero ? 'border-l-forest' : 'border-l-crimson'} flex flex-col gap-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="font-serif font-bold text-base ${isHero ? 'text-forest' : 'text-crimson'}">${escapeHtml(c.name)}</span>
@@ -1484,6 +1499,8 @@
                   ${isWeary ? `<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900">Weary</span>` : ''}
                   ${isMiserable ? `<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-crimson/20 text-crimson">Miserable</span>` : ''}
                   ${c.wounded ? `<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-crimson text-white">Wounded</span>` : ''}
+                  ${isHero ? `<span class="text-xs text-inkMuted">Parry <strong class="text-ink">${c.parry}</strong> · Endurance <strong class="text-ink">${c.endurance}/${c.maxEndurance}</strong> · Hope <strong class="text-ink">${c.resolve}</strong></span>` : ''}
+                  ${linked ? '<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-bronze text-forest" title="Kept up to date by the player">Live</span>' : ''}
                 </div>
                 <div class="flex items-center gap-2">
                   <select data-id="${c.id}" class="combat-stance rounded border border-bronze/60 bg-white px-2 py-1 text-xs font-semibold">
@@ -1493,7 +1510,8 @@
                 </div>
               </div>
 
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              ${linked ? '' : isHero ? `<details data-more="${c.id}" ${openCards.has(c.id) ? 'open' : ''}><summary class="cursor-pointer text-[11px] text-inkMuted">Edit numbers</summary>` : ''}
+              ${linked ? '' : `<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs ${isHero ? 'mt-2' : ''}">
                 <div class="bg-parchmentDark/60 rounded p-2 flex items-center justify-between">
                   <div>
                     <div class="text-[10px] uppercase text-inkMuted font-bold">Endurance</div>
@@ -1532,7 +1550,9 @@
                     🎲 Roll
                   </button>
                 </div>
-              </div>
+              </div>`}
+              ${isHero && !linked ? '</details>' : ''}
+              ${isHero ? '' : `<form data-id="${c.id}" class="foe-damage flex items-center gap-1.5 text-xs"><label class="font-semibold text-inkMuted">Damage dealt <input name="n" type="number" min="1" max="200" inputmode="numeric" class="w-16 rounded border border-bronze/60 bg-white px-2 py-1 text-ink text-center font-bold" /></label><button class="px-3 py-1 rounded bg-forest text-parchment font-bold">Take off</button></form>`}
 
               ${!isHero && c.attacks?.length ? `<div class="flex flex-wrap items-center gap-1.5 text-xs">
                 <label class="font-semibold text-inkMuted">Attack <select data-id="${c.id}" class="foe-target rounded border border-bronze/60 bg-white px-1.5 py-1 text-ink" ${heroes.length ? '' : 'disabled'}>${heroes.map(h => `<option value="${h.id}" ${c.targetId === h.id ? 'selected' : ''}>${escapeHtml(h.name)}</option>`).join('') || '<option>No heroes yet</option>'}</select></label>
@@ -1544,6 +1564,13 @@
         }).join('');
 
         // Bind dynamic combat listeners
+        list.querySelectorAll('[data-more]').forEach(d => d.addEventListener('toggle', () => { d.open ? openCards.add(d.dataset.more) : openCards.delete(d.dataset.more); }));
+        list.querySelectorAll('.foe-damage').forEach(f => f.addEventListener('submit', e => {
+          e.preventDefault();
+          const foe = state.combatants.find(x => x.id === f.dataset.id), n = Math.max(0, parseInt(f.elements.n.value, 10) || 0); if (!foe || !n) return;
+          foe.endurance = Math.max(0, foe.endurance - n); f.elements.n.blur(); saveState(); renderCombat();
+          showToast(foe.endurance ? `${foe.name}: ${n} off, ${foe.endurance} left.` : /Hideous Toughness/.test(foe.notes) ? `${foe.name} is at 0: Hideous Toughness turns this into a Piercing Blow.` : /Deathless/.test(foe.notes) ? `${foe.name} is at 0: it can spend 1 Hate to come back at full.` : `${foe.name} is out of the fight.`);
+        }));
         list.querySelectorAll('.end-btn').forEach(b => b.addEventListener('click', () => {
           const item = state.combatants.find(x => x.id === b.dataset.id);
           if (item) { item.endurance = Math.max(0, Math.min(item.maxEndurance, item.endurance + Number(b.dataset.delta))); saveState(); renderCombat(); }
@@ -1571,7 +1598,7 @@
           const [name, dice, damage, injury] = foe.attacks[b.dataset.attack];
           const mod = { Forward: 1, Defensive: -1 }[hero.stance] || 0;
           const stance = mod ? ` (${hero.stance}: ${mod > 0 ? '+1d' : '−1d'})` : '';
-          performRoll(hero.parry, Math.max(0, dice + mod), `${foe.name}: ${name} vs ${hero.name}${stance}`, { weary: isWearyHero(foe), miserable: false, foe: true, damage, injury });
+          performRoll(hero.parry, Math.max(0, dice + mod), `${foe.name}: ${name} vs ${hero.name}${stance}`, { weary: isWearyHero(foe), miserable: false, foe: true, damage, injury, hero, from: `${foe.name}: ${name}`, level: foe.level });
         }));
         list.querySelectorAll('.combat-parry').forEach(p => p.addEventListener('change', () => {
           const item = state.combatants.find(x => x.id === p.dataset.id);
@@ -1613,6 +1640,10 @@
       document.getElementById('round-inc').addEventListener('click', () => { state.round++; saveState(); renderCombat(); });
       document.getElementById('round-dec').addEventListener('click', () => { state.round = Math.max(1, state.round - 1); saveState(); renderCombat(); });
       document.getElementById('combat-phase').addEventListener('change', e => { state.phase = e.target.value; saveState(); });
+      document.getElementById('party-to-combat').addEventListener('click', () => {
+        if (!state.party.length) { showToast('No heroes in the party yet.', 'error'); return; }
+        state.party.forEach(sendToCombat); showToast('Heroes added, with their latest numbers.');
+      });
       document.getElementById('clear-adversaries-btn').addEventListener('click', () => {
         state.combatants = state.combatants.filter(c => c.side === 'Hero');
         saveState(); renderCombat(); showToast('Cleared all adversaries.');
@@ -1964,6 +1995,8 @@
         }
         return null;
       }
+      const meHist = []; // earlier versions of the route, for Undo
+      function meKeep() { const m = state.me; meHist.push(JSON.stringify([m.stops, m.path, m.pos, m.events, m.msg])); if (meHist.length > 30) meHist.shift(); }
       function mePlan() {
         const m = state.me; m.path = m.stops.slice(0, 1); m.pos = 0; m.events = 0; m.msg = '';
         for (let i = 1; i < m.stops.length; i++) {
@@ -2022,12 +2055,58 @@
         if (m.path.length > 1) {
           [['rgba(255,250,235,.85)', 6.5], ['#1e352f', 3.6]].forEach(([col, lw]) => { c.strokeStyle = col; c.lineWidth = Math.max(lw, lw / z); c.lineJoin = c.lineCap = 'round'; c.beginPath(); m.path.forEach((id, i) => { const p = meXY(id); i ? c.lineTo(...p) : c.moveTo(...p); }); c.stroke(); });
         }
+        if (meStroke) {
+          c.setLineDash([]); c.strokeStyle = '#ffd166'; c.lineWidth = Math.max(5, 5 / z); c.lineJoin = c.lineCap = 'round'; c.beginPath();
+          meStroke.forEach((id, i) => { const p = meXY(id); i ? c.lineTo(...p) : c.moveTo(...p); }); c.stroke();
+          c.strokeStyle = '#8b2626'; c.lineWidth = Math.max(2.2, 2.2 / z); c.stroke();
+        }
         const s = Math.max(1, 1 / z);
         m.stops.forEach((id, i) => { const [x, y] = meXY(id); c.beginPath(); c.arc(x, y, 6 * s, 0, 7); c.fillStyle = i === 0 ? '#1e352f' : '#b08d57'; c.fill(); c.strokeStyle = '#faf6ef'; c.lineWidth = 1.6 * s; c.stroke(); });
         if (m.path.length) { const [x, y] = meXY(m.path[m.pos]); c.beginPath(); c.arc(x, y, 8.5 * s, 0, 7); c.fillStyle = '#8b2626'; c.fill(); c.strokeStyle = '#ffd166'; c.lineWidth = 2.4 * s; c.stroke(); }
         if (m.sel && activeMap === 'me') { const [x, y] = meXY(m.sel); meHexPath(x, y, 1.05); c.strokeStyle = '#fff'; c.lineWidth = 3.4 * s; c.stroke(); c.strokeStyle = '#1e352f'; c.lineWidth = 1.6 * s; c.stroke(); }
       }
       new ResizeObserver(meDraw).observe(meCanvas);
+
+      // --- drawing the route by hand
+      let meDrawing = false, meStroke = null;
+      function meLine(from, to) { // straight line of neighbouring hexes, not including the first
+        const out = [], [tx, ty] = meXY(to), far = id => { const [x, y] = meXY(id); return Math.hypot(x - tx, y - ty); };
+        let at = from;
+        while (at !== to && out.length < 300) { const next = meNear(at).sort((a, b) => far(a) - far(b))[0]; if (!next || far(next) >= far(at)) break; out.push(next); at = next; }
+        return out;
+      }
+      function meStrokeTo(id) {
+        const line = meStroke;
+        for (const h of meLine(line[line.length - 1], id)) {
+          const back = line.indexOf(h);
+          if (back >= 0) line.length = back + 1; else line.push(h); // going back over the line rubs it out
+        }
+        meDraw();
+      }
+      function meStrokeEnd() {
+        const m = state.me, line = meStroke, old = m.path, party = old[m.pos]; meStroke = null;
+        if (!line) return;
+        if (line.length < 2 && !(old.length && !old.includes(line[0]))) { meSelect(line[0]); return; }
+        const a = old.indexOf(line[0]), b = old.lastIndexOf(line[line.length - 1]); let path;
+        if (!old.length) path = line;
+        else if (a < 0 && b < 0) path = [...old, ...meLine(old[old.length - 1], line[0]), ...line.slice(1)]; // drawn elsewhere: join it to the end
+        else if (a < 0) path = b === 0 ? [...line, ...old.slice(1)] : [...old.slice(0, b + 1), ...line.slice(0, -1).reverse()];
+        else if (b < 0) path = [...old.slice(0, a), ...line];                                               // a new way from here on
+        else if (a <= b) path = [...old.slice(0, a), ...line, ...old.slice(b + 1)];                         // a detour
+        else path = [...old.slice(0, b), ...line.slice().reverse(), ...old.slice(a + 1)];
+        meKeep();
+        m.path = path; m.stops = path.length > 1 ? [path[0], path[path.length - 1]] : [path[0]];
+        const at = path.indexOf(party); m.pos = at >= 0 ? at : Math.min(m.pos, path.length - 1);
+        if (at < 0) { m.events = 0; }
+        m.msg = ''; m.sel = path[path.length - 1]; activeMap = 'me'; saveState(); meRender();
+      }
+      document.getElementById('me-draw').addEventListener('click', e => {
+        meDrawing = !meDrawing; meStroke = null;
+        const b = e.currentTarget; b.setAttribute('aria-pressed', meDrawing); b.textContent = meDrawing ? '✓ Finish drawing' : '✏️ Draw route';
+        b.className = `px-2.5 py-1.5 rounded border font-bold ${meDrawing ? 'border-forest bg-forest text-parchment' : 'border-bronze bg-white text-forest'}`;
+        document.getElementById('me-draw-help').classList.toggle('hidden', !meDrawing); meDraw();
+      });
+      const meUnder = e => meAt(meView.x + e.offsetX / meView.z, meView.y + e.offsetY / meView.z);
 
       // --- moving around: drag, wheel, pinch
       const mePts = new Map(); let meMoved = 0, mePinch = 0;
@@ -2036,7 +2115,8 @@
         const x = meView.x + px / meView.z, y = meView.y + py / meView.z;
         meView.z *= f; meClamp(); meView.x = x - px / meView.z; meView.y = y - py / meView.z; meDraw();
       }
-      meCanvas.addEventListener('pointerdown', e => { meCanvas.setPointerCapture(e.pointerId); mePts.set(e.pointerId, [e.offsetX, e.offsetY]); if (mePts.size === 1) meMoved = 0; mePinch = 0; });
+      meCanvas.addEventListener('pointerdown', e => { meCanvas.setPointerCapture(e.pointerId); mePts.set(e.pointerId, [e.offsetX, e.offsetY]); if (mePts.size === 1) meMoved = 0; mePinch = 0;
+        if (meDrawing && meView) { const id = mePts.size === 1 ? meUnder(e) : null; meStroke = id ? [id] : null; meDraw(); } });
       meCanvas.addEventListener('pointermove', e => {
         const p = mePts.get(e.pointerId); if (!p) return;
         const dx = e.offsetX - p[0], dy = e.offsetY - p[1]; mePts.set(e.pointerId, [e.offsetX, e.offsetY]);
@@ -2046,15 +2126,23 @@
           mePinch = d; meMoved = 99; return;
         }
         meMoved += Math.abs(dx) + Math.abs(dy);
+        if (meDrawing) {
+          if (!meStroke) return;
+          const id = meUnder(e); if (id && id !== meStroke[meStroke.length - 1]) meStrokeTo(id);
+          const w = meCanvas.clientWidth, h = meCanvas.clientHeight, push = (v, max) => v < 28 ? -7 : v > max - 28 ? 7 : 0; // near the edge, the map slides along
+          meView.x += push(e.offsetX, w) / meView.z; meView.y += push(e.offsetY, h) / meView.z;
+          return;
+        }
         if (meMoved > 6) { meView.x -= dx / meView.z; meView.y -= dy / meView.z; meDraw(); }
       });
       meCanvas.addEventListener('pointerup', e => {
         const only = mePts.size === 1; mePts.delete(e.pointerId); mePinch = 0;
+        if (meDrawing) { meStrokeEnd(); return; }
         if (!only || meMoved > 6) return;
         const id = meAt(meView.x + e.offsetX / meView.z, meView.y + e.offsetY / meView.z);
         if (id) meSelect(id);
       });
-      meCanvas.addEventListener('pointercancel', e => { mePts.delete(e.pointerId); mePinch = 0; });
+      meCanvas.addEventListener('pointercancel', e => { mePts.delete(e.pointerId); mePinch = 0; meStroke = null; meDraw(); });
       meCanvas.addEventListener('wheel', e => { e.preventDefault(); meZoom(Math.exp(-e.deltaY * .0015), e.offsetX, e.offsetY); }, { passive: false });
       meCanvas.addEventListener('keydown', e => {
         const k = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60] }[e.key];
@@ -2080,27 +2168,22 @@
         const a = document.getElementById('me-from').value, b = document.getElementById('me-to').value, from = meFind(a), to = meFind(b);
         if (!from || !to) { showToast(`I can't find “${!from ? a : b}” on the map.`, 'error'); return; }
         if (from === to) { showToast('Pick two different places.', 'error'); return; }
-        activeMap = 'me'; state.me.stops = [from, to]; state.me.sel = from; mePlan();
+        activeMap = 'me'; meKeep(); state.me.stops = [from, to]; state.me.sel = from; mePlan();
         if (state.me.path.length > 1) {
           const pts = state.me.path.map(meXY), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), w = Math.max(...xs) - Math.min(...xs) + 120, h = Math.max(...ys) - Math.min(...ys) + 120;
           meView = { z: Math.min(2.6, meCanvas.clientWidth / w, meCanvas.clientHeight / h), x: 0, y: 0 };
           meView.x = (Math.max(...xs) + Math.min(...xs)) / 2 - meCanvas.clientWidth / 2 / meView.z; meView.y = (Math.max(...ys) + Math.min(...ys)) / 2 - meCanvas.clientHeight / 2 / meView.z; meDraw();
         }
       });
-      document.getElementById('me-clear').addEventListener('click', () => { Object.assign(state.me, { stops: [], path: [], pos: 0, events: 0 }); saveState(); meRender(); });
+      document.getElementById('me-clear').addEventListener('click', () => { meKeep(); Object.assign(state.me, { stops: [], path: [], pos: 0, events: 0 }); saveState(); meRender(); });
       // A link to the players' map: start hex, one digit per step, and where the Company is. Nothing else is in it.
       document.getElementById('me-share').addEventListener('click', async () => {
-        const m = state.me;
-        const steps = m.path.slice(1).map((id, i) => {
-          const [r, c] = m.path[i].split('.').map(Number), o = r % 2;
-          return [[0, 1], [0, -1], [-1, o - 1], [-1, o], [1, o - 1], [1, o]].findIndex(([a, b]) => `${r + a}.${c + b}` === id);
-        }).join('');
-        const url = new URL('map.html', location.href); url.hash = `j=${m.path[0]}-${steps}-${m.pos}`;
+        const url = new URL('map.html', location.href); url.hash = `j=${routeCode()}`;
         if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: 'Our journey', url: url.href }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
         try { await navigator.clipboard.writeText(url.href); showToast('Link copied. Send it again when the Company moves.'); }
         catch { showToast('Could not copy the link in this browser.', 'error'); }
       });
-      document.getElementById('me-undo').addEventListener('click', () => { state.me.stops.pop(); mePlan(); });
+      document.getElementById('me-undo').addEventListener('click', () => { const h = meHist.pop(); if (!h) return; [state.me.stops, state.me.path, state.me.pos, state.me.events, state.me.msg] = JSON.parse(h); saveState(); meRender(); });
 
       function meMarch(icons) { // icons: -1 for a failed Marching Test
         const m = state.me, left = m.path.length - 1 - m.pos; if (left <= 0) return;
@@ -2133,18 +2216,18 @@
         return state.journey.mounted ? Math.ceil(days / 2) : days;
       }
       function meRender() {
-        meDraw(); meRenderEditor();
+        meDraw(); meRenderEditor(); liveRoute();
         const m = state.me, on = m.path.slice(1).map(meInfo), box = document.getElementById('me-summary'), trav = document.getElementById('me-travel');
-        document.getElementById('me-undo').disabled = !m.stops.length;
+        document.getElementById('me-undo').disabled = !meHist.length;
         document.getElementById('me-share').classList.toggle('hidden', m.path.length < 2);
         if (m.path.length < 2) {
-          box.innerHTML = m.stops.length ? `Starting at <strong>${escapeHtml(meTitle(m.stops[0]))}</strong>. Click where the Company is going, then “Travel to here”.` : 'Type two places, or click a hex and choose “Start here”.';
+          box.innerHTML = m.stops.length ? `Starting at <strong>${escapeHtml(meTitle(m.stops[0]))}</strong>. Click where the Company is going, then “Travel to here”.` : 'Type two places, draw a route, or click a hex and choose “Start here”.';
           trav.innerHTML = ''; return;
         }
         const n = k => on.filter(h => h.land === k).length, hard = on.filter(h => h.hard).length;
         const areas = []; on.forEach((h, i) => { if (h.peril && !(on[i - 1]?.peril && on[i - 1].area === h.area)) areas.push(h.peril); });
         box.innerHTML = `<strong>${escapeHtml(meTitle(m.path[0]))} to ${escapeHtml(meTitle(m.path[m.path.length - 1]))}:</strong> ${on.length} hexes, about <strong>${journeyDays(on.length, hard)} days</strong>${state.journey.forced ? ' (forced march)' : ''}<br>
-          <span class="text-inkMuted">Border ${n('b')} · Wild ${n('w')} · Dark ${n('d')} · on a road ${on.filter(h => h.road).length} · hard terrain ${hard} · Perilous Areas ${areas.length ? 'rated ' + areas.join(', ') : 'none'}</span>`;
+          <span class="text-inkMuted">Border ${n('b')} · Wild ${n('w')} · Dark ${n('d')} · on a road ${on.filter(h => h.road).length} · hard terrain ${hard} · Perilous Areas ${areas.length ? 'rated ' + areas.join(', ') : 'none'}</span>${n('i') || n('s') ? `<br><strong class="text-crimson">This route crosses ${[n('i') && `${n('i')} Impassable`, n('s') && `${n('s')} sea`].filter(Boolean).join(' and ')} hex${n('i') + n('s') > 1 ? 'es' : ''}.</strong>` : ''}`;
         const left = m.path.length - 1 - m.pos, here = meInfo(m.path[m.pos]), btn = (v, t) => `<button type="button" data-march="${v}" class="px-2.5 py-1.5 rounded bg-forest text-parchment font-bold hover:bg-forestLight">${t}</button>`;
         trav.innerHTML = `${m.msg ? `<p class="font-semibold text-forest">${escapeHtml(m.msg)}</p>` : ''}
           ${left <= 0 ? '' : here.peril && m.pos > 0 ? `<p>${m.events > 0 ? `<strong>${m.events}</strong> event${m.events > 1 ? 's' : ''} still to face here.` : 'All events faced.'}</p><button type="button" data-leave="1" class="px-2.5 py-1.5 rounded border border-bronze bg-white font-bold text-forest">Leave the Perilous Area</button>`
@@ -2157,7 +2240,7 @@
         const h = meInfo(id), sel = 'w-full rounded border border-bronze/60 bg-white px-2 py-1.5', b = 'px-2.5 py-1.5 rounded border border-bronze bg-white text-forest font-bold hover:bg-parchmentDark';
         title.textContent = h.name || id;
         body.innerHTML = `<p class="text-inkMuted">${ME_LAND[h.land]}${h.peril ? ` · Perilous Area ${h.peril}` : ''}${h.hard ? ' · hard terrain' : ''}${h.road ? ' · road' : ''} · hex ${id}</p>
-          <div class="flex flex-wrap gap-1.5"><button type="button" data-me="start" class="${b}">Start here</button>${m.stops.length && m.stops[m.stops.length - 1] !== id ? `<button type="button" data-me="stop" class="${b}">Travel to here</button>` : ''}${m.path.includes(id) && m.path[m.pos] !== id ? `<button type="button" data-me="pos" class="${b}">Company is here</button>` : ''}</div>
+          <div class="flex flex-wrap gap-1.5"><button type="button" data-me="start" class="${b}">Start here</button>${m.path.length && m.path[m.path.length - 1] !== id ? `<button type="button" data-me="stop" class="${b}">Travel to here</button>` : ''}${m.path.includes(id) && m.path[m.pos] !== id ? `<button type="button" data-me="pos" class="${b}">Company is here</button>` : ''}</div>
           <div class="grid grid-cols-2 gap-2"><label class="font-semibold text-inkMuted">Land<select data-mef="land" class="${sel}">${Object.entries(ME_LAND).map(([k, v]) => `<option value="${k}" ${h.land === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
           <label class="font-semibold text-inkMuted">Peril rating<input data-mef="peril" type="number" min="0" max="6" value="${h.peril}" class="${sel}" /></label></div>
           <label class="flex items-center gap-2 font-semibold"><input data-mef="hard" type="checkbox" ${h.hard ? 'checked' : ''} class="accent-forest w-4 h-4" /> Hard terrain (hills, woods, marsh)</label>
@@ -2168,8 +2251,12 @@
       const hexBody = document.getElementById('hex-editor-body');
       hexBody.addEventListener('click', e => {
         const a = e.target.closest('[data-me]')?.dataset.me, m = state.me, id = m.sel; if (!a) return;
-        if (a === 'start') { m.stops = [id]; m.msg = ''; mePlan(); }
-        if (a === 'stop') { m.stops.push(id); m.msg = ''; mePlan(); }
+        if (a === 'start') { meKeep(); m.stops = [id]; m.msg = ''; mePlan(); }
+        if (a === 'stop') { // carry on from the end, leaving any hand-drawn part alone
+          const leg = meRoute(m.path[m.path.length - 1], id);
+          if (!leg) { showToast(`No way by land to ${meTitle(id)}. You can still draw one.`, 'error'); return; }
+          meKeep(); m.stops.push(id); m.path.push(...leg.slice(1)); m.msg = ''; saveState(); meRender();
+        }
         if (a === 'pos') { m.pos = m.path.indexOf(id); m.events = 0; m.msg = ''; saveState(); meRender(); }
         if (a === 'reset') { delete m.edits[id]; saveState(); meRender(); }
       });
@@ -2416,17 +2503,124 @@
       showLocalHero();
       window.addEventListener('storage', showLocalHero);
 
-      function sendToCombat(hero) {
-        if (!hero) return;
+      function combatStats(hero) {
         const [e, hp, p] = CULTURE_BASE[hero.culture] || [20, 8, 12];
         const has = v => v !== '' && v !== undefined && v !== null;
         const maxEnd = Number(hero.maxEndurance) || (Number(hero.strength) || 0) + e;
-        const stats = {
+        return {
           name: hero.name, maxEndurance: maxEnd, endurance: has(hero.endurance) ? Math.min(maxEnd, Number(hero.endurance)) : maxEnd,
           load: Number(hero.load) || 0, resolve: has(hero.hope) ? Number(hero.hope) : Number(hero.maxHope) || (Number(hero.heart) || 0) + hp,
           parry: Number(hero.parry) || (Number(hero.wits) || 0) + p, shadow: (Number(hero.shadow) || 0) + (Number(hero.scars) || 0), wounded: Number(hero.wounds) > 0,
           notes: [hero.culture, hero.calling, Number(hero.protection) > 0 && `Protection ${hero.protection}d`, hero.combatSkills].filter(Boolean).join(' · ')
         };
+      }
+
+      // ---------- Live link ----------
+      const LIVE_KEY = 'tor_loremaster_live';
+      let live = null, liveStop = null, liveHeroes = {}, liveStatus = '', liveLater = false;
+      try { live = JSON.parse(localStorage.getItem(LIVE_KEY)); if (!Live.cleanCode(live?.room)) live = null; } catch {}
+      const saveLive = () => { try { live ? localStorage.setItem(LIVE_KEY, JSON.stringify(live)) : localStorage.removeItem(LIVE_KEY); } catch {} };
+      const isLive = hero => !!(live && hero?.liveId && liveHeroes[hero.liveId]);
+      const liveOf = combatant => { const h = state.party.find(x => x.id === combatant.heroId); return isLive(h) ? h : null; };
+
+      function routeCode() {
+        const m = state.me; if (m.path.length < 2) return null;
+        const steps = m.path.slice(1).map((id, i) => {
+          const [r, c] = m.path[i].split('.').map(Number), o = r % 2;
+          return [[0, 1], [0, -1], [-1, o - 1], [-1, o], [1, o - 1], [1, o]].findIndex(([a, b]) => `${r + a}.${c + b}` === id);
+        }).join('');
+        return `${m.path[0]}-${steps}-${m.pos}`;
+      }
+      let sentRoute = '';
+      function liveRoute() {
+        if (!live) return;
+        const code = live.route ? routeCode() : null;
+        if (code !== sentRoute) { sentRoute = code; Live.put(`${live.room}/route`, code); }
+      }
+
+      function liveJoin() {
+        liveStop?.(); sentRoute = '';
+        liveStop = Live.listen(`${live.room}/heroes`, data => liveIn(data || {}), s => { if (s !== liveStatus) { liveStatus = s; renderLive(); } });
+        liveRoute();
+      }
+      function liveIn(data) {
+        const before = Object.keys(liveHeroes); let changed = false;
+        for (const [id, v] of Object.entries(data)) {
+          if (!v || typeof v.s !== 'string' || (liveHeroes[id] && liveHeroes[id].s === v.s)) continue;
+          let s; try { s = JSON.parse(v.s); } catch { continue; } if (!s || typeof s !== 'object') continue;
+          const hero = heroFromSheet(s); hero.linkedAt = new Date(Number(v.t) || Date.now()).toISOString(); hero.liveId = id;
+          let old = state.party.find(h => h.liveId === id) || state.party.find(h => !data[h.liveId] && String(h.name).trim().toLowerCase() === hero.name.toLowerCase());
+          if (old) Object.assign(old, hero); else { old = { id: 'h_' + Date.now() + Math.random().toString(36).slice(2, 6), ...hero }; state.party.push(old); }
+          const role = { Guide: 'guide', Scout: 'scout', Hunter: 'hunter', 'Look-out': 'lookout' }[hero.role];
+          if (role && !state.journey[role]) state.journey[role] = hero.name;
+          const c = state.combatants.find(x => x.heroId === old.id);
+          if (c) { Object.assign(c, combatStats(old)); if (hero.stance) c.stance = hero.stance; }
+          if (!before.includes(id)) showToast(`${hero.name} has joined.`);
+          changed = true;
+        }
+        const gone = before.filter(id => !data[id]);
+        liveHeroes = Object.fromEntries(Object.entries(data).filter(([, v]) => v && typeof v.s === 'string'));
+        if (changed || gone.length) { saveState(); liveRender(); }
+        renderLive();
+      }
+      // Don't redraw a list while someone is typing in it.
+      function liveRender() {
+        const a = document.activeElement, typing = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && a.closest('#party-list, #combatants-list');
+        if (typing) { if (!liveLater) { liveLater = true; a.addEventListener('blur', () => setTimeout(() => { liveLater = false; liveRender(); }), { once: true }); } return; }
+        renderParty(); renderCombat(); syncJourneyUI();
+      }
+
+      function renderLive() {
+        const box = document.getElementById('live-box'), pill = document.getElementById('live-pill');
+        const word = { live: 'Live', waiting: 'Reconnecting…', rules: 'Not allowed: check the rules' }[liveStatus] || 'Connecting…';
+        pill.classList.toggle('hidden', !live); pill.textContent = live ? `${liveStatus === 'live' ? '●' : '○'} ${live.room}` : ''; pill.title = word;
+        if (!Live.ready) {
+          box.innerHTML = `<p class="text-inkMuted">${Live.wrong ? 'The address in <strong>live-config.js</strong> doesn’t look like a Firebase Realtime Database address. It should start with https:// and end in firebaseio.com or firebasedatabase.app.' : 'Not set up yet. Follow the steps in <strong>LIVE-SETUP.md</strong> in your repository. Until then, players can send you their heroes with the import below.'}</p>`; return;
+        }
+        if (!live) { box.innerHTML = '<p class="text-inkMuted">Players join with a code. Their heroes then stay up to date here, and you can send hits to their phones.</p><button type="button" data-live="start" class="px-3 py-1.5 rounded bg-forest text-parchment font-bold">Start live session</button>'; return; }
+        const names = state.party.filter(isLive).map(h => escapeHtml(h.name));
+        box.innerHTML = `<p><span class="font-serif font-bold text-lg text-forest select-all">${live.room}</span> <span class="${liveStatus === 'live' ? 'text-forest' : 'text-crimson'} font-semibold">${word}</span></p>
+          <p>${names.length ? `<strong>Joined:</strong> ${names.join(', ')}` : 'Nobody has joined yet. Send the invite link, or read out the code.'}</p>
+          <label class="flex items-center gap-2 font-semibold"><input type="checkbox" data-live-route ${live.route ? 'checked' : ''} class="accent-forest w-4 h-4" /> Show players the journey route, all the way to its end</label>
+          <div class="flex flex-wrap items-center gap-2"><button type="button" data-live="invite" class="px-3 py-1.5 rounded bg-forest text-parchment font-bold">Copy invite link</button><button type="button" data-live="${live.ending ? 'end' : 'ask'}" class="px-3 py-1.5 rounded border border-crimson/60 text-crimson font-bold">${live.ending ? 'Really end it?' : 'End session'}</button></div>`;
+      }
+      const liveBox = document.getElementById('live-box');
+      liveBox.addEventListener('change', e => { if (e.target.matches('[data-live-route]')) { live.route = e.target.checked; saveLive(); liveRoute(); } });
+      liveBox.addEventListener('click', async e => {
+        const a = e.target.closest('[data-live]')?.dataset.live; if (!a) return;
+        if (a === 'start') {
+          const room = Live.newRoom(); e.target.disabled = true;
+          Live.put(`${room}/meta`, { t: Date.now() });
+          try {
+            let there = null; for (let i = 0; i < 6 && !there; i++) { await new Promise(r => setTimeout(r, 400)); there = await Live.get(`${room}/meta`); }
+            if (!there) throw new Error('http');
+            live = { room, route: false }; saveLive(); liveHeroes = {}; liveStatus = ''; liveJoin();
+          } catch (err) { Live.drop(room); showToast(err.message === 'rules' ? 'Firebase refused. Paste live-rules.json into its Rules tab and publish.' : 'Could not reach your database. Check the address and your internet.', 'error'); }
+          renderLive();
+        }
+        if (a === 'invite') {
+          const url = new URL('ring.html', location.href); url.hash = `join=${live.room}`;
+          try { await navigator.clipboard.writeText(url.href); showToast('Invite link copied.'); } catch { showToast(url.href); }
+        }
+        if (a === 'ask') { live.ending = true; renderLive(); setTimeout(() => { if (live?.ending) { delete live.ending; renderLive(); } }, 4000); }
+        if (a === 'end') { const room = live.room; liveStop?.(); liveStop = null; Live.drop(room); Live.put(room, null); live = null; liveHeroes = {}; saveLive(); renderLive(); liveRender(); showToast('Session ended.'); }
+      });
+      document.getElementById('live-pill').addEventListener('click', () => document.querySelector('[data-tab=party]').click());
+      Live.onWrite(s => { if (s === 'refused' && live) { liveStatus = 'rules'; renderLive(); } });
+
+      // Hits: from the dice result to the player's phone
+      document.getElementById('dice-result').addEventListener('click', e => {
+        const b = e.target.closest('[data-hit]'); if (!b) return;
+        const hero = state.combatants.map(liveOf).find(h => h?.id === b.dataset.hit), box = document.getElementById('dice-result');
+        if (!hero) { showToast('That player is no longer connected.', 'error'); return; }
+        const d = Math.max(0, Math.min(99, parseInt(box.querySelector('[data-hit-d]').value, 10) || 0)), p = box.querySelector('[data-hit-p]').checked;
+        Live.put(`${live.room}/hits/${hero.liveId}/${Live.newId()}`, { d, i: p ? Number(b.dataset.injury) || 0 : 0, f: b.dataset.from.slice(0, 110), t: Date.now() });
+        b.disabled = true; b.textContent = 'Sent ✓'; showToast(`Sent to ${hero.name}.`);
+      });
+
+      function sendToCombat(hero) {
+        if (!hero) return;
+        const stats = combatStats(hero);
         const there = state.combatants.find(c => c.heroId === hero.id);
         if (there) Object.assign(there, stats);
         else state.combatants.push({ id: 'c_' + Date.now() + Math.random().toString(36).slice(2, 5), heroId: hero.id, side: 'Hero', stance: ['Forward', 'Open', 'Defensive', 'Rearward'].includes(hero.stance) ? hero.stance : 'Open', ...stats });
@@ -2533,6 +2727,8 @@
         notesEl.value = state.notes || '';
       }
       initAll();
+      renderLive();
+      if (live && Live.ready) liveJoin();
 
       if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
     })();

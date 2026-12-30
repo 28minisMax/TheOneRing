@@ -52,6 +52,8 @@ small { color: var(--muted); }
   <div class="row"><label><input id="tint" type="checkbox"> Colour the land types</label><small>Map by Tayla Sommer &ldquo;Creaperbox&rdquo;</small></div>
 </footer>
 <script src="map-data.js"></script>
+<script src="live-config.js"></script>
+<script src="live.js"></script>
 <script>
 (() => {
   // Players' map. It shows only what is printed on the map, plus a route if the Loremaster has sent one as a link.
@@ -68,7 +70,7 @@ small { color: var(--muted); }
   // the six neighbours, in the order the Loremaster's page uses to write a route
   const step = (id, k) => { const [r, c] = rc(id), o = r % 2, d = [[0, 1], [0, -1], [-1, o - 1], [-1, o], [1, o - 1], [1, o]][k]; return `${r + d[0]}.${c + d[1]}`; };
 
-  let route = null, sel = null, view = null, tint = false, frame = 0;
+  let liveRoute = false, route = null, sel = null, view = null, tint = false, frame = 0;
   function readRoute(code) { // e.g. 24.39-0500-3: start hex, one digit per step, where the Company is
     const m = /^(\d{1,3}\.\d{1,3})-([0-5]{1,600})-(\d{1,3})$/.exec(code || ''); if (!m || !on(m[1])) return null;
     const path = [m[1]]; for (const k of m[2]) { const n = step(path[path.length - 1], +k); if (!on(n)) return null; path.push(n); }
@@ -126,9 +128,9 @@ small { color: var(--muted); }
     const J = $('journey'); J.hidden = !route;
     if (route) {
       const p = route.path, left = p.length - 1 - route.pos, from = nm(p[0]), to = nm(p[p.length - 1]);
-      J.innerHTML = `<p><b>${from && to ? `${from} to ${to}` : to ? `To ${to}` : from ? `From ${from}` : 'Your journey'}.</b> ${left ? `${left} of ${p.length - 1} hexes to go.` : 'You have arrived.'}</p><button type="button" class="link" id="see">Show the Company</button> &nbsp; <button type="button" class="link" id="gone">Remove this route</button>`;
+      J.innerHTML = `<p><b>${from && to ? `${from} to ${to}` : to ? `To ${to}` : from ? `From ${from}` : 'Your journey'}.</b> ${left ? `${left} of ${p.length - 1} hexes to go.` : 'You have arrived.'}</p><button type="button" class="link" id="see">Show the Company</button> ${liveRoute ? '&nbsp; <small>Live from your Loremaster</small>' : '&nbsp; <button type="button" class="link" id="gone">Remove this route</button>'}`;
       $('see').onclick = () => { sel = p[route.pos]; centre(sel, Math.max(view.z, 1.8)); info(); };
-      $('gone').onclick = () => { route = null; try { localStorage.removeItem(KEY); } catch {} info(); draw(); };
+      if (!liveRoute) $('gone').onclick = () => { route = null; try { localStorage.removeItem(KEY); } catch {} info(); draw(); };
     }
     if (!sel) { $('info').innerHTML = '<p>Tap any hex to see what lies there. Drag to move, pinch to zoom.</p>'; return; }
     const l = land(sel), [r, c] = rc(sel), bits = [LAND[l]]; if (roads.has(sel)) bits.push('on a road'); else if (M.hard[r][c] === 'h') bits.push('looks like hard going');
@@ -161,6 +163,17 @@ small { color: var(--muted); }
     sel = `${hit[1]}.${hit[2]}`; $('q').blur(); info(); centre(sel, Math.max(view.z, 2));
   });
   addEventListener('hashchange', loadRoute); loadRoute();
+  // In a live session, follow the route the Loremaster is showing.
+  let room = null; try { room = JSON.parse(localStorage.getItem('fellowship-live'))?.room; } catch {}
+  if (Live.ready && Live.cleanCode(room)) {
+    Live.listen(`${room}/route`, code => {
+      const next = typeof code === 'string' ? readRoute(code) : null;
+      if (!next) { if (liveRoute) { liveRoute = false; route = null; info(); draw(); } return; }
+      const fresh = !route || route.path.join() !== next.path.join(), was = route?.path[route.pos]; route = next; liveRoute = true;
+      if (fresh) { frameRoute(); sel = null; } if (fresh || was !== route.path[route.pos]) sel = route.path[route.pos];
+      info(); draw();
+    }, () => {});
+  }
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
