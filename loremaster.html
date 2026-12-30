@@ -84,6 +84,31 @@
 
 
   <!-- Toast Notification Container (No alert() or confirm()) -->
+  <!-- Live session: requests from players, and things to send them -->
+  <aside id="live-drawer" aria-label="Players" class="hidden fixed right-3 top-24 z-50 w-[350px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-110px)] overflow-auto parchment-card rounded-lg p-4 text-xs space-y-4 shadow-xl">
+    <div class="flex items-center justify-between"><h2 class="font-serif font-bold text-base text-forest">Players</h2><button id="ld-close" type="button" aria-label="Close" class="w-8 h-8 rounded border border-bronze/60 bg-white font-bold">✕</button></div>
+    <div id="ld-req" class="space-y-2" aria-live="polite"></div>
+    <form id="ld-fx" class="space-y-2 border-t border-bronze/40 pt-3">
+      <h3 class="font-bold text-forest text-sm">Send an effect</h3>
+      <div class="grid grid-cols-2 gap-2"><label class="font-semibold text-inkMuted">To<select name="who" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-ink"></select></label>
+      <label class="font-semibold text-inkMuted">What<select name="what" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-ink"><option value="sh">Gain Shadow</option><option value="fat">Gain Fatigue</option><option value="end">Lose Endurance</option><option value="hope">Regain Hope</option><option value="hopeless">Lose Hope</option><option value="unsh">Remove Shadow</option></select></label>
+      <label class="font-semibold text-inkMuted">How much<input name="n" type="number" min="1" max="30" value="1" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-ink" /></label>
+      <label id="ld-src" class="font-semibold text-inkMuted">From<select name="src" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-ink"><option value="Dread">Dread (Valour)</option><option value="Greed">Greed (Wisdom)</option><option value="Sorcery">Sorcery (Wisdom)</option><option value="Misdeed">Misdeed (no test)</option></select></label></div>
+      <label class="block font-semibold text-inkMuted">Why (players see this)<input name="why" maxlength="100" placeholder="The Barrow-wight's gaze" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-ink" /></label>
+      <button class="w-full py-1.5 rounded bg-forest text-parchment font-bold">Send effect</button>
+    </form>
+    <form id="ld-note" class="space-y-2 border-t border-bronze/40 pt-3">
+      <h3 class="font-bold text-forest text-sm">Send a secret note</h3>
+      <label class="block font-semibold text-inkMuted">To<select name="who" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-ink"></select></label>
+      <textarea name="text" rows="3" maxlength="1500" aria-label="Note" placeholder="Only you notice the scratches on the lock…" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-ink"></textarea>
+      <button class="w-full py-1.5 rounded bg-forest text-parchment font-bold">Send note</button>
+    </form>
+    <div class="space-y-2 border-t border-bronze/40 pt-3">
+      <label class="flex items-center gap-2 font-semibold"><input id="ld-free" type="checkbox" class="accent-forest w-4 h-4" /> Let whispers through without asking me</label>
+      <button id="ld-end" type="button" class="w-full py-1.5 rounded border border-bronze bg-white text-forest font-bold">End of session: +3 Skill, +3 Adventure</button>
+    </div>
+  </aside>
+
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- Top Header & Navigation -->
@@ -126,7 +151,7 @@
 
       <!-- Persistence Controls -->
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <button id="live-pill" type="button" class="hidden px-2 py-1 rounded bg-bronze text-forest font-bold"></button>
+        <button id="live-pill" type="button" class="hidden px-2.5 py-1.5 rounded bg-bronze text-forest font-bold" title="Requests from players, and things to send them"><span id="live-pill-t"></span> <span id="live-pill-n" class="hidden ml-1 px-1.5 rounded-full bg-crimson text-white"></span></button>
         <span id="save-status" class="text-parchment/70 hidden sm:inline">Auto-saved</span>
         <button id="export-json-btn" class="px-2.5 py-1.5 rounded border border-bronze/60 text-parchment hover:bg-forestLight transition" title="Export campaign to JSON">
           Export
@@ -268,6 +293,8 @@
             <button id="council-reset-btn" type="button" class="px-2.5 py-1 rounded border border-bronze/60 bg-white text-xs font-semibold text-forest hover:bg-parchmentDark">
               Reset Council
             </button>
+            <span id="council-share" class="hidden flex flex-wrap items-center gap-2 text-xs"><label class="flex items-center gap-1 font-semibold"><input id="council-shared" type="checkbox" class="accent-forest w-4 h-4" /> Show on players' phones</label>
+            <select id="council-mood" aria-label="Audience" class="rounded border border-bronze/60 bg-white px-2 py-1"><option value="2">Reluctant (−1d)</option><option value="0">Open</option><option value="1">Friendly (+1d)</option></select></span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
@@ -339,6 +366,7 @@
             <button id="clear-adversaries-btn" class="px-3 py-1.5 rounded border border-crimson/50 text-crimson text-xs font-semibold hover:bg-crimson hover:text-white transition">
               Clear Foes
             </button>
+            <span id="round-live" class="hidden flex flex-wrap items-center gap-2 text-xs"><button id="round-ask" type="button" class="px-3 py-1.5 rounded bg-bronze text-forest font-bold"></button><button id="round-stop" type="button" class="px-3 py-1.5 rounded border border-bronze bg-white text-forest font-semibold">Fight over</button><span id="round-wait" class="text-inkMuted" aria-live="polite"></span></span>
             <button id="party-to-combat" type="button" class="px-3 py-1.5 rounded bg-forest text-parchment text-xs font-semibold hover:bg-forestLight">Add all heroes</button>
           </div>
         </div>
@@ -609,6 +637,7 @@
               <button id="roll-journey-event-btn" class="w-full py-2 rounded bg-forest hover:bg-forestLight text-parchment font-serif font-bold transition">
                 Roll Journey Event
               </button>
+              <button id="event-send" type="button" class="hidden w-full py-1.5 rounded bg-bronze text-forest font-bold disabled:opacity-60">Send to phones</button>
               <div id="journey-event-output" class="rounded bg-parchmentDark/80 border border-bronze/40 p-2.5 text-ink min-h-[54px] italic text-inkMuted">
                 Rolls for the selected hex on the map: its land type decides Favoured or Ill-favoured.
               </div>
@@ -1026,11 +1055,11 @@
         const text = v => typeof v === 'string' ? v : v === undefined || v === null ? '' : String(v);
         const safeId = (v, p) => /^[\w-]{1,40}$/.test(v) ? v : p + Math.random().toString(36).slice(2, 10);
         const objects = (v, d) => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : d);
-        merged.party = objects(parsed.party, base.party).map(h => ({ ...h, id: safeId(h.id, 'h_'), name: text(h.name) }));
+        merged.party = objects(parsed.party, base.party).map(h => { let raw = ''; try { if (typeof h.raw === 'string' && typeof JSON.parse(h.raw) === 'object') raw = h.raw; } catch {} return { ...h, raw, id: safeId(h.id, 'h_'), name: text(h.name) }; });
         merged.combatants = objects(parsed.combatants, base.combatants).map(c => ({
           ...c, id: safeId(c.id, 'c_'), name: text(c.name), notes: text(c.notes), side: c.side === 'Hero' ? 'Hero' : 'Adversary',
           stance: ['Forward', 'Open', 'Defensive', 'Rearward'].includes(c.stance) ? c.stance : 'Open', wounded: !!c.wounded,
-          endurance: num(c.endurance), maxEndurance: num(c.maxEndurance, 1), load: num(c.load), resolve: num(c.resolve), shadow: num(c.shadow),
+          endurance: num(c.endurance), maxEndurance: num(c.maxEndurance, 1), load: num(c.load), resolve: num(c.resolve), shadow: num(c.shadow), shown: !!c.shown, alias: text(c.alias),
           parry: c.side !== 'Hero' && c.might === undefined && num(c.parry) >= 10 ? 0 : num(c.parry), // foes in old saves had 12-15; it is a modifier
           level: num(c.level), might: num(c.might, 1), armour: num(c.armour), resolveLabel: c.resolveLabel === 'Resolve' ? 'Resolve' : 'Hate',
           attacks: Array.isArray(c.attacks) ? c.attacks.filter(Array.isArray).map(a => [text(a[0]), num(a[1]), num(a[2]), num(a[3]), text(a[4])]) : []
@@ -1075,6 +1104,7 @@
       function saveState() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          liveTableSoon();
           const status = document.getElementById('save-status');
           if (status) {
             status.textContent = 'Saved ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -1288,12 +1318,15 @@
         document.getElementById('council-goal').value = String(c.goal);
         document.getElementById('council-att-val').textContent = c.attempts;
         document.getElementById('council-intro-note').value = c.introNote || '';
+        document.getElementById('council-shared').checked = !!c.shared; document.getElementById('council-mood').value = String(c.mood || 0);
         const statusEl = document.getElementById('council-success-status');
         const reached = c.successes >= c.goal;
         statusEl.textContent = `${c.successes} / ${c.goal}${reached ? ' · Won!' : ''}`;
         statusEl.className = `font-bold ${reached ? 'text-forest' : 'text-inkMuted'}`;
       }
 
+      document.getElementById('council-shared').addEventListener('change', e => { state.council.shared = e.target.checked; saveState(); });
+      document.getElementById('council-mood').addEventListener('change', e => { state.council.mood = Number(e.target.value); saveState(); });
       document.getElementById('council-succ-inc').addEventListener('click', () => { state.council.successes++; saveState(); syncCouncilUI(); });
       document.getElementById('council-succ-dec').addEventListener('click', () => { state.council.successes = Math.max(0, state.council.successes - 1); saveState(); syncCouncilUI(); });
       document.getElementById('council-goal').addEventListener('change', e => { state.council.goal = parseInt(e.target.value, 10) || 6; saveState(); syncCouncilUI(); });
@@ -1301,7 +1334,7 @@
       document.getElementById('council-att-dec').addEventListener('click', () => { state.council.attempts = Math.max(0, state.council.attempts - 1); saveState(); syncCouncilUI(); });
       document.getElementById('council-intro-note').addEventListener('input', e => { state.council.introNote = e.target.value; saveState(); });
       document.getElementById('council-reset-btn').addEventListener('click', () => {
-        state.council = { successes: 0, goal: 6, attempts: 4, introNote: '' };
+        state.council = { successes: 0, goal: 6, attempts: 4, introNote: '', shared: false, mood: 0, intro: false };
         saveState();
         syncCouncilUI();
         showToast('Council tracker reset.');
@@ -1475,10 +1508,16 @@
       const isMiserableHero = c => c.side === 'Hero' && c.resolve <= (c.shadow || 0);
 
       const openCards = new Set();
+      // Who a foe is fighting. With only one hero there is no question.
+      function foeTarget(foe) { const heroes = state.combatants.filter(c => c.side === 'Hero'); return heroes.find(h => h.id === foe.targetId) || (heroes.length === 1 ? heroes[0] : null); }
+      function dealDamage(foe, n) {
+        foe.endurance = Math.max(0, foe.endurance - n); saveState(); renderCombat();
+        showToast(foe.endurance ? `${foe.name}: ${n} off, ${foe.endurance} left.` : /Hideous Toughness/.test(foe.notes) ? `${foe.name} is at 0: Hideous Toughness turns this into a Piercing Blow.` : /Deathless/.test(foe.notes) ? `${foe.name} is at 0: it can spend 1 Hate to come back at full.` : `${foe.name} is out of the fight.`);
+      }
       function renderCombat() {
         document.getElementById('round-display').textContent = state.round;
         document.getElementById('combat-phase').value = state.phase;
-        renderCombatRing();
+        renderCombatRing(); renderRound();
         const list = document.getElementById('combatants-list');
 
         if (!state.combatants.length) {
@@ -1555,9 +1594,10 @@
               ${isHero ? '' : `<form data-id="${c.id}" class="foe-damage flex items-center gap-1.5 text-xs"><label class="font-semibold text-inkMuted">Damage dealt <input name="n" type="number" min="1" max="200" inputmode="numeric" class="w-16 rounded border border-bronze/60 bg-white px-2 py-1 text-ink text-center font-bold" /></label><button class="px-3 py-1 rounded bg-forest text-parchment font-bold">Take off</button></form>`}
 
               ${!isHero && c.attacks?.length ? `<div class="flex flex-wrap items-center gap-1.5 text-xs">
-                <label class="font-semibold text-inkMuted">Attack <select data-id="${c.id}" class="foe-target rounded border border-bronze/60 bg-white px-1.5 py-1 text-ink" ${heroes.length ? '' : 'disabled'}>${heroes.map(h => `<option value="${h.id}" ${c.targetId === h.id ? 'selected' : ''}>${escapeHtml(h.name)}</option>`).join('') || '<option>No heroes yet</option>'}</select></label>
+                <label class="font-semibold text-inkMuted">Attack <select data-id="${c.id}" class="foe-target rounded border border-bronze/60 bg-white px-1.5 py-1 text-ink" ${heroes.length ? '' : 'disabled'}>${heroes.length > 1 ? '<option value="">Nobody yet</option>' : ''}${heroes.map(h => `<option value="${h.id}" ${foeTarget(c) === h ? 'selected' : ''}>${escapeHtml(h.name)}</option>`).join('') || '<option>No heroes yet</option>'}</select></label>
                 ${c.attacks.map((a, i) => `<button data-id="${c.id}" data-attack="${i}" class="foe-attack px-2 py-1 rounded bg-crimson text-white text-[11px] font-semibold hover:bg-crimson/90" ${heroes.length ? '' : 'disabled'}>${escapeHtml(a[0])} ${a[1]}d (${a[2]}/${a[3]}${a[4] ? ', ' + escapeHtml(a[4]) : ''})</button>`).join('')}
               </div>` : ''}
+              ${!isHero && live ? `<div class="flex flex-wrap items-center gap-2 text-xs"><button data-id="${c.id}" class="foe-show px-2 py-1 rounded border font-semibold ${c.shown ? 'bg-forest text-parchment border-forest' : 'bg-white border-bronze/60 text-ink'}" aria-pressed="${!!c.shown}">${c.shown ? '👁 Players can see it' : 'Hidden from players: show it'}</button>${c.shown ? `<label class="text-inkMuted">as <input data-id="${c.id}" class="foe-alias w-40 rounded border border-bronze/60 bg-white px-2 py-1 text-ink" maxlength="40" value="${escapeHtml(c.alias)}" placeholder="${escapeHtml(c.name)}" /></label>` : ''}</div>` : ''}
               ${c.notes ? `<div class="text-xs text-inkMuted italic">${escapeHtml(c.notes)}</div>` : ''}
             </div>
           `;
@@ -1568,8 +1608,7 @@
         list.querySelectorAll('.foe-damage').forEach(f => f.addEventListener('submit', e => {
           e.preventDefault();
           const foe = state.combatants.find(x => x.id === f.dataset.id), n = Math.max(0, parseInt(f.elements.n.value, 10) || 0); if (!foe || !n) return;
-          foe.endurance = Math.max(0, foe.endurance - n); f.elements.n.blur(); saveState(); renderCombat();
-          showToast(foe.endurance ? `${foe.name}: ${n} off, ${foe.endurance} left.` : /Hideous Toughness/.test(foe.notes) ? `${foe.name} is at 0: Hideous Toughness turns this into a Piercing Blow.` : /Deathless/.test(foe.notes) ? `${foe.name} is at 0: it can spend 1 Hate to come back at full.` : `${foe.name} is out of the fight.`);
+          f.elements.n.blur(); dealDamage(foe, n);
         }));
         list.querySelectorAll('.end-btn').forEach(b => b.addEventListener('click', () => {
           const item = state.combatants.find(x => x.id === b.dataset.id);
@@ -1587,14 +1626,16 @@
           const item = state.combatants.find(x => x.id === s.dataset.id);
           if (item) { item.stance = s.value; saveState(); renderCombatRing(); }
         }));
+        list.querySelectorAll('.foe-show').forEach(b => b.addEventListener('click', () => { const f = state.combatants.find(x => x.id === b.dataset.id); if (f) { f.shown = !f.shown; saveState(); renderCombat(); } }));
+        list.querySelectorAll('.foe-alias').forEach(i => i.addEventListener('change', () => { const f = state.combatants.find(x => x.id === i.dataset.id); if (f) { f.alias = i.value.trim(); saveState(); } }));
         list.querySelectorAll('.foe-target').forEach(t => t.addEventListener('change', () => {
           const foe = state.combatants.find(x => x.id === t.dataset.id);
           if (foe) { foe.targetId = t.value; saveState(); }
         }));
         list.querySelectorAll('.foe-attack').forEach(b => b.addEventListener('click', () => {
           const foe = state.combatants.find(x => x.id === b.dataset.id);
-          const hero = heroes.find(h => h.id === foe?.targetId) || heroes[0];
-          if (!foe || !hero) return;
+          const hero = foe && foeTarget(foe);
+          if (!hero) { showToast('Pick who it is attacking first.', 'error'); return; }
           const [name, dice, damage, injury] = foe.attacks[b.dataset.attack];
           const mod = { Forward: 1, Defensive: -1 }[hero.stance] || 0;
           const stance = mod ? ` (${hero.stance}: ${mod > 0 ? '+1d' : '−1d'})` : '';
@@ -2323,6 +2364,8 @@
         if (activeMap === 'me' && state.me.events > 0 && state.me.sel === state.me.path[state.me.pos]) { state.me.events--; state.me.msg = ''; }
         saveState(); renderJourneyLog(); meRender();
         document.getElementById('journey-event-output').innerHTML = `<div class="not-italic text-ink"><strong class="text-forest">[${ev.roll}] ${ev.title}</strong> <span class="text-inkMuted">(${land})</span><br>${escapeHtml(desc)}${warnHtml}</div>`;
+        const hardGoing = !hex?.road && ['rough', 'forest', 'marsh', 'mountains'].includes(hex?.terrain);
+        offerEvent({ title: ev.title, desc: ev.desc, role, skill, sk: skill.toLowerCase(), key, mod: hex?.road ? 1 : hardGoing ? -1 : 0 });
       });
 
       document.getElementById('roll-weather-btn').addEventListener('click', () => {
@@ -2358,6 +2401,7 @@
             <div class="flex items-center justify-between gap-2 border-b border-bronze/30 pb-1.5">
               <input data-id="${escapeHtml(h.id)}" data-field="name" value="${escapeHtml(h.name)}" aria-label="Hero name" class="party-input font-serif font-bold text-sm text-forest bg-transparent border-b border-transparent focus:border-bronze focus:outline-none w-full" />
               <button data-id="${escapeHtml(h.id)}" class="send-to-combat px-2 py-0.5 rounded bg-forest text-parchment text-[10px] font-semibold whitespace-nowrap hover:bg-forestLight transition" title="Add to combat, or refresh the numbers if already there">⚔ Send</button>
+              ${h.raw ? `<button data-id="${escapeHtml(h.id)}" class="rescue-hero px-2 py-0.5 rounded border border-bronze/60 text-[10px] font-semibold whitespace-nowrap" title="Makes a link that puts this hero on another phone, if the player has lost theirs">Rescue link</button>` : ''}
               ${h.linkedAt ? '' : `<button data-id="${escapeHtml(h.id)}" class="generate-hero text-forest hover:text-bronzeDark font-bold px-2" title="Randomise culture, calling and sample features">✦ Randomise</button>`}
               <button data-id="${escapeHtml(h.id)}" class="del-hero text-inkMuted hover:text-crimson font-bold px-1" title="Remove Hero">✕</button>
             </div>
@@ -2416,6 +2460,7 @@
         });
         list.querySelectorAll('.del-hero').forEach(btn => btn.addEventListener('click', () => { state.party = state.party.filter(x => x.id !== btn.dataset.id); saveState(); renderParty(); }));
         list.querySelectorAll('.send-to-combat').forEach(btn => btn.addEventListener('click', () => sendToCombat(state.party.find(x => x.id === btn.dataset.id))));
+        list.querySelectorAll('.rescue-hero').forEach(btn => btn.addEventListener('click', () => rescueHero(state.party.find(x => x.id === btn.dataset.id))));
         list.querySelectorAll('.generate-hero').forEach(btn => btn.addEventListener('click', () => {
           const hero = state.party.find(x => x.id === btn.dataset.id); if (!hero) return;
           hero.culture = TOR_CULTURES[Math.floor(Math.random() * 6)]; // the six core cultures
@@ -2467,6 +2512,7 @@
         good.forEach(f => {
           const hero = heroFromSheet(f.state);
           hero.linkedAt = Number.isNaN(Date.parse(f.saved)) ? new Date().toISOString() : f.saved;
+          hero.raw = JSON.stringify({ ...f.state, notes: undefined });
           const old = state.party.find(h => String(h.name).trim().toLowerCase() === hero.name.toLowerCase());
           if (old) { Object.assign(old, hero); updated.push(hero.name); }
           else { state.party.push({ id: 'h_' + Date.now() + Math.random().toString(36).slice(2, 6), ...hero }); added.push(hero.name); }
@@ -2517,11 +2563,17 @@
 
       // ---------- Live link ----------
       const LIVE_KEY = 'tor_loremaster_live';
-      let live = null, liveStop = null, liveHeroes = {}, liveStatus = '', liveLater = false;
+      let live = null, liveStop = null, liveHeroes = {}, liveStatus = '', liveLater = false, liveReq = [], liveSeen = new Set(), liveEvent = null, tableSent = '', tableT = 0, sentRoute = '';
       try { live = JSON.parse(localStorage.getItem(LIVE_KEY)); if (!Live.cleanCode(live?.room)) live = null; } catch {}
       const saveLive = () => { try { live ? localStorage.setItem(LIVE_KEY, JSON.stringify(live)) : localStorage.removeItem(LIVE_KEY); } catch {} };
       const isLive = hero => !!(live && hero?.liveId && liveHeroes[hero.liveId]);
       const liveOf = combatant => { const h = state.party.find(x => x.id === combatant.heroId); return isLive(h) ? h : null; };
+      const liveParty = () => state.party.filter(isLive);
+      const heroById = id => state.party.find(h => h.liveId === id && isLive(h));
+      const $id = id => document.getElementById(id);
+
+      // One message to one phone
+      function tell(hero, k, data) { Live.put(`${live.room}/inbox/${hero.liveId}/${Live.newId()}`, { k, j: JSON.stringify(data), t: Date.now() }); }
 
       function routeCode() {
         const m = state.me; if (m.path.length < 2) return null;
@@ -2531,25 +2583,46 @@
         }).join('');
         return `${m.path[0]}-${steps}-${m.pos}`;
       }
-      let sentRoute = '';
       function liveRoute() {
         if (!live) return;
         const code = live.route ? routeCode() : null;
         if (code !== sentRoute) { sentRoute = code; Live.put(`${live.room}/route`, code); }
       }
 
+      // What every player may see. Foes appear only once you show them, and never with numbers other than Parry.
+      function hurtWord(c) {
+        const e = c.endurance / (c.maxEndurance || 1);
+        return e <= 0 ? 'Down' : e <= 1 / 3 || c.wounded ? 'Nearly down' : e < 1 ? 'Hurt' : 'Unhurt';
+      }
+      function liveTable() {
+        if (!live) return;
+        const target = c => { const t = foeTarget(c), h = t && state.party.find(x => x.id === t.heroId); return t ? (isLive(h) ? h.liveId : t.name) : ''; };
+        const t = {
+          who: liveParty().map(h => ({ i: h.liveId, n: h.name })),
+          fight: live.fight ? { key: live.fight, round: state.round } : null,
+          foes: state.combatants.filter(c => c.side !== 'Hero' && c.shown).map(c => ({ i: c.id, n: c.alias || c.name, p: c.parry, h: hurtWord(c), o: target(c) })),
+          council: state.council.shared ? { g: state.council.goal, s: state.council.successes, a: state.council.attempts, m: state.council.mood || 0, i: !!state.council.intro } : null,
+          free: !!live.free
+        };
+        const s = JSON.stringify(t); if (s !== tableSent) { tableSent = s; Live.put(`${live.room}/table`, s); }
+      }
+      function liveTableSoon() { if (!live) return; clearTimeout(tableT); tableT = setTimeout(liveTable, 250); }
+
       function liveJoin() {
-        liveStop?.(); sentRoute = '';
-        liveStop = Live.listen(`${live.room}/heroes`, data => liveIn(data || {}), s => { if (s !== liveStatus) { liveStatus = s; renderLive(); } });
-        liveRoute();
+        liveStop?.(); sentRoute = ''; tableSent = '';
+        const a = Live.listen(`${live.room}/heroes`, data => liveIn(data || {}), s => { if (s !== liveStatus) { liveStatus = s; renderLive(); } });
+        const b = Live.listen(`${live.room}/lm`, data => liveMail(data || {}), () => {});
+        liveStop = () => { a(); b(); }; liveRoute(); liveTable();
       }
       function liveIn(data) {
         const before = Object.keys(liveHeroes); let changed = false;
         for (const [id, v] of Object.entries(data)) {
           if (!v || typeof v.s !== 'string' || (liveHeroes[id] && liveHeroes[id].s === v.s)) continue;
           let s; try { s = JSON.parse(v.s); } catch { continue; } if (!s || typeof s !== 'object') continue;
-          const hero = heroFromSheet(s); hero.linkedAt = new Date(Number(v.t) || Date.now()).toISOString(); hero.liveId = id;
-          let old = state.party.find(h => h.liveId === id) || state.party.find(h => !data[h.liveId] && String(h.name).trim().toLowerCase() === hero.name.toLowerCase());
+          const hero = heroFromSheet(s); hero.linkedAt = new Date(Number(v.t) || Date.now()).toISOString(); hero.liveId = id; hero.raw = v.s;
+          let old = state.party.find(h => h.liveId === id) || state.party.find(h => String(h.name).trim().toLowerCase() === hero.name.toLowerCase());
+          // the same hero on a new phone takes over from the old phone
+          if (old?.liveId && old.liveId !== id && data[old.liveId]) { if (Number(data[old.liveId].t) > Number(v.t)) continue; Live.put(`${live.room}/heroes/${old.liveId}`, null); }
           if (old) Object.assign(old, hero); else { old = { id: 'h_' + Date.now() + Math.random().toString(36).slice(2, 6), ...hero }; state.party.push(old); }
           const role = { Guide: 'guide', Scout: 'scout', Hunter: 'hunter', 'Look-out': 'lookout' }[hero.role];
           if (role && !state.journey[role]) state.journey[role] = hero.name;
@@ -2561,7 +2634,7 @@
         const gone = before.filter(id => !data[id]);
         liveHeroes = Object.fromEntries(Object.entries(data).filter(([, v]) => v && typeof v.s === 'string'));
         if (changed || gone.length) { saveState(); liveRender(); }
-        renderLive();
+        renderLive(); renderRound(); liveTableSoon();
       }
       // Don't redraw a list while someone is typing in it.
       function liveRender() {
@@ -2570,21 +2643,156 @@
         renderParty(); renderCombat(); syncJourneyUI();
       }
 
+      // ---- messages from players
+      function liveMail(data) {
+        const list = Object.entries(data).filter(([id, m]) => m && !liveSeen.has(id)).sort((a, b) => a[1].t - b[1].t);
+        for (const [id, m] of list) {
+          liveSeen.add(id);
+          let d; try { d = JSON.parse(m.j); } catch { d = null; }
+          const hero = state.party.find(h => h.liveId === m.h);
+          if (!d || !hero) { mailDone(id); continue; }
+          if (m.k === 'council') { councilResult(hero, d); mailDone(id); continue; }
+          if (m.k === 'wquiet') { showToast(`${hero.name}’s whisper went unnoticed.`); mailDone(id); continue; }
+          if (['dmg', 'wask', 'heard', 'evres'].includes(m.k)) liveReq.push({ id, k: m.k, hero, d }); else mailDone(id);
+        }
+        if (list.length && liveReq.length && drawer.classList.contains('hidden')) { drawerAuto = true; openDrawer(true); }
+        renderReq();
+      }
+      const mailDone = id => { if (live && id) Live.put(`${live.room}/lm/${id}`, null); };
+      function dropReq(r) { liveReq = liveReq.filter(x => x !== r); mailDone(r.id); renderReq(); if (drawerAuto && !liveReq.length && !drawer.querySelector('textarea').value && !drawer.contains(document.activeElement?.closest('form'))) openDrawer(false); }
+
+      // ---- the drawer: requests, and things to send
+      const drawer = $id('live-drawer'), reqBox = $id('ld-req'); let drawerAuto = false; // it opened itself, so it can close itself
+      function openDrawer(on) { drawer.classList.toggle('hidden', !on || !live); renderPill(); }
+      function renderPill() {
+        const pill = $id('live-pill'), n = liveReq.length;
+        pill.classList.toggle('hidden', !live); $id('live-pill-n').textContent = n || ''; $id('live-pill-n').classList.toggle('hidden', !n);
+        $id('live-pill-t').textContent = `${liveStatus === 'live' ? '●' : '○'} Players`; pill.setAttribute('aria-expanded', !drawer.classList.contains('hidden'));
+      }
+      const EVENT_FX = { 'Terrible Misfortune': { f: 3 }, Despair: { f: 2 }, 'Ill Choices': { f: 2 }, Mishap: { f: 2 }, 'Short Cut': { f: 1 }, 'Chance-meeting': { f: 1 }, 'Joyful Sight': { f: 0 } };
+      function eventFx(title, ok) { // who gets what once the roll is known (rulebook p. 112)
+        const f = EVENT_FX[title].f, all = { fat: f }, target = {}; let extra = '';
+        if (title === 'Terrible Misfortune' && !ok) target.wound = 1;
+        if (title === 'Despair' && !ok) Object.assign(all, { sh: 1, src: 'Dread' });
+        if (title === 'Ill Choices' && !ok) Object.assign(target, { sh: 1, src: 'Dread' });
+        if (title === 'Mishap' && !ok) { target.fat = 1; extra = 'The journey takes 1 day longer.'; }
+        if (title === 'Short Cut' && ok) extra = 'The journey is 1 day shorter.';
+        if (title === 'Chance-meeting' && ok) { all.fat = 0; extra = 'The encounter helps the Company.'; }
+        if (title === 'Joyful Sight' && ok) all.hope = 1;
+        const say = x => [x.fat && `${x.fat} Fatigue`, x.sh && `${x.sh} Shadow`, x.hope && `${x.hope} Hope`, x.wound && 'a Wound'].filter(Boolean).join(' and ');
+        return { all, target, extra, text: [say(all) && `Everyone: ${say(all)}.`, say(target) && `Target: ${target.fat ? 'also ' : ''}${say(target)}.`, extra].filter(Boolean).join(' ') || 'Nothing to apply.' };
+      }
+      function renderReq() {
+        if (!live) return;
+        const btn = (a, t, c = 'border border-bronze bg-white text-forest') => `<button type="button" data-req="${a}" class="px-2.5 py-1.5 rounded font-bold ${c}">${t}</button>`, go = 'bg-forest text-parchment';
+        reqBox.innerHTML = liveReq.map((r, i) => {
+          const n = `<strong>${escapeHtml(r.hero?.name || r.who || '')}</strong>`; let h = '';
+          if (r.k === 'dmg') {
+            const foe = state.combatants.find(c => c.id === r.d.foe), dmg = Math.max(0, Math.min(200, Number(r.d.d) || 0)), inj = Math.max(0, Number(r.d.i) || 0);
+            h = foe ? `<p>${n} hits <strong>${escapeHtml(foe.name)}</strong> with ${escapeHtml(r.d.w)}.${inj ? ` <strong class="text-crimson">Piercing Blow</strong>, Injury ${inj}.` : ''}</p>
+              <div class="flex flex-wrap items-center gap-1.5"><label>Damage <input data-dmg type="number" min="0" max="200" value="${dmg}" class="w-14 rounded border border-bronze/60 px-1 py-1 text-center font-bold" /></label>${btn('dmg', 'Accept', go)}${inj ? btn('armour', `Armour ${foe.armour || 0}d vs ${inj}`) : ''}${btn('no', 'Dismiss')}</div>` : `<p>${n} hit a foe that is gone.</p>${btn('no', 'Dismiss')}`;
+          }
+          if (r.k === 'wask') h = `<p>${n} wants to whisper to <strong>${escapeHtml(r.d.to)}</strong>.</p><div class="flex flex-wrap items-center gap-1.5">
+              <select data-wskill aria-label="Skill" class="rounded border border-bronze/60 bg-white px-1 py-1">${['stealth', 'riddle', ...Object.keys(HERO_SKILLS).filter(k => !['stealth', 'riddle'].includes(k))].map(k => `<option value="${k}">${HERO_SKILLS[k]}</option>`).join('')}</select>
+              <select data-wmod aria-label="How hard" class="rounded border border-bronze/60 bg-white px-1 py-1"><option value="1">Easy (+1d)</option><option value="0" selected>Normal</option><option value="-1">Hard (−1d)</option><option value="-2">Very hard (−2d)</option></select>
+              ${btn('wroll', 'Ask for a roll', go)}${btn('wok', 'No roll needed')}${btn('wno', 'Not possible')}</div>`;
+          if (r.k === 'heard') h = `<p>${n} failed to keep a whisper to <strong>${escapeHtml(r.d.to)}</strong> quiet. You catch:</p><blockquote class="border-l-4 border-bronze pl-2 italic break-words">${escapeHtml(r.d.text)}</blockquote>${btn('no', 'Done')}`;
+          if (r.k === 'evres') h = `<p><strong>${escapeHtml(r.d.title)}:</strong> ${n} ${r.d.ok ? 'succeeded' : 'failed'}. ${escapeHtml(eventFx(r.d.title, r.d.ok).text)}</p><div class="flex gap-1.5">${btn('evgo', 'Send to phones', go)}${btn('no', 'Dismiss')}</div>`;
+          if (r.k === 'evask') h = `<p><strong>${escapeHtml(r.d.title)}:</strong> nobody connected is the ${escapeHtml(r.d.role)}. How did the ${escapeHtml(r.d.skill)} roll go?</p><div class="flex gap-1.5">${btn('evyes', 'Succeeded', go)}${btn('evfail', 'Failed', go)}${btn('no', 'Dismiss')}</div>`;
+          return `<div data-i="${i}" class="rounded border border-crimson/40 bg-white p-2.5 space-y-2">${h}</div>`;
+        }).join('') || '<p class="text-inkMuted">Nothing waiting.</p>';
+        renderPill();
+      }
+      reqBox.addEventListener('click', e => {
+        const b = e.target.closest('[data-req]'); if (!b) return;
+        const card = b.closest('[data-i]'), r = liveReq[+card.dataset.i], a = b.dataset.req; if (!r) return;
+        if (a === 'dmg') { const foe = state.combatants.find(c => c.id === r.d.foe), n = parseInt(card.querySelector('[data-dmg]').value, 10) || 0; if (foe) dealDamage(foe, n); }
+        if (a === 'armour') { const foe = state.combatants.find(c => c.id === r.d.foe); performRoll(Number(r.d.i), foe.armour || 0, `${foe.name}: Protection against Injury ${r.d.i}`, { weary: isWearyHero(foe), miserable: false, foe: true }); showToast('Success: the armour holds. Failure: mark a Wound.'); return; }
+        const phone = isLive(r.hero) ? r.hero : null;
+        if (a === 'wroll' && phone) tell(phone, 'wroll', { w: r.d.w, skill: card.querySelector('[data-wskill]').value, mod: Number(card.querySelector('[data-wmod]').value) });
+        if (a === 'wok' && phone) tell(phone, 'wok', { w: r.d.w });
+        if (a === 'wno' && phone) tell(phone, 'wno', { w: r.d.w });
+        if (a === 'evyes' || a === 'evfail') { r.d.ok = a === 'evyes'; r.k = 'evres'; r.hero = null; r.who = r.d.role; renderReq(); return; }
+        if (a === 'evgo') {
+          const fx = eventFx(r.d.title, r.d.ok), some = x => Object.keys(x).some(k => k !== 'src' && x[k]);
+          liveParty().forEach(h => { const mine = { ...fx.all }; if (h === r.hero) for (const [k, v] of Object.entries(fx.target)) mine[k] = typeof v === 'number' ? (mine[k] || 0) + v : v; if (some(mine)) tell(h, 'fx', { why: r.d.title, ...mine }); });
+          state.journey.fatigue += fx.all.fat || 0; saveState(); syncJourneyUI(); showToast(fx.extra || 'Sent to everyone.');
+        }
+        dropReq(r);
+      });
+
+      // ---- sending effects, notes and points
+      function renderWho() {
+        const opts = '<option value="">Everyone</option>' + liveParty().map(h => `<option value="${h.liveId}">${escapeHtml(h.name)}</option>`).join('');
+        drawer.querySelectorAll('select[name=who]').forEach(s => { if (s._h !== opts) { const v = s.value; s.innerHTML = opts; s._h = opts; s.value = [...s.options].some(o => o.value === v) ? v : ''; } });
+      }
+      const chosen = f => { const v = f.elements.who.value, l = liveParty().filter(h => !v || h.liveId === v); if (!l.length) showToast('Nobody is connected.', 'error'); return l; };
+      $id('ld-fx').addEventListener('change', e => { if (e.target.name === 'what') $id('ld-src').classList.toggle('hidden', e.target.value !== 'sh'); });
+      $id('ld-fx').addEventListener('submit', e => {
+        e.preventDefault(); const f = e.target, n = Math.max(1, Math.min(30, parseInt(f.elements.n.value, 10) || 1)), what = f.elements.what.value, l = chosen(f); if (!l.length) return;
+        const d = { why: f.elements.why.value.trim().slice(0, 100) }; d[what] = n; if (what === 'sh') d.src = f.elements.src.value;
+        l.forEach(h => tell(h, 'fx', d)); f.elements.why.value = ''; showToast(`Sent to ${l.length === 1 ? l[0].name : 'everyone'}.`);
+      });
+      $id('ld-note').addEventListener('submit', e => {
+        e.preventDefault(); const f = e.target, text = f.elements.text.value.trim().slice(0, 1500), l = chosen(f); if (!text || !l.length) return;
+        l.forEach(h => tell(h, 'note', { text })); f.elements.text.value = ''; showToast(`Note sent to ${l.length === 1 ? l[0].name : 'everyone'}.`);
+      });
+      let endAsk = 0;
+      $id('ld-end').addEventListener('click', e => {
+        if (Date.now() - endAsk > 4000) { endAsk = Date.now(); e.target.textContent = 'Really? Tap again to give the points'; setTimeout(() => { e.target.textContent = 'End of session: +3 Skill, +3 Adventure'; }, 4000); return; }
+        endAsk = 0; e.target.textContent = 'End of session: +3 Skill, +3 Adventure';
+        const l = liveParty(); l.forEach(h => tell(h, 'fx', { why: 'End of the session', sp: 3, ap: 3 })); showToast(l.length ? 'Points sent to everyone.' : 'Nobody is connected.', l.length ? 'info' : 'error');
+      });
+      $id('ld-free').addEventListener('change', e => { if (!live) return; live.free = e.target.checked; saveLive(); liveTable(); });
+      $id('ld-close').addEventListener('click', () => openDrawer(false));
+      $id('live-pill').addEventListener('click', () => { drawerAuto = false; openDrawer(drawer.classList.contains('hidden')); });
+
+      // ---- rounds: ask every phone for a stance
+      function renderRound() {
+        const box = $id('round-live'); box.classList.toggle('hidden', !live); if (!live) return;
+        $id('round-ask').textContent = live.fight ? 'Next round' : 'Start the fight'; $id('round-stop').classList.toggle('hidden', !live.fight);
+        const inFight = liveParty().filter(h => state.combatants.some(c => c.heroId === h.id)), wait = inFight.filter(h => Number(liveHeroes[h.liveId].r) !== live.fight);
+        $id('round-wait').textContent = !live.fight ? 'Asks each phone for a stance.' : wait.length ? `Waiting for ${wait.map(h => h.name).join(', ')}` : inFight.length ? 'Everyone has a stance.' : 'No connected heroes in the fight.';
+      }
+      $id('round-ask').addEventListener('click', () => {
+        if (live.fight) state.round++; else { state.round = 1; liveParty().forEach(h => { if (!state.combatants.some(c => c.heroId === h.id)) sendToCombat(h); }); }
+        live.fight = Date.now(); saveLive(); saveState(); renderCombat(); renderRound(); liveTable();
+      });
+      $id('round-stop').addEventListener('click', () => { live.fight = 0; state.round = 1; state.combatants.forEach(c => { if (c.side !== 'Hero') c.shown = false; }); saveLive(); saveState(); renderCombat(); renderRound(); liveTable(); showToast('Fight over. Foes are hidden from players.'); });
+
+      // ---- shared council
+      function councilResult(hero, d) {
+        const c = state.council, n = Math.max(0, Math.min(6, Number(d.n) || 0));
+        if (d.intro) { c.attempts = d.ok ? 4 + n : 3; c.intro = true; showToast(`${hero.name}’s introduction ${d.ok ? 'succeeded' : 'failed'}: ${c.attempts} attempts.`); }
+        else { c.attempts = Math.max(0, c.attempts - 1); if (d.ok) c.successes += 1 + n; showToast(`${hero.name} ${d.ok ? `succeeded: +${1 + n}` : 'failed'}. ${c.successes} of ${c.goal}, ${c.attempts} attempts left.`); }
+        saveState(); syncCouncilUI();
+      }
+
+      // ---- journey events
+      function offerEvent(ev) { liveEvent = ev; const b = $id('event-send'); b.classList.toggle('hidden', !live); b.disabled = false; b.textContent = 'Send to phones'; }
+      $id('event-send').addEventListener('click', e => {
+        if (!liveEvent || !live) return; const ev = liveEvent;
+        const hero = liveParty().find(h => String(h.name).trim().toLowerCase() === String(state.journey[ev.key] || '').trim().toLowerCase()) || liveParty().find(h => h.role === ev.role);
+        if (hero) { tell(hero, 'event', ev); showToast(`Asked ${hero.name} for a ${ev.skill} roll.`); }
+        else { liveReq.push({ id: '', k: 'evask', d: { ...ev } }); openDrawer(true); renderReq(); }
+        e.target.disabled = true; e.target.textContent = 'Sent ✓';
+      });
+
       function renderLive() {
-        const box = document.getElementById('live-box'), pill = document.getElementById('live-pill');
-        const word = { live: 'Live', waiting: 'Reconnecting…', rules: 'Not allowed: check the rules' }[liveStatus] || 'Connecting…';
-        pill.classList.toggle('hidden', !live); pill.textContent = live ? `${liveStatus === 'live' ? '●' : '○'} ${live.room}` : ''; pill.title = word;
+        const box = $id('live-box'), word = { live: 'Live', waiting: 'Reconnecting…', rules: 'Not allowed. Paste the newest live-rules.json into Firebase’s Rules tab and publish it.' }[liveStatus] || 'Connecting…';
+        renderPill(); renderWho(); renderRound(); if (live) $id('ld-free').checked = !!live.free; else openDrawer(false);
+        $id('council-share').classList.toggle('hidden', !live);
         if (!Live.ready) {
           box.innerHTML = `<p class="text-inkMuted">${Live.wrong ? 'The address in <strong>live-config.js</strong> doesn’t look like a Firebase Realtime Database address. It should start with https:// and end in firebaseio.com or firebasedatabase.app.' : 'Not set up yet. Follow the steps in <strong>LIVE-SETUP.md</strong> in your repository. Until then, players can send you their heroes with the import below.'}</p>`; return;
         }
-        if (!live) { box.innerHTML = '<p class="text-inkMuted">Players join with a code. Their heroes then stay up to date here, and you can send hits to their phones.</p><button type="button" data-live="start" class="px-3 py-1.5 rounded bg-forest text-parchment font-bold">Start live session</button>'; return; }
-        const names = state.party.filter(isLive).map(h => escapeHtml(h.name));
+        if (!live) { box.innerHTML = '<p class="text-inkMuted">Players join with a code. Their heroes then stay up to date here, and you can send things to their phones.</p><button type="button" data-live="start" class="px-3 py-1.5 rounded bg-forest text-parchment font-bold">Start live session</button>'; return; }
+        const names = liveParty().map(h => escapeHtml(h.name));
         box.innerHTML = `<p><span class="font-serif font-bold text-lg text-forest select-all">${live.room}</span> <span class="${liveStatus === 'live' ? 'text-forest' : 'text-crimson'} font-semibold">${word}</span></p>
           <p>${names.length ? `<strong>Joined:</strong> ${names.join(', ')}` : 'Nobody has joined yet. Send the invite link, or read out the code.'}</p>
           <label class="flex items-center gap-2 font-semibold"><input type="checkbox" data-live-route ${live.route ? 'checked' : ''} class="accent-forest w-4 h-4" /> Show players the journey route, all the way to its end</label>
-          <div class="flex flex-wrap items-center gap-2"><button type="button" data-live="invite" class="px-3 py-1.5 rounded bg-forest text-parchment font-bold">Copy invite link</button><button type="button" data-live="${live.ending ? 'end' : 'ask'}" class="px-3 py-1.5 rounded border border-crimson/60 text-crimson font-bold">${live.ending ? 'Really end it?' : 'End session'}</button></div>`;
+          <div class="flex flex-wrap items-center gap-2"><button type="button" data-live="invite" class="px-3 py-1.5 rounded bg-forest text-parchment font-bold">Copy invite link</button><button type="button" data-live="${live.ending ? 'end' : 'ask'}" class="px-3 py-1.5 rounded border border-crimson/60 text-crimson font-bold">${live.ending ? 'Really end it?' : 'End live session'}</button></div>`;
       }
-      const liveBox = document.getElementById('live-box');
+      const liveBox = $id('live-box');
       liveBox.addEventListener('change', e => { if (e.target.matches('[data-live-route]')) { live.route = e.target.checked; saveLive(); liveRoute(); } });
       liveBox.addEventListener('click', async e => {
         const a = e.target.closest('[data-live]')?.dataset.live; if (!a) return;
@@ -2594,29 +2802,37 @@
           try {
             let there = null; for (let i = 0; i < 6 && !there; i++) { await new Promise(r => setTimeout(r, 400)); there = await Live.get(`${room}/meta`); }
             if (!there) throw new Error('http');
-            live = { room, route: false }; saveLive(); liveHeroes = {}; liveStatus = ''; liveJoin();
+            live = { room, route: false, free: false, fight: 0 }; saveLive(); liveHeroes = {}; liveReq = []; liveStatus = ''; liveJoin();
           } catch (err) { Live.drop(room); showToast(err.message === 'rules' ? 'Firebase refused. Paste live-rules.json into its Rules tab and publish.' : 'Could not reach your database. Check the address and your internet.', 'error'); }
-          renderLive();
+          renderLive(); renderReq();
         }
         if (a === 'invite') {
           const url = new URL('ring.html', location.href); url.hash = `join=${live.room}`;
           try { await navigator.clipboard.writeText(url.href); showToast('Invite link copied.'); } catch { showToast(url.href); }
         }
         if (a === 'ask') { live.ending = true; renderLive(); setTimeout(() => { if (live?.ending) { delete live.ending; renderLive(); } }, 4000); }
-        if (a === 'end') { const room = live.room; liveStop?.(); liveStop = null; Live.drop(room); Live.put(room, null); live = null; liveHeroes = {}; saveLive(); renderLive(); liveRender(); showToast('Session ended.'); }
+        if (a === 'end') { const room = live.room; liveStop?.(); liveStop = null; clearTimeout(tableT); Live.drop(room); Live.put(room, null); live = null; liveHeroes = {}; liveReq = []; saveLive(); renderLive(); liveRender(); showToast('Session ended.'); }
       });
-      document.getElementById('live-pill').addEventListener('click', () => document.querySelector('[data-tab=party]').click());
       Live.onWrite(s => { if (s === 'refused' && live) { liveStatus = 'rules'; renderLive(); } });
 
       // Hits: from the dice result to the player's phone
-      document.getElementById('dice-result').addEventListener('click', e => {
+      $id('dice-result').addEventListener('click', e => {
         const b = e.target.closest('[data-hit]'); if (!b) return;
-        const hero = state.combatants.map(liveOf).find(h => h?.id === b.dataset.hit), box = document.getElementById('dice-result');
+        const hero = state.combatants.map(liveOf).find(h => h?.id === b.dataset.hit), box = $id('dice-result');
         if (!hero) { showToast('That player is no longer connected.', 'error'); return; }
         const d = Math.max(0, Math.min(99, parseInt(box.querySelector('[data-hit-d]').value, 10) || 0)), p = box.querySelector('[data-hit-p]').checked;
-        Live.put(`${live.room}/hits/${hero.liveId}/${Live.newId()}`, { d, i: p ? Number(b.dataset.injury) || 0 : 0, f: b.dataset.from.slice(0, 110), t: Date.now() });
+        tell(hero, 'hit', { d, i: p ? Number(b.dataset.injury) || 0 : 0, f: b.dataset.from.slice(0, 110) });
         b.disabled = true; b.textContent = 'Sent ✓'; showToast(`Sent to ${hero.name}.`);
       });
+
+      // Hero rescue: a link that puts your copy of a hero onto another phone
+      async function rescueHero(hero) {
+        const bytes = new TextEncoder().encode(JSON.stringify({ app: 'fellowship-sheet', format: 1, saved: hero.linkedAt, state: JSON.parse(hero.raw) }));
+        let b = ''; bytes.forEach(x => { b += String.fromCharCode(x); });
+        const url = new URL('ring.html', location.href); url.hash = 'hero=' + btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: hero.name, url: url.href }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+        try { await navigator.clipboard.writeText(url.href); showToast(`Link copied. Open it on the new phone to bring ${hero.name} back.`); } catch { showToast('Could not copy the link in this browser.', 'error'); }
+      }
 
       function sendToCombat(hero) {
         if (!hero) return;
@@ -2727,7 +2943,7 @@
         notesEl.value = state.notes || '';
       }
       initAll();
-      renderLive();
+      renderLive(); renderReq();
       if (live && Live.ready) liveJoin();
 
       if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

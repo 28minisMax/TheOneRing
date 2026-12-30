@@ -1,6 +1,6 @@
 # Setting up the live link
 
-Once this is done, players' heroes update on the Loremaster's page as they change, and foes' hits pop up on players' phones. You only do it once. Allow about 15 minutes. Google moves these menus around now and then, so the names may differ slightly.
+Once this is done, players' heroes update on the Loremaster's page as they change, and hits, effects, notes and requests for rolls pop up on players' phones. You only do it once. Allow about 15 minutes. Google moves these menus around now and then, so the names may differ slightly.
 
 ## 1. Make the database
 
@@ -31,11 +31,17 @@ Wait a couple of minutes, then refresh the site twice.
 2. Send the invite link to a player, or read them the code.
 3. They open the link, or type the code under **Hero**, then **Company**.
 
+## Updating from an earlier version
+
+If the page says **Not allowed**, the site has new features that Firebase's rules don't know about yet. Paste the newest `live-rules.json` into the **Rules** tab and publish again. Your address stays the same.
+
 ## Good to know
 
 - **When you upload a new version of the site later, leave out `live-config.js`.** Otherwise the empty one replaces yours and the live link turns off.
 - The database address is not a secret, and it is fine for it to be public. The rules only let someone in if they know a session's code, and nobody can list the codes.
 - Anyone with the code can see and change that session's heroes, so only share it with your group.
-- Heroes sent to the live link leave out photos and session notes. The Loremaster's notes, hex names and foes are never sent.
+- Heroes sent to the live link leave out photos and session notes. The Loremaster's notes and hex names are never sent. Foes are sent only once shown to players: the name you choose, Parry, who they are fighting and how hurt they look.
+- The Loremaster's page needs to be open for requests from players (damage, whispers, council rolls) to be dealt with. They wait until it is.
+- A whisper that succeeds never reaches the Loremaster's page. It does pass through your database for a moment, so whoever owns the database could in theory look.
 - **End session** deletes everything from the database. Heroes stay on the players' phones.
 - If the internet drops, everyone can carry on. It catches up when it comes back.

@@ -9,6 +9,8 @@ Two linked, unofficial tools for playing The One Ring (second edition) at the ta
 
 Everything is saved in the browser it was typed into. There is no server unless you set up the optional live link: see `LIVE-SETUP.md`.
 
+With the live link on, the Loremaster can show chosen foes, ask for stances each round, and send effects, journey events, secret notes and session points to phones. Players can send damage, share a council and whisper to each other.
+
 ## Getting heroes to the Loremaster
 
 1. Player: **Hero**, then **Company**, **Send hero to Loremaster**, then send the message.

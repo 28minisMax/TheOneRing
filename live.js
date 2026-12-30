@@ -1,8 +1,10 @@
 /* Talks to a Firebase Realtime Database over its plain web interface: no Google code, no keys, just the address in live-config.js.
    Everything lives under /rooms/CODE:
      meta    { t: when it started }
-     heroes  { playerId: { s: the hero as text, t: when } }
-     hits    { playerId: { hitId: { d: Endurance lost, i: Injury or 0, f: who and what, t: when } } }
+     heroes  { heroId: { s: the hero as text, t: when, r: the round they last chose a stance for } }
+     table   what every player may see, as text: foes that are shown, the round, the council
+     inbox   { heroId: { id: { k: kind, j: details as text, t: when } } }   messages to one phone, deleted once dealt with
+     lm      { id: { k: kind, h: heroId, j: details as text, t: when } }    messages to the Loremaster, deleted once dealt with
      route   "24.39-0500-3" (start hex, one digit per step, where the Company is) */
 window.Live = (function () {
   "use strict";
