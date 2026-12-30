@@ -91,7 +91,7 @@
     <form id="ld-fx" class="space-y-2 border-t border-bronze/40 pt-3">
       <h3 class="font-bold text-forest text-sm">Send an effect</h3>
       <div class="grid grid-cols-2 gap-2"><label class="font-semibold text-inkMuted">To<select name="who" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-ink"></select></label>
-      <label class="font-semibold text-inkMuted">What<select name="what" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-ink"><option value="sh">Gain Shadow</option><option value="fat">Gain Fatigue</option><option value="end">Lose Endurance</option><option value="hope">Regain Hope</option><option value="hopeless">Lose Hope</option><option value="unsh">Remove Shadow</option></select></label>
+      <label class="font-semibold text-inkMuted">What<select name="what" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-ink"><option value="sh">Gain Shadow</option><option value="fat">Gain Fatigue</option><option value="end">Lose Endurance</option><option value="hope">Regain Hope</option><option value="hopeless">Lose Hope</option><option value="unsh">Remove Shadow</option><option value="sp">Give Skill points</option><option value="ap">Give Adventure points</option></select></label>
       <label class="font-semibold text-inkMuted">How much<input name="n" type="number" min="1" max="30" value="1" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-ink" /></label>
       <label id="ld-src" class="font-semibold text-inkMuted">From<select name="src" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-ink"><option value="Dread">Dread (Valour)</option><option value="Greed">Greed (Wisdom)</option><option value="Sorcery">Sorcery (Wisdom)</option><option value="Misdeed">Misdeed (no test)</option></select></label></div>
       <label class="block font-semibold text-inkMuted">Why (players see this)<input name="why" maxlength="100" placeholder="The Barrow-wight's gaze" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-ink" /></label>
@@ -104,8 +104,14 @@
       <button class="w-full py-1.5 rounded bg-forest text-parchment font-bold">Send note</button>
     </form>
     <div class="space-y-2 border-t border-bronze/40 pt-3">
-      <label class="flex items-center gap-2 font-semibold"><input id="ld-free" type="checkbox" class="accent-forest w-4 h-4" /> Let whispers through without asking me</label>
+      <h3 class="font-bold text-forest text-sm">The whole Company</h3>
+      <div class="grid grid-cols-2 gap-1.5"><button type="button" data-all="short" class="py-1.5 rounded border border-bronze bg-white text-forest font-bold">Short rest</button><button type="button" data-all="night" class="py-1.5 rounded border border-bronze bg-white text-forest font-bold">Night's rest</button><button type="button" data-all="haven" class="py-1.5 rounded border border-bronze bg-white text-forest font-bold">Safe refuge</button><button type="button" data-all="arrive" class="py-1.5 rounded border border-bronze bg-white text-forest font-bold">Journey's end</button></div>
+      <div id="ld-fel" class="grid grid-cols-2 gap-1.5"></div>
       <button id="ld-end" type="button" class="w-full py-1.5 rounded border border-bronze bg-white text-forest font-bold">End of session: +3 Skill, +3 Adventure</button>
+    </div>
+    <div class="space-y-2 border-t border-bronze/40 pt-3">
+      <label class="flex items-center gap-2 font-semibold"><input id="ld-free" type="checkbox" class="accent-forest w-4 h-4" /> Let whispers through without asking me</label>
+      <details><summary class="cursor-pointer font-bold text-forest">What players changed on their sheets</summary><ul id="ld-log" class="mt-1.5 space-y-1"></ul></details>
     </div>
   </aside>
 
@@ -115,7 +121,7 @@
   <header class="bg-forest text-parchment border-b-4 border-bronze shadow-md sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <!-- Brand -->
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between whitespace-nowrap">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-full border-2 border-bronze flex items-center justify-center bg-forestLight text-bronze font-serif font-bold text-xl shadow-inner">
             ᚠ
@@ -124,7 +130,7 @@
             <h1 class="font-serif text-lg sm:text-xl font-bold tracking-wide text-parchment leading-tight">
               The One Ring
             </h1>
-            <p class="text-xs text-bronze uppercase tracking-widest">Loremaster's Companion</p>
+            <p class="text-xs text-bronze uppercase tracking-widest lg:tracking-normal xl:tracking-widest">Loremaster's Companion</p>
           </div>
         </div>
         <!-- Mobile Dice Toggle -->
@@ -134,7 +140,7 @@
       </div>
 
       <!-- Navigation Tabs -->
-      <nav class="flex flex-wrap items-center gap-1.5 sm:gap-2" aria-label="Main Navigation">
+      <nav class="flex flex-wrap lg:flex-nowrap lg:shrink-0 items-center gap-1.5 sm:gap-2 lg:gap-1 xl:gap-2 whitespace-nowrap" aria-label="Main Navigation">
         <button data-tab="guide" class="nav-btn active px-3 py-1.5 rounded text-sm font-medium text-parchment hover:bg-forestLight transition">
           📜 Guide
         </button>
@@ -150,26 +156,31 @@
       </nav>
 
       <!-- Persistence Controls -->
-      <div class="flex flex-wrap items-center gap-2 text-xs">
+      <div class="flex flex-wrap lg:flex-nowrap lg:shrink-0 items-center gap-2 text-xs whitespace-nowrap">
         <button id="live-pill" type="button" class="hidden px-2.5 py-1.5 rounded bg-bronze text-forest font-bold" title="Requests from players, and things to send them"><span id="live-pill-t"></span> <span id="live-pill-n" class="hidden ml-1 px-1.5 rounded-full bg-crimson text-white"></span></button>
         <span id="save-status" class="text-parchment/70 hidden sm:inline">Auto-saved</span>
-        <button id="export-json-btn" class="px-2.5 py-1.5 rounded border border-bronze/60 text-parchment hover:bg-forestLight transition" title="Export campaign to JSON">
-          Export
+        <details id="top-menu" class="relative">
+          <summary class="list-none cursor-pointer px-2.5 py-1.5 rounded border border-bronze/60 text-parchment hover:bg-forestLight transition font-semibold">Menu ▾</summary>
+          <div class="absolute left-0 lg:left-auto lg:right-0 top-full mt-2 z-50 w-56 p-1.5 rounded-lg border border-bronze bg-forest shadow-xl flex flex-col gap-0.5">
+        <button id="export-json-btn" class="w-full text-left px-3 py-2 rounded text-parchment hover:bg-forestLight transition" title="Export campaign to JSON">
+          Export campaign
         </button>
-        <label class="px-2.5 py-1.5 rounded border border-bronze/60 text-parchment hover:bg-forestLight transition cursor-pointer" title="Import campaign from JSON">
-          Import
+        <label class="block w-full text-left px-3 py-2 rounded text-parchment hover:bg-forestLight transition cursor-pointer" title="Import campaign from JSON">
+          Import campaign
           <input id="import-json-input" type="file" accept=".json" class="hidden" />
         </label>
-        <button id="reset-campaign-btn" type="button" class="px-2.5 py-1.5 rounded border border-crimson/70 bg-crimson/20 text-parchment hover:bg-crimson transition" title="Reset all campaign data">
-          Reset
+        <button id="reset-campaign-btn" type="button" class="w-full text-left px-3 py-2 rounded text-parchment hover:bg-crimson transition" title="Reset all campaign data">
+          Reset campaign
         </button>
-        <span id="reset-confirm-group" class="hidden items-center gap-1">
+        <span id="reset-confirm-group" class="hidden items-center gap-1 px-3 py-1">
           <button id="reset-confirm-yes" type="button" class="px-2 py-1.5 rounded bg-crimson text-white font-bold hover:bg-crimson/90">Confirm</button>
           <button id="reset-confirm-no" type="button" class="px-2 py-1.5 rounded border border-parchment/40 text-parchment hover:bg-forestLight">Cancel</button>
         </span>
-        <button id="undo-replace-btn" type="button" class="hidden px-2.5 py-1.5 rounded border border-bronze/60 text-parchment hover:bg-forestLight transition" title="Swap back to the campaign from before the last import or reset">Undo</button>
-        <button id="lock-btn" type="button" class="px-2.5 py-1.5 rounded border border-bronze/60 text-parchment hover:bg-forestLight transition" title="Ask for the password again on this device">Lock</button>
-        <a href="ring.html" class="px-2.5 py-1.5 rounded border border-bronze/60 text-parchment hover:bg-forestLight transition">Hero sheet</a>
+        <button id="undo-replace-btn" type="button" class="hidden w-full text-left px-3 py-2 rounded text-parchment hover:bg-forestLight transition" title="Swap back to the campaign from before the last import or reset">Undo last import or reset</button>
+        <button id="lock-btn" type="button" class="w-full text-left px-3 py-2 rounded text-parchment hover:bg-forestLight transition" title="Ask for the password again on this device">Lock this page</button>
+        <a href="ring.html" class="block w-full text-left px-3 py-2 rounded text-parchment hover:bg-forestLight transition">Open the hero sheet</a>
+          </div>
+        </details>
       </div>
     </div>
   </header>
@@ -2648,7 +2659,8 @@
           fight: live.fight ? { key: live.fight, round: state.round } : null,
           foes: state.combatants.filter(c => c.side !== 'Hero' && c.shown).map(c => ({ i: c.id, n: c.alias || c.name, p: c.parry, h: hurtWord(c), o: target(c) })),
           council: state.council.shared ? { g: state.council.goal, s: state.council.successes, a: state.council.attempts, m: state.council.mood || 0, i: !!state.council.intro } : null,
-          free: !!live.free
+          free: !!live.free,
+          fel: live.fel ? { k: live.fel, y: live.yule ? 1 : 0 } : null
         };
         const s = JSON.stringify(t); if (s !== tableSent) { tableSent = s; Live.put(`${live.room}/table`, s); }
       }
@@ -2673,6 +2685,7 @@
           if (old?.liveId && old.liveId !== id && data[old.liveId]) { if (Number(data[old.liveId].t) > Number(v.t)) continue; Live.put(`${live.room}/heroes/${old.liveId}`, null); }
           if (old?.mine) { old.raw = v.s; old.liveId = id; changed = true; continue; }
           if (old) Object.assign(old, hero); else { old = { id: 'h_' + Date.now() + Math.random().toString(36).slice(2, 6), ...hero }; state.party.push(old); }
+          if (earlier?.name) { logChanges(heroLabel(hero), earlier, s); if (live.fight && earlier.stance && hero.stance && earlier.stance !== hero.stance && Number(liveHeroes[id].r) === Number(v.r)) showToast(`${heroLabel(hero)} changed stance to ${hero.stance}.`); }
           const role = { Guide: 'guide', Scout: 'scout', Hunter: 'hunter', 'Look-out': 'lookout' }[hero.role];
           if (role && !state.journey[role]) state.journey[role] = hero.name;
           const c = state.combatants.find(x => x.heroId === old.id);
@@ -2681,6 +2694,7 @@
           changed = true;
         }
         const gone = before.filter(id => !data[id]);
+        gone.forEach(id => { const h = state.party.find(x => x.liveId === id); if (h) showToast(`${heroLabel(h)} has left the session.`); });
         liveHeroes = Object.fromEntries(Object.entries(data).filter(([, v]) => v && typeof v.s === 'string'));
         livePending = Object.values(liveHeroes).map(v => { try { const s = JSON.parse(v.s); return String(s.name || '').trim() ? '' : String(s.player || 'Someone').slice(0, 30); } catch { return ''; } }).filter(Boolean);
         if (changed || gone.length) { saveState(); liveRender(); }
@@ -2787,6 +2801,31 @@
         e.preventDefault(); const f = e.target, text = f.elements.text.value.trim().slice(0, 1500), l = chosen(f); if (!text || !l.length) return;
         l.forEach(h => tell(h, 'note', { text })); f.elements.text.value = ''; showToast(`Note sent to ${l.length === 1 ? heroLabel(l[0]) : 'everyone'}.`);
       });
+      // rests, arriving, and the Fellowship Phase: the Loremaster's call, not the players'
+      drawer.addEventListener('click', e => {
+        const b = e.target.closest('[data-all], [data-fel]'); if (!b || !live) return; const l = liveParty();
+        if (b.dataset.all) {
+          if (!l.length) { showToast('Nobody is connected.', 'error'); return; }
+          if (b.disabled) return; b.disabled = true; setTimeout(() => { b.disabled = false; }, 2000); // no double rests
+          l.forEach(h => b.dataset.all === 'arrive' ? tell(h, 'arrive', {}) : tell(h, 'fx', { why: 'The Company rests', rest: b.dataset.all }));
+          showToast(b.dataset.all === 'arrive' ? 'Everyone is asked for their arrival roll.' : 'Sent to everyone.');
+        } else {
+          const a = b.dataset.fel; live.fel = a === 'stop' ? 0 : Date.now(); live.yule = a === 'yule'; saveLive(); liveTable(); renderFel();
+          showToast(live.fel ? 'Players can now recover, train and choose undertakings.' : 'Fellowship Phase closed.');
+        }
+      });
+      function renderFel() {
+        $id('ld-fel').innerHTML = live?.fel ? `<p class="col-span-2"><strong>${live.yule ? 'Yule' : 'Fellowship Phase'} is open</strong> on players' phones.</p><button type="button" data-fel="stop" class="col-span-2 py-1.5 rounded bg-forest text-parchment font-bold">Close the Fellowship Phase</button>`
+          : '<button type="button" data-fel="start" class="py-1.5 rounded border border-bronze bg-white text-forest font-bold">Start Fellowship</button><button type="button" data-fel="yule" class="py-1.5 rounded border border-bronze bg-white text-forest font-bold">Start Yule</button>';
+      }
+      // A short record of anything on a sheet that would normally need your say-so
+      let sheetLog = [];
+      function logChanges(name, a, b) {
+        const flat = s => { const o = { Strength: s.str, Heart: s.heart, Wits: s.wits, Valour: s.valour, Wisdom: s.wisdom, Treasure: s.treasure, 'Skill points': s.sp, 'Adventure points': s.ap }; for (const [k, v] of Object.entries(HERO_SKILLS)) o[v] = s.skills?.[k]; for (const [k, v] of Object.entries(HERO_PROFS)) o[v] = s.prof?.[k]; return o; };
+        const x = flat(a), y = flat(b), ch = Object.keys(x).filter(k => (Number(x[k]) || 0) !== (Number(y[k]) || 0)).map(k => `${k} ${Number(x[k]) || 0} → ${Number(y[k]) || 0}`);
+        if (ch.length) { sheetLog = [`${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ${name}: ${ch.join(', ')}`, ...sheetLog].slice(0, 30); renderLog(); }
+      }
+      const renderLog = () => { $id('ld-log').innerHTML = sheetLog.map(t => `<li>${escapeHtml(t)}</li>`).join('') || '<li class="text-inkMuted">Nothing yet. Changes to Attributes, skills, points and Treasure are listed here.</li>'; };
       let endAsk = 0;
       $id('ld-end').addEventListener('click', e => {
         if (Date.now() - endAsk > 4000) { endAsk = Date.now(); e.target.textContent = 'Really? Tap again to give the points'; setTimeout(() => { e.target.textContent = 'End of session: +3 Skill, +3 Adventure'; }, 4000); return; }
@@ -2830,7 +2869,7 @@
 
       function renderLive() {
         const box = $id('live-box'), word = { live: 'Live', waiting: 'Reconnecting…', rules: 'Not allowed. Paste the newest live-rules.json into Firebase’s Rules tab and publish it.' }[liveStatus] || 'Connecting…';
-        renderPill(); renderWho(); renderRound(); if (live) $id('ld-free').checked = !!live.free; else openDrawer(false);
+        renderPill(); renderWho(); renderRound(); renderFel(); renderLog(); if (live) $id('ld-free').checked = !!live.free; else openDrawer(false);
         $id('council-share').classList.toggle('hidden', !live);
         if (!Live.ready) {
           box.innerHTML = `<p class="text-inkMuted">${Live.wrong ? 'The address in <strong>live-config.js</strong> doesn’t look like a Firebase Realtime Database address. It should start with https:// and end in firebaseio.com or firebasedatabase.app.' : 'Not set up yet. Follow the steps in <strong>LIVE-SETUP.md</strong> in your repository. Until then, players can send you their heroes with the import below.'}</p>`; return;
@@ -2852,7 +2891,7 @@
           try {
             let there = null; for (let i = 0; i < 6 && !there; i++) { await new Promise(r => setTimeout(r, 400)); there = await Live.get(`${room}/meta`); }
             if (!there) throw new Error('http');
-            live = { room, route: false, free: false, fight: 0 }; saveLive(); liveHeroes = {}; liveReq = []; liveStatus = ''; liveJoin();
+            live = { room, route: false, free: false, fight: 0, fel: 0 }; sheetLog = []; saveLive(); liveHeroes = {}; liveReq = []; liveStatus = ''; liveJoin();
           } catch (err) { Live.drop(room); showToast(err.message === 'rules' ? 'Firebase refused. Paste live-rules.json into its Rules tab and publish.' : 'Could not reach your database. Check the address and your internet.', 'error'); }
           renderLive(); renderReq();
         }
@@ -2904,6 +2943,9 @@
       notesEl.addEventListener('input', () => { state.notes = notesEl.value; saveState(); });
 
       // ---------- Export / Import JSON ----------
+      document.addEventListener('click', e => { const m = document.getElementById('top-menu'); if (m.open && (!m.contains(e.target) || e.target.closest('#export-json-btn, #undo-replace-btn, #lock-btn, #reset-confirm-yes'))) m.open = false; });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('top-menu').open = false; });
+      document.getElementById('import-json-input').addEventListener('change', () => { document.getElementById('top-menu').open = false; });
       document.getElementById('export-json-btn').addEventListener('click', () => {
         state.saveVersion = SAVE_VERSION;
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
