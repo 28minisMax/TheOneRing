@@ -1,6 +1,6 @@
 /* Service worker shared by the Warband sheet and the Fellowship sheet.
    Bump CACHE whenever you change any cached file so phones pick up the new version. */
-var CACHE = "warband-v10";
+var CACHE = "tor-v1";
 var ASSETS = [
   "./",
   "index.html",
