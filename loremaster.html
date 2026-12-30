@@ -154,7 +154,10 @@
           🗺️ Journey
         </button>
         <button data-tab="party" class="nav-btn px-3 py-1.5 rounded text-sm font-medium text-parchment hover:bg-forestLight transition">
-          🛡️ Party & Notes
+          🛡️ Party
+        </button>
+        <button data-tab="campaign" class="nav-btn px-3 py-1.5 rounded text-sm font-medium text-parchment hover:bg-forestLight transition">
+          📖 Campaign
         </button>
       </nav>
 
@@ -677,6 +680,12 @@
         </div>
       </section>
 
+      <!-- ==================== CAMPAIGN PLANNER ==================== -->
+      <section id="tab-campaign" class="tab-panel hidden space-y-4">
+        <div id="camp-box" class="space-y-4"></div>
+        <div id="camp-undo" role="status" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded bg-forest text-parchment text-sm shadow-xl flex items-center gap-3"><span></span><button type="button" class="px-2.5 py-1 rounded bg-bronze text-forest font-bold">Undo</button></div>
+      </section>
+
       <!-- ==================== 4. PARTY ROSTER & NOTES ==================== -->
       <section id="tab-party" class="tab-panel hidden space-y-4">
         <div class="parchment-card rounded-lg p-4 space-y-3">
@@ -1042,7 +1051,7 @@
         round: 1,
         phase: 'Close Combat',
         council: { successes: 0, goal: 6, attempts: 4, introNote: '' },
-        fellow: { spent: 0, bonus: 0 },
+        fellow: { spent: 0, bonus: 0 }, camp: { big: { name: '', threat: '', doom: '', base: '', patron: '', when: '' }, sessions: [], people: [], places: [], threads: [], cur: '' },
         eye: { on: true, add: 0, famous: 0, region: 'auto', wizard: false, discreet: false, renown: false, hunted: false },
         combatants: [
           { id: 'c1', name: 'Aldor the Ranger', side: 'Hero', stance: 'Open', endurance: 24, maxEndurance: 24, load: 10, resolve: 12, parry: 16, wounded: false, notes: 'Inspired: Bold' },
@@ -1060,6 +1069,24 @@
       };
 
       const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
+      // ---------- Campaign planner data ----------
+      const campId = p => p + Math.random().toString(36).slice(2, 9);
+      const newSession = (n, open = '', carry = []) => ({ id: campId('s'), n, title: '', date: '', done: false, open, scenes: [], secrets: carry, who: [], hero: '', moment: '', fights: [], recap: '', promises: '', next: '' });
+      const blankCamp = () => ({ big: { name: '', threat: '', doom: '', base: '', patron: '', when: '' }, sessions: [], people: [], places: [], threads: [], cur: '' });
+      function cleanCamp(c) {
+        const o = blankCamp(); if (!c || typeof c !== 'object') return o;
+        const t = v => typeof v === 'string' ? v : v === undefined || v === null || typeof v === 'object' ? '' : String(v), list = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [], id = (v, p) => /^[\w-]{1,40}$/.test(v) ? v : campId(p);
+        const ticks = v => list(v).slice(0, 60).map(x => ({ t: t(x.t), done: !!x.done }));
+        for (const k of Object.keys(o.big)) o.big[k] = t(c.big?.[k]);
+        o.people = list(c.people).map(p => ({ id: id(p.id, 'p'), name: t(p.name), want: t(p.want), quirk: t(p.quirk) }));
+        o.places = list(c.places).map(p => ({ id: id(p.id, 'l'), name: t(p.name), note: t(p.note) }));
+        o.threads = list(c.threads).map(p => ({ id: id(p.id, 't'), t: t(p.t), state: ['open', 'hot', 'done'].includes(p.state) ? p.state : 'open' }));
+        o.sessions = list(c.sessions).map((s, i) => ({ ...newSession(Number(s.n) || i + 1), id: id(s.id, 's'), title: t(s.title), date: /^\d{4}-\d\d-\d\d$/.test(s.date) ? s.date : '', done: !!s.done, open: t(s.open), scenes: ticks(s.scenes), secrets: ticks(s.secrets), who: (Array.isArray(s.who) ? s.who : []).filter(x => o.people.some(p => p.id === x)), hero: t(s.hero), moment: t(s.moment), recap: t(s.recap), promises: t(s.promises), next: t(s.next),
+          fights: list(s.fights).map(f => ({ name: t(f.name), foes: list(f.foes).filter(x => Object.hasOwn(ADVERSARY_PRESETS, x.key)).map(x => ({ key: x.key, n: Math.max(1, Math.min(12, Number(x.n) || 1)) })) })) }));
+        o.cur = o.sessions.some(s => s.id === c.cur) ? c.cur : o.sessions.at(-1)?.id || '';
+        return o;
+      }
 
       // ---------- State Load/Save ----------
       let state = loadState();
@@ -1103,6 +1130,7 @@
         merged.fellow = { spent: Math.max(0, num(parsed.fellow?.spent)), bonus: Math.max(-9, Math.min(9, num(parsed.fellow?.bonus))) };
         const eye = parsed.eye && typeof parsed.eye === 'object' ? parsed.eye : {}; merged.eye = { on: eye.on !== false, add: num(eye.add), famous: Math.max(0, num(eye.famous)), region: ['auto', 'b', 'w', 'd'].includes(eye.region) ? eye.region : 'auto' };
         for (const k of ['wizard', 'discreet', 'renown', 'hunted']) merged.eye[k] = !!eye[k];
+        merged.camp = cleanCamp(parsed.camp);
         merged.round = Math.max(1, num(parsed.round, 1));
         merged.notes = text(parsed.notes);
         merged.mapOverlay = { ...base.mapOverlay };
@@ -1169,7 +1197,7 @@
       navButtons.forEach(btn => {
         btn.addEventListener('click', () => {
           const target = btn.dataset.tab;
-          navButtons.forEach(b => b.classList.toggle('active', b === btn));
+          navButtons.forEach(b => b.classList.toggle('active', b === btn)); if (target === 'campaign') renderCamp(); // fresh heroes and map notes
           tabPanels.forEach(p => p.classList.toggle('hidden', p.id !== `tab-${target}`));
         });
       });
@@ -2651,6 +2679,113 @@
         }));
       }
 
+      // ---------- Campaign planner. Only ever sent to a player when you press a Send button. ----------
+      const campBox = document.getElementById('camp-box'), CI = 'w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink', CB = 'px-2.5 py-1.5 rounded border border-bronze bg-white text-forest font-bold', CG = 'px-3 py-1.5 rounded bg-forest text-parchment font-bold';
+      const campNow = () => state.camp.sessions.find(s => s.id === state.camp.cur);
+      let campBigOpen = null, campLive = false;
+      function renderCamp() {
+        campStale = false;
+        const c = state.camp, s = campNow(), e = escapeHtml, on = !!live;
+        const area = (path, label, v, ph, rows = 2) => `<label class="block font-semibold text-inkMuted">${label}<textarea data-cp="${path}" rows="${rows}" placeholder="${e(ph)}" class="${CI} font-normal">${e(v)}</textarea></label>`;
+        const line = (path, label, v, ph) => `<label class="block font-semibold text-inkMuted">${label}<input data-cp="${path}" value="${e(v)}" placeholder="${e(ph)}" class="${CI} font-normal" /></label>`;
+        const card = (title, sub, inner) => `<div class="parchment-card rounded-lg p-4 space-y-3 text-xs"><div><h3 class="font-serif font-bold text-base text-forest">${title}</h3>${sub ? `<p class="text-inkMuted">${sub}</p>` : ''}</div>${inner}</div>`;
+        const x = (a, l) => `<button type="button" data-ca="${a}" aria-label="Remove ${e(l || 'this')}" class="shrink-0 w-8 h-8 rounded text-inkMuted hover:text-crimson font-bold">✕</button>`;
+        const ticks = (k, ph, add, extra = () => '') => `<div class="space-y-1.5">${s[k].map((i, n) => `<div class="flex items-center gap-2"><input type="checkbox" data-cc="${k}.${n}" ${i.done ? 'checked' : ''} aria-label="Done" class="shrink-0 accent-forest w-4 h-4" /><input data-cp="s.${k}.${n}.t" value="${e(i.t)}" aria-label="${add}" class="${CI} ${i.done ? 'line-through text-inkMuted' : ''}" />${extra(i, n)}${x(`del.${k}.${n}`, i.t)}</div>`).join('')}<form data-cadd="${k}" class="flex gap-2"><input name="t" aria-label="${add}" placeholder="${e(ph)}" autocomplete="off" class="${CI}" /><button class="${CB}">Add</button></form></div>`;
+        const big = c.big, filled = Object.values(big).some(Boolean), openBig = campBigOpen ?? !filled;
+        const bigHtml = `<details data-cbig ${openBig ? 'open' : ''} class="parchment-card rounded-lg p-4 text-xs"><summary class="cursor-pointer font-serif font-bold text-base text-forest">${e(big.name) || 'The campaign'}${big.when ? ` <span class="font-sans text-xs text-inkMuted">${e(big.when)}</span>` : ''}</summary>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">${line('big.name', 'Campaign name', big.name, 'Shadows over Bree')}${line('big.when', 'Year and season', big.when, 'Autumn 2965')}${area('big.threat', 'Who is behind the trouble, and what they want', big.threat, 'A sorcerer in the Barrow-downs, waking the dead')}${area('big.doom', 'What happens if nobody stops them', big.doom, 'The barrows open, and Bree falls by midwinter')}${line('big.base', 'Home base', big.base, 'The Prancing Pony')}${line('big.patron', 'Patron', big.patron, 'Gandalf')}</div></details>`;
+        const pills = c.sessions.map(q => `<button type="button" data-ca="open.${q.id}" aria-pressed="${q.id === c.cur}" class="px-3 py-1.5 rounded-full border font-semibold ${q.id === c.cur ? 'bg-forest text-parchment border-forest' : 'bg-white border-bronze/60 text-ink'}">${q.done ? '✓ ' : ''}${q.n}${q.title ? `. ${e(q.title)}` : ''}</button>`).join('');
+        const had = c.sessions.filter(q => q.id !== s?.id && q.hero).map(q => q.hero), waiting = state.party.filter(h => !had.includes(h.name)).map(h => h.name);
+        const foeOpts = Object.entries(ADVERSARY_PRESETS).map(([k, p]) => `<option value="${k}">${e(p.name)}</option>`).join('');
+        const sess = !s ? card('Your first session', 'Each session gets a page: how it opens, likely scenes, secrets to find, and fights ready to go.', `<button type="button" data-ca="new" class="${CG}">Plan session ${c.sessions.length + 1}</button>`) : `
+          <div class="parchment-card rounded-lg p-4 space-y-4 text-xs">
+            <div class="flex flex-wrap items-end gap-2"><h3 class="font-serif font-bold text-lg text-forest pb-1">Session ${s.n}</h3><label class="flex-1 min-w-[160px] font-semibold text-inkMuted">Title<input data-cp="s.title" value="${e(s.title)}" placeholder="The Old Forest" class="${CI} font-normal" /></label><label class="font-semibold text-inkMuted">Date<input type="date" data-cp="s.date" value="${s.date}" class="${CI} font-normal" /></label></div>
+            ${area('s.open', 'Opening: where they are, and what is happening right now', s.open, 'Rain hammers on the Prancing Pony. A rider falls from his horse at the door…')}
+            <div><p class="font-semibold text-inkMuted mb-1">Likely scenes. Three or four is plenty.</p>${ticks('scenes', 'The bridge is out, and something is under it', 'Scene')}</div>
+            <div><p class="font-semibold text-inkMuted mb-1">Secrets they could find, wherever they go. Tick each one when they do.</p>${ticks('secrets', 'The innkeeper is paying the bandits', 'Secret', (i, n) => on && i.t ? `<button type="button" data-ca="send.${n}" class="shrink-0 ${CB}" title="Opens a secret note with this in it">Send…</button>` : '')}</div>
+            <div><p class="font-semibold text-inkMuted mb-1">Who might appear</p><div class="flex flex-wrap gap-1.5">${c.people.map(p => `<button type="button" data-ca="who.${p.id}" aria-pressed="${s.who.includes(p.id)}" class="px-2.5 py-1 rounded-full border ${s.who.includes(p.id) ? 'bg-bronze border-bronze text-forest font-bold' : 'bg-white border-bronze/60 text-ink'}">${e(p.name) || 'Unnamed'}</button>`).join('') || '<span class="text-inkMuted">Add people in the list, and they show up here.</span>'}</div>
+              ${s.who.length ? `<ul class="mt-2 space-y-1">${s.who.map(id => c.people.find(p => p.id === id)).filter(Boolean).map(p => `<li><strong>${e(p.name) || 'Unnamed'}</strong>${p.want ? `: ${e(p.want)}` : ''}${p.quirk ? ` <em class="text-inkMuted">${e(p.quirk)}</em>` : ''}</li>`).join('')}</ul>` : ''}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2"><label class="font-semibold text-inkMuted">A moment for<select data-cp="s.hero" class="${CI} font-normal"><option value="">Nobody yet</option>${[...new Set([...state.party.map(h => h.name), s.hero].filter(Boolean))].map(n => `<option ${n === s.hero ? 'selected' : ''}>${e(n)}</option>`).join('')}</select></label><div class="sm:col-span-2">${line('s.moment', 'What it is', s.moment, 'Someone recognises the crest on his ring')}</div>
+              ${state.party.length > 1 && waiting.length && waiting.length < state.party.length ? `<p class="sm:col-span-3 text-inkMuted">Not had one yet: ${e(waiting.join(', '))}.</p>` : ''}</div>
+            <div class="space-y-2"><p class="font-semibold text-inkMuted">Fights, ready to go</p>${s.fights.map((f, n) => `<div class="rounded border border-bronze/50 bg-white/70 p-2.5 space-y-2"><div class="flex items-center gap-2"><input data-cp="s.fights.${n}.name" value="${e(f.name)}" aria-label="Fight name" placeholder="Ambush at the bridge" class="${CI} font-semibold" />${x(`delfight.${n}`, 'this fight')}</div>
+                <div class="flex flex-wrap items-center gap-1.5">${f.foes.map((q, m) => `<span class="inline-flex items-center gap-1 rounded-full bg-crimson/10 border border-crimson/40 pl-2.5 pr-1 py-0.5 text-crimson font-semibold">${q.n} × ${e(ADVERSARY_PRESETS[q.key].name)} <button type="button" data-ca="foe-.${n}.${m}" aria-label="One fewer" class="w-6 h-6 font-bold">−</button><button type="button" data-ca="foe+.${n}.${m}" aria-label="One more" class="w-6 h-6 font-bold">+</button></span>`).join('')}
+                <select data-cfoe="${n}" aria-label="Add a foe" class="rounded border border-bronze/60 bg-white px-2 py-1"><option value="">Add a foe…</option>${foeOpts}</select></div>
+                ${f.foes.length ? `<button type="button" data-ca="fight.${n}" class="px-3 py-1.5 rounded bg-crimson text-white font-bold">Put these on the Combat tab</button>` : ''}</div>`).join('')}<button type="button" data-ca="addfight" class="${CB}">Add a fight</button></div>
+            <div class="border-t border-bronze/40 pt-3 space-y-3"><h4 class="font-bold text-forest text-sm">Afterwards</h4>${area('s.recap', 'What happened. Players can be sent this one.', s.recap, 'You crossed the river, but Finn lost his grandfather’s sword…', 3)}${on ? `<button type="button" data-ca="recap" class="${CB}">Send this recap to everyone</button>` : ''}
+              ${area('s.promises', 'What I promised or made up', s.promises, 'The blacksmith is called Tolman. He owes them a favour.')}${area('s.next', 'What the villain does next. This opens your next session’s page.', s.next, 'Now warned, he moves the prisoners north')}</div>
+            <div class="flex flex-wrap gap-2 border-t border-bronze/40 pt-3"><button type="button" data-ca="done" class="${CB}">${s.done ? 'Mark as not played' : 'Mark as played'}</button><button type="button" data-ca="new" class="${CG}">Plan the next session</button><button type="button" data-ca="delsession" class="ml-auto px-2.5 py-1.5 rounded border border-crimson/60 text-crimson font-bold">Delete this session</button></div>
+          </div>`;
+        const people = card('People', 'A name, what they want, and one thing to play up.', `${c.people.map(p => `<div class="rounded border border-bronze/50 bg-white/70 p-2 space-y-1.5"><div class="flex gap-1"><input data-cp="people.${p.id}.name" value="${e(p.name)}" aria-label="Name" placeholder="Name" class="${CI} font-semibold" />${x(`del.people.${p.id}`, p.name)}</div><input data-cp="people.${p.id}.want" value="${e(p.want)}" aria-label="What they want" placeholder="Wants…" class="${CI}" /><input data-cp="people.${p.id}.quirk" value="${e(p.quirk)}" aria-label="Quirk" placeholder="Never looks at you directly" class="${CI}" /></div>`).join('')}<button type="button" data-ca="add.people" class="${CB}">Add a person</button>`);
+        const T = { open: ['Open', 'bg-white border-bronze/60 text-ink'], hot: ['Active', 'bg-bronze border-bronze text-forest'], done: ['Finished', 'bg-forest/10 border-forest/30 text-inkMuted'] };
+        const threads = card('Loose threads', 'Tap the label to change it.', `${[...c.threads].sort((a, b) => ['hot', 'open', 'done'].indexOf(a.state) - ['hot', 'open', 'done'].indexOf(b.state)).map(t => `<div class="flex items-center gap-1.5"><button type="button" data-ca="thread.${t.id}" class="shrink-0 w-[68px] py-1 rounded-full border font-semibold ${T[t.state][1]}">${T[t.state][0]}</button><input data-cp="threads.${t.id}.t" value="${e(t.t)}" aria-label="Thread" class="${CI} ${t.state === 'done' ? 'line-through text-inkMuted' : ''}" />${x(`del.threads.${t.id}`, t.t)}</div>`).join('')}<form data-cadd="threads" class="flex gap-2"><input name="t" aria-label="New thread" placeholder="Who stole the map?" autocomplete="off" class="${CI}" /><button class="${CB}">Add</button></form>`);
+        const hexes = Object.entries(state.me.edits).filter(([, h]) => h.name || h.note);
+        const places = card('Places', 'Hexes you have named or noted on the journey map appear here too.', `${c.places.map(p => `<div class="rounded border border-bronze/50 bg-white/70 p-2 space-y-1.5"><div class="flex gap-1"><input data-cp="places.${p.id}.name" value="${e(p.name)}" aria-label="Name" placeholder="Name" class="${CI} font-semibold" />${x(`del.places.${p.id}`, p.name)}</div><textarea data-cp="places.${p.id}.note" rows="2" aria-label="Note" placeholder="What is there, and what is wrong with it" class="${CI}">${e(p.note)}</textarea></div>`).join('')}${hexes.map(([id, h]) => `<div class="rounded border border-bronze/30 p-2 flex items-start justify-between gap-2"><p class="min-w-0 break-words"><strong>${e(h.name || `Hex ${id}`)}</strong>${h.note ? `: ${e(h.note)}` : ''}</p><button type="button" data-ca="map.${id}" class="shrink-0 ${CB}">On the map</button></div>`).join('')}<button type="button" data-ca="add.places" class="${CB}">Add a place</button>`);
+        campBox.innerHTML = `${bigHtml}<div class="flex flex-wrap items-center gap-1.5 text-xs">${pills}${c.sessions.length ? `<button type="button" data-ca="new" class="px-3 py-1.5 rounded-full border border-dashed border-bronze text-forest font-bold">+ New session</button>` : ''}</div>
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start"><div class="xl:col-span-7 space-y-4">${sess}</div><div class="xl:col-span-5 space-y-4">${threads}${people}${places}</div></div>`;
+      }
+      // Find the thing a field belongs to: "s." is the open session, lists go by id or number
+      function campAt(path) {
+        const a = path.split('.'), key = a.pop(); let o = a[0] === 's' ? campNow() : state.camp; if (a[0] === 's') a.shift();
+        for (const k of a) { if (!o) return [null]; o = Array.isArray(o) ? (/^\d+$/.test(k) ? o[k] : o.find(x => x.id === k)) : Object.hasOwn(o, k) ? o[k] : null; } return [o, key];
+      }
+      // Redraw once typing and any button press in progress are finished, so a press is never lost
+      let campDown = false;
+      document.addEventListener('pointerdown', () => { campDown = true; }, true);
+      for (const k of ['pointerup', 'pointercancel']) document.addEventListener(k, () => { setTimeout(() => { campDown = false; }, 50); }, true);
+      let campStale = false;
+      const campTyping = () => campBox.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+      function campSoon() { campStale = true; setTimeout(() => { if (!campStale) return; if (campDown) campSoon(); else if (!campTyping()) renderCamp(); }, 60); } // still typing: the next focusout tries again
+      campBox.addEventListener('focusout', () => { if (campStale) campSoon(); });
+      const campDo = (msg) => { saveState(); renderCamp(); if (msg) showToast(msg); };
+      campBox.addEventListener('input', e => { const p = e.target.dataset.cp; if (!p) return; const [o, k] = campAt(p); if (o && Object.hasOwn(o, k)) { o[k] = e.target.value; saveState(); } });
+      campBox.addEventListener('change', e => {
+        const t = e.target;
+        if (t.dataset.cc) { const [k, n] = t.dataset.cc.split('.'), i = campNow()?.[k]?.[n]; if (i) { i.done = t.checked; campDo(); } return; }
+        if (t.dataset.cfoe && t.value) { const f = campNow().fights[t.dataset.cfoe], q = f.foes.find(x => x.key === t.value); if (q) q.n = Math.min(12, q.n + 1); else f.foes.push({ key: t.value, n: 1 }); campDo(); return; }
+        if (/^(s\.title|s\.hero|big\.(name|when)|people\.\w+\.\w+)$/.test(t.dataset.cp || '')) campSoon(); // headings and lists that repeat this text
+      });
+      campBox.addEventListener('submit', e => {
+        e.preventDefault(); const k = e.target.dataset.cadd, v = e.target.elements.t.value.trim(); if (!v) return;
+        if (k === 'threads') state.camp.threads.push({ id: campId('t'), t: v, state: 'open' }); else campNow()[k].push({ t: v, done: false });
+        campDo(); campBox.querySelector(`[data-cadd="${k}"] input`)?.focus(); // ready for the next one
+      });
+      campBox.addEventListener('toggle', e => { if (e.target.matches('[data-cbig]')) campBigOpen = e.target.open; }, true);
+      const goTab = t => document.querySelector(`.nav-btn[data-tab="${t}"]`).click();
+      function noteDraft(text) { openDrawer(true); const f = document.getElementById('ld-note'); f.elements.text.value = text; f.scrollIntoView({ block: 'nearest' }); f.elements.who.focus(); }
+      campBox.addEventListener('click', e => {
+        const b = e.target.closest('[data-ca]'); if (!b) return; const [a, k, n] = b.dataset.ca.split('.'), c = state.camp, s = campNow();
+        if (a === 'open') { c.cur = k; campDo(); }
+        if (a === 'new') {
+          const last = c.sessions.at(-1), carry = last ? last.secrets.filter(x => !x.done && x.t).map(x => ({ t: x.t, done: false })) : [], q = newSession((last?.n || 0) + 1, last?.next || '', carry);
+          c.sessions.push(q); c.cur = q.id; campBigOpen = campBigOpen ?? false; campDo(carry.length ? `Session ${q.n}: ${carry.length} unfound secret${carry.length > 1 ? 's' : ''} carried over.` : ''); campBox.querySelector('[data-cp="s.title"]').focus();
+        }
+        if (a === 'who') { s.who = s.who.includes(k) ? s.who.filter(x => x !== k) : [...s.who, k]; campDo(); }
+        if (a === 'thread') { const t = c.threads.find(x => x.id === k); t.state = { open: 'hot', hot: 'done', done: 'open' }[t.state]; campDo(); }
+        if (a === 'add') { const o = { id: campId('x'), name: '', ...(k === 'people' ? { want: '', quirk: '' } : { note: '' }) }; c[k].push(o); campDo(); campBox.querySelector(`[data-cp="${k}.${o.id}.name"]`).focus(); }
+        if (a === 'del' || a === 'delfight' || a === 'delsession') {
+          const was = JSON.stringify(c);
+          if (a === 'delfight') s.fights.splice(+k, 1); else if (a === 'delsession') { c.sessions = c.sessions.filter(x => x !== s); c.cur = c.sessions.at(-1)?.id || ''; }
+          else if (Array.isArray(s?.[k]) && k !== 'who') s[k].splice(+n, 1); else { c[k] = c[k].filter(x => x.id !== n); if (k === 'people') c.sessions.forEach(q => { q.who = q.who.filter(x => x !== n); }); }
+          campUndo = was; campDo(); showUndo(a === 'delsession' ? 'Session deleted.' : 'Removed.');
+        }
+        if (a === 'addfight') { s.fights.push({ name: '', foes: [] }); campDo(); campBox.querySelector(`[data-cp="s.fights.${s.fights.length - 1}.name"]`).focus(); }
+        if (a === 'foe+' || a === 'foe-') { const f = s.fights[k], q = f.foes[n]; q.n += a === 'foe+' ? 1 : -1; if (q.n < 1) f.foes.splice(n, 1); else q.n = Math.min(12, q.n); campDo(); }
+        if (a === 'fight') {
+          const f = s.fights[k]; let total = 0;
+          f.foes.forEach(q => { for (let i = 1; i <= q.n; i++, total++) { const p = structuredClone(ADVERSARY_PRESETS[q.key]); if (q.n > 1) p.name += ` ${i}`; state.combatants.push({ id: 'c_' + Date.now() + Math.random().toString(36).slice(2, 7), ...p }); } });
+          saveState(); renderCombat(); goTab('combat'); showToast(`${f.name || 'Foes'}: ${total} added${live ? ', hidden from players until you show them' : ''}.`);
+        }
+        if (a === 'send') noteDraft(s.secrets[k].t);
+        if (a === 'recap') { const l = liveParty(), text = s.recap.trim().slice(0, 1500); if (!text) showToast('Write the recap first.', 'error'); else if (!l.length) showToast('Nobody is connected.', 'error'); else { l.forEach(h => tell(h, 'note', { text: `Last time: ${text}`, all: 1 })); showToast(`Recap sent to everyone.${s.recap.trim().length > 1500 ? ' It was long, so the end was cut.' : ''}`); } }
+        if (a === 'done') { s.done = !s.done; campDo(); }
+        if (a === 'map') { const id = `${k}.${n}`; goTab('journey'); requestAnimationFrame(() => { const cv = document.getElementById('me-canvas'), z = 1.6, [x, y] = meXY(id); meView = { z, x: x - cv.clientWidth / 2 / z, y: y - cv.clientHeight / 2 / z }; meSelect(id); }); }
+      });
+      let campUndo = '';
+      function showUndo(msg) {
+        const el = document.getElementById('camp-undo'); el.querySelector('span').textContent = msg; el.classList.remove('hidden'); clearTimeout(showUndo.t); showUndo.t = setTimeout(() => el.classList.add('hidden'), 8000);
+      }
+      document.getElementById('camp-undo').addEventListener('click', e => { if (!e.target.closest('button') || !campUndo) return; state.camp = cleanCamp(JSON.parse(campUndo)); campUndo = ''; e.currentTarget.classList.add('hidden'); campDo('Put back.'); });
+
       // ---------- Link to the players' Fellowship Sheets ----------
       const HERO_SKILLS = { awe: 'Awe', athletics: 'Athletics', awareness: 'Awareness', hunting: 'Hunting', song: 'Song', craft: 'Craft', enhearten: 'Enhearten', travel: 'Travel', insight: 'Insight', healing: 'Healing', courtesy: 'Courtesy', battle: 'Battle', persuade: 'Persuade', stealth: 'Stealth', scan: 'Scan', explore: 'Explore', riddle: 'Riddle', lore: 'Lore' };
       const HERO_PROFS = { axes: 'Axes', bows: 'Bows', spears: 'Spears', swords: 'Swords' };
@@ -3003,7 +3138,7 @@
       function renderLive() {
         Live.keepAwake(!!live); renderCompany();
         const box = $id('live-box'), word = { live: 'Live', waiting: 'Reconnecting…', rules: 'Not allowed. Paste the newest live-rules.json into Firebase’s Rules tab and publish it.' }[liveStatus] || 'Connecting…';
-        renderPill(); renderWho(); renderRound(); renderFel(); renderLog(); if (live) $id('ld-free').checked = !!live.free; else openDrawer(false);
+        if (campLive !== !!live) { campLive = !!live; campSoon(); } renderPill(); renderWho(); renderRound(); renderFel(); renderLog(); if (live) $id('ld-free').checked = !!live.free; else openDrawer(false);
         $id('council-share').classList.toggle('hidden', !live);
         if (!Live.ready) {
           box.innerHTML = `<p class="text-inkMuted">${Live.wrong ? 'The address in <strong>live-config.js</strong> doesn’t look like a Firebase Realtime Database address. It should start with https:// and end in firebaseio.com or firebasedatabase.app.' : 'Not set up yet. Follow the steps in <strong>LIVE-SETUP.md</strong> in your repository. Until then, players can send you their heroes with the import below.'}</p>`; return;
@@ -3167,7 +3302,7 @@
         meRender();
         syncJourneyUI();
         syncOverlayUI();
-        renderParty();
+        renderParty(); renderCamp();
         notesEl.value = state.notes || '';
       }
       initAll();

@@ -27,7 +27,7 @@ Wait a couple of minutes, then refresh the site twice.
 
 ## 4. Try it
 
-1. On the Loremaster page: **Party & Notes**, then **Start live session**.
+1. On the Loremaster page: **Party**, then **Start live session**.
 2. Send the invite link to a player, or read them the code.
 3. They open the link, or type the code under **Hero**, then **Company**.
 

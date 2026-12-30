@@ -14,10 +14,14 @@ With the live link on, the Loremaster can show chosen foes, ask for stances each
 ## Getting heroes to the Loremaster
 
 1. Player: **Hero**, then **Company**, **Send hero to Loremaster**, then send the message.
-2. Loremaster: **Party & Notes**, **Import heroes**, paste, **Import pasted heroes**.
+2. Loremaster: **Party**, **Import heroes**, paste, **Import pasted heroes**.
 3. Press **Send** on a hero to put them in combat with their real Endurance, Load, Hope and Parry.
 
 Heroes are matched by name. Importing one again updates it. Several can be pasted at once, and backup files work too. This is a snapshot, so changes made by the Loremaster do not go back to the player's phone.
+
+## Planning
+
+The **Campaign** tab holds the big picture, a page per session, people, places, loose threads and ready-made fights. Players never see it, apart from a recap or secret you choose to send.
 
 ## Your campaign's safety
 
