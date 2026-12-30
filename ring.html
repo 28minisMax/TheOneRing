@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fellowship">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f2e8d0">
+<meta name="color-scheme" content="light">
+<meta name="description" content="A phone-first hero sheet for a One Ring group. Unofficial fan-made tool.">
+<title>Fellowship Sheet</title>
+<link rel="manifest" href="ring.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="ring-icon-192.png">
+<link rel="apple-touch-icon" href="ring-apple-touch.png">
+<style>
+@font-face { font-family: "Uncial Antiqua"; font-weight: 400; font-style: normal; font-display: swap; src: url("uncial-antiqua-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Crimson Pro"; font-weight: 400; font-style: normal; font-display: swap; src: url("crimson-pro-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Crimson Pro"; font-weight: 600; font-style: normal; font-display: swap; src: url("crimson-pro-latin-600-normal.woff2") format("woff2"); }
+
+/* One hero per phone. Red ink on parchment like the printed sheet, a pinned Endurance and Hope strip, bottom tabs, a small accent colour per people. */
+:root {
+  --paper: #f2e8d0;
+  --paper2: #e8dab6;
+  --field: #fbf6e6;
+  --ink: #2b1d16;
+  --red: #a3271f;
+  --red2: #7d1c16;
+  --rule: #cdb98f;
+  --muted: #6c5a4b;
+  --acc: #a3271f;
+  --display: "Uncial Antiqua", "Cinzel", Georgia, serif;
+  --body: "Crimson Pro", Georgia, "Times New Roman", serif;
+  color-scheme: light;
+}
+:root[data-people="hobbit"] { --acc: #5c7f2a; }
+:root[data-people="dwarf"] { --acc: #b06f1a; }
+:root[data-people="elf"] { --acc: #2f7f78; }
+:root[data-people="man"] { --acc: #4c5f93; }
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 400 18px/1.35 var(--body);
+  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+}
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(255,255,255,.55), transparent 55%),
+    radial-gradient(ellipse at 90% 100%, rgba(150,105,50,.22), transparent 55%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .32  0 0 0 0 .15  0 0 0 .13 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+[hidden] { display: none !important; }
+a { color: var(--red2); }
+
+/* ---- pinned top strip ---- */
+#top { position: sticky; top: 0; z-index: 20; background: var(--paper); border-bottom: 3px solid var(--acc); padding: env(safe-area-inset-top) 12px 8px; box-shadow: 0 2px 8px rgba(60,30,10,.18); }
+#top::before {
+  content: ""; display: block; height: 8px; margin: 0 -12px 6px;
+  background:
+    repeating-linear-gradient(45deg, var(--red) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(-45deg, var(--red) 0 2px, transparent 2px 7px);
+  opacity: .8;
+}
+.hrow1 { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.hname { font: 400 21px/1.1 var(--display); color: var(--red2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.hsub { font-size: 14px; color: var(--muted); }
+.badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.badges:empty { display: none; }
+.badge { font: 600 13px/1 var(--body); padding: 4px 7px 5px; border-radius: 99px; background: var(--red); color: #fff; letter-spacing: .02em; }
+.status { font-size: 13px; color: var(--muted); text-align: center; margin: 4px 0 0; }
+.hrow2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.res { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; background: var(--field); border: 2px solid var(--red); border-radius: 6px; }
+.res .step { height: 46px; border: 0; background: transparent; color: var(--red2); font: 400 26px/1 var(--display); }
+.res .mid { text-align: center; line-height: 1.05; min-width: 0; }
+.res .mid small { display: block; font: 400 11px/1 var(--display); color: var(--red); letter-spacing: .03em; }
+.res .mid b { font: 700 22px/1.1 var(--body); }
+.res .mid i { font-style: normal; font-size: 15px; color: var(--muted); }
+
+/* ---- layout ---- */
+main { padding: 12px 16px 16px; max-width: 640px; margin: 0 auto; }
+.panel { display: flex; flex-direction: column; gap: 14px; }
+.sect { display: flex; align-items: center; gap: 10px; margin: 8px 0 -2px; color: var(--red); }
+.sect::before, .sect::after { content: ""; height: 2px; background: var(--red); opacity: .55; flex: 1; border-radius: 2px; }
+.sect::before { flex: 0 0 18px; }
+.sect h2 { margin: 0; font: 400 22px/1 var(--display); text-transform: lowercase; }
+.card { background: var(--field); border: 2px solid var(--red); border-radius: 4px 9px 5px 10px / 9px 4px 10px 5px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cl { font: 400 14px/1.1 var(--display); color: var(--red2); letter-spacing: .02em; text-transform: lowercase; }
+.cn { font-size: 13px; color: var(--muted); line-height: 1.2; }
+.cn.warnline { color: var(--red2); font-weight: 600; }
+.note { margin: 0; font-size: 15px; color: var(--muted); }
+
+/* ---- inputs ---- */
+.box, .fld input, .fld select, textarea.box {
+  width: 100%; min-height: 46px; padding: 8px 10px; background: #fffaf0; color: var(--ink);
+  border: 1.5px solid var(--rule); border-bottom: 2px solid var(--red); border-radius: 4px; font-size: 18px;
+}
+textarea.box { resize: none; overflow: hidden; line-height: 1.3; min-height: 70px; }
+.fld { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.fld > span { font: 400 14px/1.1 var(--display); color: var(--red2); text-transform: lowercase; }
+select.box { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--red) 50%), linear-gradient(135deg, var(--red) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 12px) 50%; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 30px; }
+.ctr { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: stretch; border: 1.5px solid var(--rule); border-bottom: 2px solid var(--red); background: #fffaf0; border-radius: 4px; overflow: hidden; }
+.ctr .step { min-height: 46px; border: 0; background: var(--paper2); color: var(--red2); font: 400 24px/1 var(--display); }
+.ctr .step:active { background: var(--rule); }
+.ctr .num { width: 100%; min-width: 0; border: 0; background: transparent; text-align: center; font: 700 22px/1 var(--body); padding: 0; }
+.ctr.big .num { font-size: 26px; }
+.grid3 .ctr { grid-template-columns: 30px minmax(0, 1fr) 30px; }
+.grid3 .ctr .step { font-size: 20px; }
+
+/* ---- attributes ---- */
+.attr { display: grid; grid-template-columns: minmax(0, 1fr) 76px; align-items: center; gap: 10px; }
+.attr .an { display: block; font: 400 22px/1.05 var(--display); color: var(--red2); text-transform: lowercase; margin-bottom: 4px; }
+.dwrap { display: grid; place-items: center; width: 70px; height: 70px; }
+.dia { width: 48px; height: 48px; transform: rotate(45deg); border: 2.5px solid var(--red); background: #fffaf0; display: grid; place-items: center; box-shadow: 0 0 0 3px var(--field), 0 0 0 4.5px var(--red); }
+.dia b { transform: rotate(-45deg); font: 700 22px/1 var(--body); color: var(--red2); }
+.dia.sm { width: 36px; height: 36px; box-shadow: none; border-width: 2px; }
+.dia.sm b { font-size: 18px; }
+.dcap { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; line-height: 1.1; }
+
+/* ---- conditions ---- */
+.conds { display: flex; flex-wrap: wrap; gap: 8px; }
+.cond { min-height: 46px; padding: 4px 16px 6px; background: #fffaf0; border: 2px solid var(--red); border-radius: 4px 8px 5px 9px / 8px 4px 9px 5px; font: 400 19px/1 var(--display); color: var(--red2); text-transform: lowercase; }
+.cond[aria-pressed="true"] { background: var(--red); color: #fff; }
+.cond.auto { cursor: default; }
+.cond small { display: block; font: 400 11px/1.2 var(--body); text-transform: none; opacity: .85; margin-top: 2px; }
+
+/* ---- skills and proficiencies ---- */
+.srow { border-bottom: 1px solid var(--rule); }
+.srow:last-child { border-bottom: 0; }
+.sline { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 4px; min-height: 46px; }
+.ctr.locked { grid-template-columns: minmax(0, 1fr); background: var(--paper2); }
+.ctr.locked .step { display: none; }
+.favrow { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 15px; color: var(--muted); }
+.favrow .fav { margin: 0; width: 30px; height: 30px; }
+.sline.noav { grid-template-columns: minmax(0, 1fr) auto; }
+.sline.noav + .sdet, .noav .sdet { padding-left: 4px; }
+.fav { width: 34px; height: 34px; margin: 6px 2px; background: #fffaf0; border: 2px solid var(--red); border-radius: 3px; color: transparent; font: 700 20px/1 var(--body); display: grid; place-items: center; padding: 0; }
+.fav[aria-pressed="true"] { color: var(--red2); }
+.sname { text-align: left; background: none; border: 0; padding: 8px 2px; font: 400 18px/1.1 var(--body); color: var(--ink); min-height: 46px; display: flex; align-items: center; gap: 6px; }
+.sname .rk { font: 700 14px/1 var(--body); color: var(--muted); }
+.pips { display: flex; }
+.pip { width: 29px; height: 46px; background: none; border: 0; padding: 0; display: grid; place-items: center; }
+.pip i { width: 15px; height: 15px; transform: rotate(45deg); border: 2px solid var(--red); background: #fffaf0; display: block; }
+.pip[aria-pressed="true"] i { background: var(--red); }
+.sdet { padding: 2px 4px 10px 40px; font-size: 16px; color: var(--muted); line-height: 1.3; }
+.sdet b { color: var(--red2); }
+.legend { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); padding: 0 2px; }
+
+/* ---- gear ---- */
+.wcard { display: flex; flex-direction: column; gap: 8px; border-top: 1px dashed var(--rule); padding-top: 10px; }
+.wcard:first-child { border-top: 0; padding-top: 0; }
+.wtop { display: grid; grid-template-columns: minmax(0, 1fr) 46px; gap: 8px; align-items: end; }
+.wnums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.wnums input { text-align: center; }
+.xbtn { min-width: 46px; min-height: 46px; background: none; border: 2px solid var(--rule); border-radius: 4px; color: var(--red2); font: 400 22px/1 var(--display); }
+.addbtn, .actbtn, .dangerbtn { min-height: 48px; padding: 6px 16px 8px; background: var(--field); border: 2px solid var(--red); border-radius: 4px 8px 5px 9px / 8px 4px 9px 5px; font: 400 19px/1 var(--display); color: var(--red2); text-transform: lowercase; }
+.addbtn:active, .actbtn:active { background: var(--paper2); }
+.dangerbtn { color: #fff; background: var(--red); }
+.btnrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.btnrow > * { flex: 1 1 140px; }
+.totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.totals .dwrap { margin: 0 auto; }
+.item { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px; align-items: center; color: var(--muted); font-weight: 600; }
+.item input { font-weight: 400; }
+.items { display: flex; flex-direction: column; gap: 6px; }
+
+/* ---- hero tab ---- */
+.idtop { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: start; }
+.portrait { position: relative; width: 112px; height: 140px; border: 2px solid var(--red); background: #fffaf0; display: grid; place-items: center; text-align: center; padding: 0; overflow: hidden; border-radius: 3px; color: var(--red2); font: 400 17px/1.1 var(--display); }
+.portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.portrait small { display: block; font: 400 13px/1.2 var(--body); color: var(--muted); margin-top: 4px; }
+.stack { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+/* ---- bottom tabs ---- */
+#tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--paper); border-top: 3px solid var(--acc); padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -2px 8px rgba(60,30,10,.15); }
+.tab { min-height: 62px; border: 0; background: none; padding: 6px 2px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); font: 400 15px/1 var(--display); text-transform: lowercase; border-top: 4px solid transparent; margin-top: -3px; }
+.tab svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tab[aria-selected="true"] { color: var(--red2); border-top-color: var(--red); background: var(--field); }
+
+/* ---- sheets, toast ---- */
+.bg { position: fixed; inset: 0; background: rgba(40,20,10,.55); z-index: 60; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; background: var(--paper); border-top: 4px solid var(--red); padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; max-width: 640px; margin: 0 auto; }
+.sheet p { margin: 0; }
+.sheet .q { font: 400 22px/1.2 var(--display); color: var(--red2); }
+.sheet .sub { color: var(--muted); font-size: 16px; }
+.toast { position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 70; max-width: 520px; margin: 0 auto; background: var(--ink); color: #fff; padding: 12px 14px; border-radius: 6px; font-size: 17px; }
+.toast.bad { background: var(--red2); }
+.legal { font-size: 13px; line-height: 1.45; color: var(--muted); margin: 6px 0 0; }
+.warn { color: var(--red2); font-weight: 600; }
+
+#printarea { display: none; }
+@media print {
+  @page { margin: 12mm; }
+  html, body { background: #fff !important; color: #000 !important; padding: 0 !important; }
+  body::before { display: none; }
+  body > *:not(#printarea) { display: none !important; }
+  #printarea { display: block; font: 11pt/1.35 Georgia, serif; color: #000; }
+  #printarea h1 { font-size: 20pt; margin: 0 0 2pt; color: #8a1a14; }
+  #printarea h3 { font-size: 11pt; margin: 8pt 0 2pt; color: #8a1a14; text-transform: uppercase; letter-spacing: .06em; border-bottom: 1pt solid #8a1a14; }
+  #printarea .pg { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2pt 10pt; }
+  #printarea .pg div, #printarea p { margin: 0; }
+  #printarea .wide { grid-column: 1 / -1; }
+  #printarea img { width: 60pt; height: 75pt; object-fit: cover; float: right; margin-left: 8pt; border: 1pt solid #000; }
+  #printarea .legal { color: #000; font-size: 8pt; margin-top: 10pt; }
+}
+</style>
+</head>
+<body>
+<noscript><p style="padding:16px">This sheet needs JavaScript to run.</p></noscript>
+
+<header id="top">
+  <div class="hrow1"><div class="hname" id="hname"></div></div>
+  <div class="badges" id="badges"></div>
+  <div class="hrow2">
+    <div class="res"><button type="button" class="step" data-step="endCur" data-d="-1" aria-label="Lose 1 Endurance">−</button>
+      <div class="mid"><small>endurance</small><b data-v="endCur"></b><i>/<span data-v="endMax"></span></i></div>
+      <button type="button" class="step" data-step="endCur" data-d="1" aria-label="Gain 1 Endurance">+</button></div>
+    <div class="res"><button type="button" class="step" data-step="hopeCur" data-d="-1" aria-label="Spend 1 Hope">−</button>
+      <div class="mid"><small>hope</small><b data-v="hopeCur"></b><i>/<span data-v="hopeMax"></span></i></div>
+      <button type="button" class="step" data-step="hopeCur" data-d="1" aria-label="Gain 1 Hope">+</button></div>
+  </div>
+</header>
+
+<main id="main"></main>
+
+<nav id="tabs" aria-label="Sheet sections"></nav>
+
+<div class="bg" id="cf-bg" hidden></div>
+<div class="sheet" id="cf" role="dialog" aria-modal="true" aria-labelledby="cf-q" hidden>
+  <p class="q" id="cf-q"></p><p class="sub" id="cf-sub"></p>
+  <button type="button" class="actbtn" id="cf-no"></button><button type="button" class="dangerbtn" id="cf-yes"></button>
+</div>
+<div class="bg" id="ps-bg" hidden></div>
+<div class="sheet" id="ps" role="dialog" aria-modal="true" aria-label="Portrait" hidden>
+  <p class="q">Portrait</p>
+  <button type="button" class="actbtn" id="ps-change">Choose a different photo</button>
+  <button type="button" class="actbtn" id="ps-remove">Remove photo</button>
+  <button type="button" class="actbtn" id="ps-cancel">Cancel</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div id="printarea" aria-hidden="true"></div>
+
+<script>
+(function () {
+  "use strict";
+  var LS = "fellowship-sheet-v1", LS_PREV = LS + "-prev", LS_BK = LS + "-backup", LS_TAB = LS + "-tab", LS_PH = LS + "-photo", DAY = 864e5;
+  function escH(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+  /* ---------- the shape of a hero ---------- */
+  var ATTRS = [["str", "Strength"], ["heart", "Heart"], ["wits", "Wits"]];
+  var ATTR_NAME = { str: "Strength", heart: "Heart", wits: "Wits" };
+  var SKILLS = {
+    str: [["awe", "Awe"], ["athletics", "Athletics"], ["awareness", "Awareness"], ["hunting", "Hunting"], ["song", "Song"], ["craft", "Craft"]],
+    heart: [["enhearten", "Enhearten"], ["travel", "Travel"], ["insight", "Insight"], ["healing", "Healing"], ["courtesy", "Courtesy"], ["battle", "Battle"]],
+    wits: [["persuade", "Persuade"], ["stealth", "Stealth"], ["scan", "Scan"], ["explore", "Explore"], ["riddle", "Riddle"], ["lore", "Lore"]]
+  };
+  var SKILL_ATTR = {}, SKILL_NAME = {};
+  Object.keys(SKILLS).forEach(function (a) { SKILLS[a].forEach(function (s) { SKILL_ATTR[s[0]] = a; SKILL_NAME[s[0]] = s[1]; }); });
+  var PROFS = [["axes", "Axes"], ["bows", "Bows"], ["spears", "Spears"], ["swords", "Swords"]];
+  var PROF_NAME = {}; PROFS.forEach(function (p) { PROF_NAME[p[0]] = p[1]; });
+  var MAXG = 6, MAXT = 16, PIPS = 6;
+  var PEOPLE = [["", "Choose\u2026"], ["hobbit", "Hobbit"], ["dwarf", "Dwarf"], ["elf", "Elf"], ["man", "Man"]];
+  var CALLINGS = ["Captain", "Champion", "Messenger", "Scholar", "Treasure Hunter", "Warden"];
+  var LIVING = ["Poor", "Frugal", "Common", "Prosperous", "Rich", "Very Rich"];
+  var SHADOWPATHS = ["Dragon-sickness", "Lure of Power", "Path of Despair", "Curse of Vengeance", "Wandering-madness"];
+  var ROLES = ["Guide", "Scout", "Hunter", "Look-out"];
+  var STANCES = ["Forward", "Open", "Defensive", "Rearward"];
+  /* culture presets (from the numbers you supplied): standard of living, and what is added to Strength, Heart and Wits for Endurance, Hope and Parry */
+  var CULT = {
+    "Bardings": { liv: "Prosperous", e: 20, h: 8, p: 12, people: "man" },
+    "Dwarves of Durin's Folk": { liv: "Prosperous", e: 22, h: 8, p: 10, people: "dwarf" },
+    "Elves of Lindon": { liv: "Frugal", e: 20, h: 8, p: 12, people: "elf" },
+    "Hobbits of the Shire": { liv: "Common", e: 18, h: 10, p: 12, people: "hobbit" },
+    "Men of Bree": { liv: "Common", e: 18, h: 10, p: 10, people: "man" },
+    "Rangers of the North": { liv: "Frugal", e: 20, h: 6, p: 14, people: "man" }
+  };
+  var CULT_NAMES = Object.keys(CULT), DWARVES = "Dwarves of Durin's Folk";
+  var PRESETS = {
+    armour: [["Leather Shirt", "1d", "3"], ["Leather Corslet", "2d", "6"], ["Mail-shirt", "3d", "9"], ["Coat of Mail", "4d", "12"]],
+    helm: [["Helm", "1d", "4"]],
+    shield: [["Buckler", "1", "2"], ["Shield", "2", "4"], ["Great Shield", "3", "6"]]
+  };
+  var LEGAL = 'Fellowship Sheet is an unofficial, fan-made tool for personal use at the table. It is not affiliated with or endorsed by Free League Publishing, Sophisticated Games or the owners of Middle-earth, and it contains no rules text or artwork from the game: you need the official books to play. The One Ring and Middle-earth are trademarks of their respective owners.';
+
+  function blank() {
+    var sk = {}, fv = {}, pr = {}, gear = [], travel = [];
+    Object.keys(SKILL_ATTR).forEach(function (k) { sk[k] = 0; fv[k] = false; });
+    fv.valour = false; fv.wisdom = false;
+    PROFS.forEach(function (p) { pr[p[0]] = 0; });
+    for (var i = 0; i < MAXG; i++) gear.push({ n: "", p: "", d: "", i: "", l: "", t: "" });
+    for (var j = 0; j < MAXT; j++) travel.push("");
+    return {
+      name: "", people: "", culture: "", age: "", blessing: "", living: "", calling: "", path: "", patron: "", features: "", flaws: "", history: "",
+      str: 0, heart: 0, wits: 0, skills: sk, fav: fv, prof: pr, cother: false,
+      derive: false, eoff: 0, hoff: 0, poff: 0, ebon: 0, hbon: 0, pbon: 0, halveArm: false, injDays: 0,
+      endMax: 0, endCur: 0, fatigue: 0, loadx: 0, hopeMax: 0, hopeCur: 0, shadow: 0, scars: 0, wounded: false, injury: "",
+      ap: 0, sp: 0, fp: 0, valour: 1, wisdom: 1, virtues: "",
+      gearN: 2, gear: gear, armour: { n: "", p: "", l: "" }, helm: { n: "", p: "", l: "" }, shield: { n: "", p: "", l: "" }, parryBase: 0, stance: "",
+      travel: travel, treasure: 0,
+      role: "", cname: "", fscore: 0, members: "", haven: "", notes: ""
+    };
+  }
+  function merge(b, o) {
+    if (Array.isArray(b)) { if (!Array.isArray(o)) return b; return b.map(function (x, i) { return i < o.length ? merge(x, o[i]) : x; }); }
+    if (b && typeof b === "object") { var r = {}; Object.keys(b).forEach(function (k) { r[k] = o && typeof o === "object" && k in o ? merge(b[k], o[k]) : b[k]; }); return r; }
+    if (typeof b === "number") return typeof o === "number" && isFinite(o) ? o : b;
+    return typeof o === typeof b ? o : b;
+  }
+  /* ranges for every number on the sheet */
+  function rng(p, s) {
+    s = s || state;
+    if (p === "str" || p === "heart" || p === "wits") return [0, 20];
+    if (p === "endMax" || p === "hopeMax") return [0, 99];
+    if (p === "endCur") return [0, s.endMax > 0 ? s.endMax : 99];
+    if (p === "hopeCur") return [0, s.hopeMax > 0 ? s.hopeMax : 99];
+    if (p === "treasure") return [0, 999999];
+    if (/^skills\.|^prof\./.test(p)) return [0, PIPS];
+    if (p === "valour" || p === "wisdom") return [1, 6];
+    if (/^(eoff|hoff|poff|ebon|hbon|pbon)$/.test(p)) return [0, 40];
+    if (p === "gearN") return [1, MAXG];
+    return [0, 999];
+  }
+  var NUMS = ["str", "heart", "wits", "endMax", "endCur", "fatigue", "loadx", "hopeMax", "hopeCur", "shadow", "scars", "ap", "sp", "fp", "valour", "wisdom", "gearN", "parryBase", "treasure", "fscore", "eoff", "hoff", "poff", "ebon", "hbon", "pbon", "injDays"];
+  function sanitize(s) {
+    NUMS.forEach(function (k) { var r = rng(k, s); s[k] = Math.max(r[0], Math.min(r[1], Math.round(s[k]))); });
+    Object.keys(s.skills).forEach(function (k) { s.skills[k] = Math.max(0, Math.min(PIPS, Math.round(s.skills[k]))); });
+    Object.keys(s.prof).forEach(function (k) { s.prof[k] = Math.max(0, Math.min(PIPS, Math.round(s.prof[k]))); });
+    if (!PEOPLE.some(function (p) { return p[0] === s.people; })) s.people = "";
+    if (s.stance && STANCES.indexOf(s.stance) < 0) s.stance = "";
+    if (s.role && ROLES.indexOf(s.role) < 0) s.role = "";
+    s.gear.forEach(function (g) { if (g.p && !PROF_NAME[g.p]) g.p = ""; });
+    return s;
+  }
+  function fromRaw(o) { return sanitize(merge(blank(), o)); }
+  function getPath(p) { var v = state, a = p.split("."); for (var i = 0; i < a.length; i++) v = v[a[i]]; return v; }
+  function setPath(p, val) { var a = p.split("."), o = state; for (var i = 0; i < a.length - 1; i++) o = o[a[i]]; o[a[a.length - 1]] = val; }
+
+  var state;
+  try { state = fromRaw(JSON.parse(localStorage.getItem(LS) || "null") || {}); } catch (e) { state = blank(); }
+  var photo = "";
+  try { photo = localStorage.getItem(LS_PH) || ""; } catch (e) {}
+
+  /* ---------- the sums the sheet does for you ---------- */
+  function iv(s) { var m = /-?\d+/.exec(String(s)); return m ? parseInt(m[0], 10) : 0; }
+  function tn(a) { return state[a] > 0 ? 20 - state[a] : null; }
+  function aload(x) { var l = iv(x.l); return state.halveArm ? Math.ceil(l / 2) : l; }
+  function recompute() {
+    if (!state.derive) return;
+    var oe = state.endMax, oh = state.hopeMax;
+    state.endMax = state.str > 0 ? Math.min(99, state.str + state.eoff + state.ebon) : 0;
+    state.hopeMax = state.heart > 0 ? Math.min(99, state.heart + state.hoff + state.hbon) : 0;
+    state.parryBase = state.wits > 0 ? Math.min(999, state.wits + state.poff + state.pbon) : 0;
+    if (state.endCur === oe || oe === 0) state.endCur = state.endMax;
+    if (state.hopeCur === oh || oh === 0) state.hopeCur = state.hopeMax;
+    if (state.endMax > 0) state.endCur = Math.min(state.endCur, state.endMax);
+    if (state.hopeMax > 0) state.hopeCur = Math.min(state.hopeCur, state.hopeMax);
+  }
+  function unconscious() { return state.endMax > 0 && state.endCur === 0; }
+  function loadTotal() {
+    var t = state.loadx + aload(state.armour) + aload(state.helm) + iv(state.shield.l);
+    state.gear.forEach(function (g) { t += iv(g.l); });
+    return t;
+  }
+  function weary() { return state.endMax > 0 && state.endCur <= loadTotal() + state.fatigue; }
+  function miserable() { return state.hopeMax > 0 && state.hopeCur <= state.shadow; }
+  function protTotal() { return iv(state.armour.p) + iv(state.helm.p); }
+  function parryTotal() { return state.parryBase + iv(state.shield.p); }
+
+  /* ---------- building the screens ---------- */
+  function ctr(path, label, cls) {
+    return '<div class="ctr' + (cls ? " " + cls : "") + '"><button type="button" class="step" data-step="' + path + '" data-d="-1" aria-label="Lower ' + label + '">\u2212</button>' +
+      '<input class="num" type="text" inputmode="numeric" autocomplete="off" data-n="' + path + '" aria-label="' + label + '">' +
+      '<button type="button" class="step" data-step="' + path + '" data-d="1" aria-label="Raise ' + label + '">+</button></div>';
+  }
+  function cell(label, inner, note, cn) { return '<div class="cell"><span class="cl">' + label + '</span>' + inner + (note ? '<span class="cn ' + (cn || "") + '" ' + (note.id ? 'id="' + note.id + '"' : '') + '>' + (note.t || note) + '</span>' : '') + '</div>'; }
+  function fld(path, label, o) {
+    o = o || {};
+    return '<label class="fld"><span>' + label + '</span><input type="text" autocomplete="off" data-k="' + path + '"' + (o.list ? ' list="' + o.list + '"' : '') + (o.ph ? ' placeholder="' + o.ph + '"' : '') + (o.mode ? ' inputmode="' + o.mode + '"' : '') + '></label>';
+  }
+  function area(path, label, ph) { return '<label class="fld"><span>' + label + '</span><textarea class="box" data-k="' + path + '" placeholder="' + (ph || "") + '"></textarea></label>'; }
+  function opts(list, blankLabel) { return '<option value="">' + blankLabel + '</option>' + list.map(function (x) { return '<option>' + escH(x) + '</option>'; }).join(""); }
+  function sect(t) { return '<div class="sect"><h2>' + t + '</h2></div>'; }
+  function pips(path, label) {
+    var b = ""; for (var i = 1; i <= PIPS; i++) b += '<button type="button" class="pip" data-pip="' + path + ':' + i + '" aria-pressed="false" aria-label="' + label + ' rank ' + i + '"><i></i></button>';
+    return '<div class="pips" data-pips="' + path + '">' + b + '</div>';
+  }
+  function skillRow(key, name, kind) {
+    var path = kind + "." + key;
+    return '<div class="srow"><div class="sline' + (kind === "skills" ? "" : " noav") + '">' +
+      (kind === "skills" ? '<button type="button" class="fav" data-fav="' + key + '" aria-pressed="false" aria-label="' + name + ' favoured">\u2713</button>' : '') +
+      '<button type="button" class="sname" data-open="' + path + '" aria-expanded="false">' + name + '</button>' + pips(path, name) + '</div>' +
+      '<div class="sdet" data-det="' + path + '" hidden></div></div>';
+  }
+  function favRow(k) { return '<div class="favrow"><button type="button" class="fav" data-fav="' + k + '" aria-pressed="false" aria-label="' + k + ' favoured">\u2713</button><span>Favoured</span></div>'; }
+  function dia(a, small) { return '<div class="dwrap"><div class="dia' + (small ? " sm" : "") + '"><b data-tn="' + a + '"></b></div></div>'; }
+
+  function playPanel() {
+    var at = ATTRS.map(function (a) {
+      return '<div class="attr"><div><span class="an">' + a[1] + '</span>' + ctr(a[0], a[1] + " rating", "big") + '</div><div><div class="dwrap" style="width:76px;height:70px"><div class="dia"><b data-tn="' + a[0] + '"></b></div></div><div class="dcap">target number</div></div></div>';
+    }).join("");
+    return sect("attributes") + '<div class="card">' + at + '<p class="note" style="margin-top:-2px">Type your rating from the character sheet. Target Number is 20 minus the rating.</p></div>' +
+      sect("endurance") + '<div class="card"><div class="grid2">' +
+        cell("Maximum", ctr("endMax", "maximum Endurance")) +
+        cell("Current", ctr("endCur", "current Endurance")) +
+        cell("Load", '<div class="ctr"><span></span><b class="num" style="display:grid;place-items:center;font-size:22px" data-calc="load"></b><span></span></div>', { t: "Gear carried, worked out for you" }) +
+        cell("Fatigue", ctr("fatigue", "Fatigue")) +
+        cell("Extra load", ctr("loadx", "extra Load"), { t: "Anything not listed under Gear" }) +
+        cell("Weary when", '<div class="ctr"><span></span><b class="num" style="display:grid;place-items:center;font-size:22px" data-calc="wearyline"></b><span></span></div>', { t: "Endurance at or below Load + Fatigue" }) +
+      '</div><button type="button" class="actbtn" data-max="end">Endurance back to full</button></div>' +
+      sect("hope") + '<div class="card"><div class="grid2">' +
+        cell("Maximum", ctr("hopeMax", "maximum Hope")) +
+        cell("Current", ctr("hopeCur", "current Hope")) +
+        cell("Shadow", ctr("shadow", "Shadow points")) +
+        cell("Scars", ctr("scars", "Shadow scars")) +
+      '</div><p class="note">Miserable when Hope is at or below Shadow.</p><button type="button" class="actbtn" data-max="hope">Hope back to full</button></div>' +
+      sect("conditions") + '<div class="card"><div class="conds">' +
+        '<div class="cond auto" id="c-weary" role="status">weary<small>automatic</small></div>' +
+        '<div class="cond auto" id="c-misr" role="status">miserable<small>automatic</small></div>' +
+        '<div class="cond auto" id="c-unc" role="status">unconscious<small>at 0 Endurance</small></div>' +
+        '<button type="button" class="cond" id="c-wnd" data-wound aria-pressed="false">wounded</button></div>' +
+        cell("Injury days", ctr("injDays", "Injury days")) + area("injury", "Injury", "Describe the wound") + '</div>' +
+      sect("rewards") + '<div class="card"><div class="grid3">' +
+        cell("Adventure", ctr("ap", "Adventure points")) + cell("Skill", ctr("sp", "Skill points")) + cell("Fellowship", ctr("fp", "Fellowship points")) +
+      '</div></div>' +
+      sect("valour &amp; wisdom") + '<div class="card"><div class="grid2">' +
+        cell("Valour", ctr("valour", "Valour") + favRow("valour"), { t: "Uses Heart TN <b data-tn=\"heart\"></b>" }) + cell("Wisdom", ctr("wisdom", "Wisdom") + favRow("wisdom"), { t: "Uses Wits TN <b data-tn=\"wits\"></b>" }) +
+      '</div></div>' +
+      sect("maximums") + '<div class="card"><button type="button" class="cond" data-derive aria-pressed="false">Work them out for me</button>' +
+        '<p class="note">Max Endurance is Strength + the numbers below. Max Hope is Heart + them. Base Parry is Wits + them. Picking a culture on the Hero tab fills in the culture numbers: check them against your book. Turn this off to type your own.</p>' +
+        '<div class="grid2">' +
+        cell("Endurance: culture", ctr("eoff", "Endurance culture number")) + cell("Endurance: bonus", ctr("ebon", "Endurance bonus")) +
+        cell("Hope: culture", ctr("hoff", "Hope culture number")) + cell("Hope: bonus", ctr("hbon", "Hope bonus")) +
+        cell("Parry: culture", ctr("poff", "Parry culture number")) + cell("Parry: bonus", ctr("pbon", "Parry bonus")) +
+        '</div><p class="note">Bonus is for virtues and rewards that raise a maximum.</p></div>';
+  }
+  function skillsPanel() {
+    var out = '<p class="note">Tap a name to see what to roll. Tap the diamonds to set the rank. Tick the box if the skill is Favoured.</p>';
+    ATTRS.forEach(function (a) {
+      out += '<div class="sect"><h2>' + a[1] + '</h2></div><div class="card"><div class="legend"><span>Favoured</span><span>Target Number <b data-tn="' + a[0] + '"></b></span></div>' +
+        SKILLS[a[0]].map(function (s) { return skillRow(s[0], s[1], "skills"); }).join("") + '</div>';
+    });
+    return out;
+  }
+  function gearPanel() {
+    var wc = "";
+    for (var i = 0; i < MAXG; i++) {
+      wc += '<div class="wcard" data-wrow="' + i + '"><div class="wtop">' + fld("gear." + i + ".n", "Weapon", { ph: "Name" }) + '<button type="button" class="xbtn" data-delgear="' + i + '" aria-label="Remove weapon ' + (i + 1) + '">\u00d7</button></div>' +
+        '<label class="fld"><span>Skill used</span><select class="box" data-k="gear.' + i + '.p">' + '<option value="">Not set</option>' + PROFS.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join("") + '</select></label>' +
+        '<div class="wnums">' + fld("gear." + i + ".d", "Damage", { mode: "numeric" }) + fld("gear." + i + ".i", "Injury", { mode: "numeric" }) + fld("gear." + i + ".l", "Load", { mode: "numeric" }) + '</div>' +
+        fld("gear." + i + ".t", "Notes") + '<div class="sdet" style="padding:0" data-wdet="' + i + '" hidden></div></div>';
+    }
+    var tr = ""; for (var j = 0; j < MAXT; j++) tr += '<div class="item" data-trow="' + j + '"><span>' + (j + 1) + '.</span><input class="box" type="text" autocomplete="off" data-k="travel.' + j + '" aria-label="Travelling gear ' + (j + 1) + '"></div>';
+    function armRow(k, label, third, thirdLabel) {
+      return '<div class="card" style="gap:8px"><div class="fld"><span>' + label + '</span></div>' +
+        '<select class="box" data-preset="' + k + '" aria-label="Standard ' + label + '"><option value="">Pick a standard one\u2026</option>' + PRESETS[k].map(function (x, i) { return '<option value="' + i + '">' + x[0] + '</option>'; }).join("") + '</select>' + fld(k + ".n", "Name", { ph: "Name" }) + '<div class="grid2">' + fld(k + ".p", thirdLabel, { mode: "numeric" }) + fld(k + ".l", "Load", { mode: "numeric" }) + '</div></div>';
+    }
+    return sect("combat proficiencies") + '<div class="card">' + PROFS.map(function (p) { return skillRow(p[0], p[1], "prof"); }).join("") + '</div>' +
+      '<label class="fld"><span>Stance this round</span><select class="box" data-k="stance">' + opts(STANCES, "Not set") + '</select></label>' +
+      sect("war gear") + '<div class="card" id="wlist">' + wc + '<button type="button" class="addbtn" id="addgear">Add a weapon</button></div>' +
+      sect("armour &amp; shield") + '<button type="button" class="cond" data-halve aria-pressed="false">Redoubtable: halve armour and helm Load</button>' + armRow("armour", "Armour", 0, "Protection") + armRow("helm", "Helm", 0, "Protection") + armRow("shield", "Shield", 0, "Parry bonus") +
+      '<div class="card"><div class="totals"><div><div class="dwrap"><div class="dia"><b data-calc="prot"></b></div></div><div class="dcap">protection</div></div>' +
+        '<div><div class="dwrap"><div class="dia"><b data-calc="parry"></b></div></div><div class="dcap">parry total</div></div></div>' +
+        '<div class="cell"><span class="cl">Base Parry</span>' + ctr("parryBase", "base Parry") + '<span class="cn">Your Wits plus your culture\'s bonus. The shield adds to it.</span></div></div>' +
+      sect("travelling gear") + '<div class="card"><div class="items">' + tr + '</div></div>' +
+      sect("treasure") + '<div class="card">' + ctr("treasure", "Treasure", "big") + '</div>';
+  }
+  function heroPanel() {
+    return '<div class="card"><div class="idtop"><button type="button" class="portrait" id="portrait" aria-label="Portrait"><img id="pimg" alt="" hidden><span id="pph">Add portrait<small>Tap to choose a photo</small></span></button>' +
+      '<div class="stack">' + fld("name", "Name", { ph: "Who is this?" }) +
+      '<label class="fld"><span>People</span><select class="box" data-k="people">' + PEOPLE.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join("") + '</select></label></div></div>' +
+      '<input type="file" accept="image/*" id="pfile" hidden aria-label="Choose a portrait photo">' +
+      '<label class="fld"><span>Heroic culture</span><select class="box" id="culture-sel" data-culture><option value="">Choose\u2026</option>' + CULT_NAMES.map(function (c) { return '<option>' + escH(c) + '</option>'; }).join("") + '<option value="__other">Another culture\u2026</option></select></label>' +
+      '<div id="culture-other" hidden>' + fld("culture", "Culture name") + '</div>' + fld("blessing", "Cultural blessing") +
+      '<div class="grid2">' + fld("age", "Age", { mode: "numeric" }) + fld("living", "Standard of living", { list: "dl-live" }) + '</div>' + fld("calling", "Calling", { list: "dl-call" }) +
+      fld("path", "Shadow path", { list: "dl-path" }) + fld("patron", "Patron") + fld("features", "Distinctive features") + fld("flaws", "Flaws") + '</div>' +
+      sect("virtues &amp; rewards") + '<div class="card">' + area("virtues", "Virtues and rewards", "One per line") + '</div>' +
+      sect("history") + '<div class="card">' + area("history", "History", "Where they come from") + '</div>' +
+      '<datalist id="dl-call">' + CALLINGS.map(function (x) { return '<option value="' + escH(x) + '">'; }).join("") + '</datalist>' +
+      '<datalist id="dl-live">' + LIVING.map(function (x) { return '<option value="' + escH(x) + '">'; }).join("") + '</datalist>' +
+      '<datalist id="dl-path">' + SHADOWPATHS.map(function (x) { return '<option value="' + escH(x) + '">'; }).join("") + '</datalist>';
+  }
+  function companyPanel() {
+    return sect("the company") + '<div class="card">' + fld("cname", "Company name") +
+      '<div class="grid2">' + cell("Fellowship score", ctr("fscore", "Fellowship score")) +
+      '<label class="fld"><span>My journey role</span><select class="box" data-k="role">' + opts(ROLES, "Not set") + '</select></label></div>' +
+      area("members", "Company members", "Names, one per line") + area("haven", "Sanctuary and patron", "Where the company rests") + area("notes", "Session notes", "What happened, what is owed, what is next") + '</div>' +
+      sect("keep it safe") + '<div class="card"><p class="note" id="bk-note"></p><div class="btnrow"><button type="button" class="actbtn" id="bk-save">Save backup file</button><button type="button" class="actbtn" id="bk-copy">Copy backup</button>' +
+      '<button type="button" class="actbtn" id="bk-load">Restore from file</button><button type="button" class="actbtn" id="bk-paste">Paste a backup</button></div>' +
+      '<input type="file" accept="application/json,.json" id="bk-file" hidden aria-label="Choose a backup file"><button type="button" class="actbtn" id="restore-open" hidden></button>' +
+      '<button type="button" class="actbtn" id="print-open">Print the sheet</button></div>' +
+      '<button type="button" class="dangerbtn" id="reset-open">Start a new hero</button>' +
+      '<p class="status" id="status" aria-live="polite"></p><p class="legal">' + escH(LEGAL) + '</p><p class="legal"><a href="index.html">Forbidden Psalm warband sheet</a></p>';
+  }
+  var TABS = [
+    ["play", "Play", '<path d="M12 3l9 9-9 9-9-9z"/><path d="M12 8v8M8 12h8"/>', playPanel],
+    ["skills", "Skills", '<path d="M4 6h16M4 12h16M4 18h10"/>', skillsPanel],
+    ["gear", "Gear", '<path d="M14 4l6 6-9 9-6-6zM4 20l4-4"/>', gearPanel],
+    ["hero", "Hero", '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>', heroPanel],
+    ["company", "Company", '<circle cx="8" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M2 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5M15 15c3-.4 7 .8 7 5"/>', companyPanel]
+  ];
+  var main = document.getElementById("main"), tabsEl = document.getElementById("tabs");
+  TABS.forEach(function (t) {
+    var p = document.createElement("section"); p.className = "panel"; p.id = "p-" + t[0]; p.hidden = true; p.innerHTML = t[3](); main.appendChild(p);
+    var b = document.createElement("button"); b.type = "button"; b.className = "tab"; b.setAttribute("data-tab", t[0]);
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + t[2] + '</svg>' + t[1]; tabsEl.appendChild(b);
+  });
+
+  /* ---------- painting ---------- */
+  var openRow = null;
+  function each(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
+  function fmtTN(a) { var t = tn(a); return t == null ? "\u2013" : String(t); }
+  function diceText(path) {
+    var kind = path.split(".")[0], key = path.split(".")[1], rank = getPath(path), attr = kind === "prof" ? "str" : SKILL_ATTR[key], t = tn(attr), s;
+    s = rank > 0 ? "Roll <b>" + rank + "</b> Success " + (rank === 1 ? "die" : "dice") + " and the Feat die" : "<b>No</b> Success dice: roll just the Feat die";
+    if (kind === "skills" && state.fav[key]) s += " (Favoured: roll the Feat die twice and keep the higher)";
+    if (t == null) s += ". Enter your " + ATTR_NAME[attr] + " rating on the Play tab for the target number.";
+    else s += kind === "prof" ? ". Target Number <b>" + t + "</b> plus the target's Parry." : ". Target Number <b>" + t + "</b> (" + ATTR_NAME[attr] + " " + state[attr] + ").";
+    if (weary()) s += " You are Weary: Success dice showing 1\u20133 count as 0.";
+    if (miserable()) s += " You are Miserable: the Eye on the Feat die is an automatic failure.";
+    return s;
+  }
+  function paint() {
+    recompute();
+    document.documentElement.setAttribute("data-people", state.people);
+    var act = document.activeElement;
+    each("[data-n]", function (el) { if (el !== act) el.value = String(getPath(el.getAttribute("data-n"))); });
+    each("[data-k]", function (el) { if (el !== act) el.value = getPath(el.getAttribute("data-k")); });
+    each("[data-v]", function (el) { el.textContent = String(getPath(el.getAttribute("data-v"))); });
+    each("[data-pips]", function (box) {
+      var p = box.getAttribute("data-pips"), r = getPath(p);
+      Array.prototype.forEach.call(box.querySelectorAll(".pip"), function (b, i) { b.setAttribute("aria-pressed", i < r ? "true" : "false"); });
+    });
+    each("[data-fav]", function (b) { b.setAttribute("aria-pressed", state.fav[b.getAttribute("data-fav")] ? "true" : "false"); });
+    each("[data-tn]", function (el) { el.textContent = fmtTN(el.getAttribute("data-tn")); });
+    each("[data-calc]", function (el) {
+      var k = el.getAttribute("data-calc");
+      el.textContent = k === "load" ? String(loadTotal()) : k === "prot" ? String(protTotal()) : k === "parry" ? String(parryTotal()) : k === "wearyline" ? String(loadTotal() + state.fatigue) : "";
+    });
+    ["endMax", "hopeMax", "parryBase"].forEach(function (k) {
+      var inp = document.querySelector('[data-n="' + k + '"]'); inp.readOnly = state.derive; inp.closest(".ctr").classList.toggle("locked", state.derive);
+    });
+    document.querySelector("[data-derive]").setAttribute("aria-pressed", state.derive ? "true" : "false");
+    document.querySelector("[data-halve]").setAttribute("aria-pressed", state.halveArm ? "true" : "false");
+    var known = !!CULT[state.culture], csel = document.getElementById("culture-sel");
+    if (csel !== act) csel.value = known ? state.culture : state.cother ? "__other" : "";
+    document.getElementById("culture-other").hidden = known || !state.cother;
+    var w = weary(), m = miserable(), uc = unconscious();
+    document.getElementById("c-unc").style.cssText = uc ? "background:var(--red);color:#fff" : "";
+    document.getElementById("c-weary").setAttribute("aria-pressed", w ? "true" : "false");
+    document.getElementById("c-misr").setAttribute("aria-pressed", m ? "true" : "false");
+    document.getElementById("c-weary").style.cssText = w ? "background:var(--red);color:#fff" : "";
+    document.getElementById("c-misr").style.cssText = m ? "background:var(--red);color:#fff" : "";
+    document.getElementById("c-wnd").setAttribute("aria-pressed", state.wounded ? "true" : "false");
+    var nm = state.name.trim(), sub = [state.culture.trim(), state.calling.trim()].filter(Boolean).join(" \u00b7 ");
+    document.getElementById("hname").innerHTML = escH(nm || "Unnamed hero") + (sub ? ' <span class="hsub">' + escH(sub) + '</span>' : "");
+    document.getElementById("badges").innerHTML = (uc ? '<span class="badge">Unconscious</span>' : "") + (w ? '<span class="badge">Weary</span>' : "") + (m ? '<span class="badge">Miserable</span>' : "") + (state.wounded ? '<span class="badge">Wounded</span>' : "");
+    /* gear rows: show the weapons in use, plus what each one rolls */
+    var last = -1; state.gear.forEach(function (g, i) { if (g.n || g.p || g.d || g.i || g.l || g.t) last = i; });
+    var shown = Math.max(state.gearN, last + 1);
+    each("[data-wrow]", function (r) {
+      var i = +r.getAttribute("data-wrow"); r.hidden = i >= shown;
+      var g = state.gear[i], d = r.querySelector("[data-wdet]");
+      if (g.p) { d.hidden = false; d.innerHTML = diceText("prof." + g.p); } else d.hidden = true;
+    });
+    document.getElementById("addgear").hidden = shown >= MAXG;
+    var lastT = -1; state.travel.forEach(function (x, i) { if (x.trim()) lastT = i; });
+    each("[data-trow]", function (r) { r.hidden = +r.getAttribute("data-trow") > Math.max(5, lastT + 1); });
+    /* open skill detail */
+    each("[data-det]", function (d) {
+      var p = d.getAttribute("data-det"), on = p === openRow; d.hidden = !on;
+      if (on) d.innerHTML = diceText(p);
+      var b = document.querySelector('[data-open="' + p + '"]'); if (b) b.setAttribute("aria-expanded", on ? "true" : "false");
+    });
+    paintPhoto(); paintBackup();
+    each("textarea", grow);
+  }
+  function grow(el) { el.style.height = "auto"; el.style.height = Math.max(70, el.scrollHeight + 2) + "px"; }
+  function paintPhoto() {
+    var img = document.getElementById("pimg"), ph = document.getElementById("pph");
+    if (photo) img.src = photo; else img.removeAttribute("src");
+    img.hidden = !photo; ph.hidden = !!photo;
+  }
+
+  /* ---------- tabs ---------- */
+  var tab = "play";
+  try { tab = localStorage.getItem(LS_TAB) || "play"; } catch (e) {}
+  function showTab(t) {
+    if (!TABS.some(function (x) { return x[0] === t; })) t = "play";
+    tab = t;
+    each(".panel", function (p) { p.hidden = p.id !== "p-" + t; });
+    each(".tab", function (b) { b.setAttribute("aria-selected", b.getAttribute("data-tab") === t ? "true" : "false"); });
+    try { localStorage.setItem(LS_TAB, t); } catch (e) {}
+    each("#p-" + t + " textarea", grow);
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- saving ---------- */
+  var statusEl = document.getElementById("status");
+  function setStatus(msg, warn) { statusEl.textContent = msg; statusEl.className = "status" + (warn ? " warn" : ""); }
+  function lsSave() { try { localStorage.setItem(LS, JSON.stringify(state)); setStatus("Saved"); return true; } catch (e) { setStatus("Couldn't save here", true); return false; } }
+  function touch() { lsSave(); }
+  var toastEl = document.getElementById("toast"), toastT = null, toastFn = null;
+  function toast(msg, bad, onTap) {
+    toastFn = onTap || null; toastEl.textContent = msg; toastEl.className = "toast" + (bad ? " bad" : ""); toastEl.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, bad ? 7000 : onTap ? 6000 : 3500);
+  }
+  toastEl.addEventListener("click", function () { toastEl.hidden = true; var f = toastFn; toastFn = null; if (f) f(); });
+
+  /* ---------- number changes (with the follow-the-maximum rule) ---------- */
+  function setNum(path, val) {
+    var r = rng(path), old = getPath(path), v = Math.max(r[0], Math.min(r[1], val));
+    if (isNaN(v)) v = old;
+    setPath(path, v);
+    if (path === "endMax" && (state.endCur === old || old === 0)) state.endCur = v;
+    if (path === "hopeMax" && (state.hopeCur === old || old === 0)) state.hopeCur = v;
+    state.endCur = Math.min(state.endCur, state.endMax > 0 ? state.endMax : 99);
+    state.hopeCur = Math.min(state.hopeCur, state.hopeMax > 0 ? state.hopeMax : 99);
+    paint(); touch();
+  }
+
+  /* ---------- dialogs ---------- */
+  var dlg = null, opener = null, cfResolve = null;
+  var DIALOGS = { confirm: [document.getElementById("cf"), document.getElementById("cf-bg")], portrait: [document.getElementById("ps"), document.getElementById("ps-bg")] };
+  function openDlg(n, f) { if (dlg) closeDlg(); opener = document.activeElement; dlg = n; DIALOGS[n][0].hidden = false; DIALOGS[n][1].hidden = false; (f || DIALOGS[n][0].querySelector("button")).focus(); }
+  function closeDlg() {
+    if (!dlg) return; var d = DIALOGS[dlg], was = dlg; dlg = null; d[0].hidden = true; d[1].hidden = true;
+    if (was === "confirm" && cfResolve) { var r = cfResolve; cfResolve = null; r(false); }
+    if (opener && document.body.contains(opener)) { try { opener.focus(); } catch (e) {} } opener = null;
+  }
+  Object.keys(DIALOGS).forEach(function (k) { DIALOGS[k][1].addEventListener("click", closeDlg); });
+  document.addEventListener("keydown", function (e) { if (dlg && e.key === "Escape") closeDlg(); });
+  function confirmSheet(o) {
+    return new Promise(function (resolve) {
+      document.getElementById("cf-q").textContent = o.q; document.getElementById("cf-sub").textContent = o.sub || "";
+      document.getElementById("cf-yes").textContent = o.yes; document.getElementById("cf-no").textContent = o.no;
+      cfResolve = resolve; openDlg("confirm", document.getElementById("cf-no"));
+    });
+  }
+  document.getElementById("cf-yes").addEventListener("click", function () { if (!cfResolve) return; var r = cfResolve; cfResolve = null; closeDlg(); r(true); });
+  document.getElementById("cf-no").addEventListener("click", closeDlg);
+
+  /* ---------- portrait ---------- */
+  function shrink(file, cb) {
+    var url = URL.createObjectURL(file), im = new Image();
+    im.onload = function () {
+      var W = 400, H = 500, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+      var g = cv.getContext("2d"), s = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s;
+      g.fillStyle = "#000"; g.fillRect(0, 0, W, H); g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+      URL.revokeObjectURL(url); cb(cv.toDataURL("image/jpeg", 0.8));
+    };
+    im.onerror = function () { URL.revokeObjectURL(url); toast("That photo could not be read.", true); };
+    im.src = url;
+  }
+  function savePhoto() { try { if (photo) localStorage.setItem(LS_PH, photo); else localStorage.removeItem(LS_PH); return true; } catch (e) { toast("Photo too big to keep on this device.", true); return false; } }
+  document.getElementById("pfile").addEventListener("change", function (e) {
+    var f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+    shrink(f, function (d) { photo = d; savePhoto(); paintPhoto(); });
+  });
+  document.getElementById("ps-change").addEventListener("click", function () { closeDlg(); document.getElementById("pfile").click(); });
+  document.getElementById("ps-remove").addEventListener("click", function () { closeDlg(); photo = ""; savePhoto(); paintPhoto(); });
+  document.getElementById("ps-cancel").addEventListener("click", closeDlg);
+
+  /* ---------- backup, restore, undo ---------- */
+  function readPrev() {
+    try {
+      var p = JSON.parse(localStorage.getItem(LS_PREV) || "null");
+      if (!p || typeof p.t !== "number" || !p.state) return null;
+      if (Date.now() - p.t > 30 * DAY) { localStorage.removeItem(LS_PREV); return null; }
+      return p;
+    } catch (e) { return null; }
+  }
+  function stash() { try { localStorage.setItem(LS_PREV, JSON.stringify({ t: Date.now(), state: state, photo: photo })); return true; } catch (e) { return false; } }
+  function ago(t) {
+    var m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return "just now"; if (m < 60) return m + (m === 1 ? " minute ago" : " minutes ago");
+    var h = Math.round(m / 60); if (h < 24) return h + (h === 1 ? " hour ago" : " hours ago");
+    var d = Math.round(h / 24); return d + (d === 1 ? " day ago" : " days ago");
+  }
+  function hasData() { return JSON.stringify(state) !== JSON.stringify(blank()) || !!photo; }
+  function paintBackup() {
+    var note = document.getElementById("bk-note"), t = 0;
+    try { t = parseInt(localStorage.getItem(LS_BK) || "0", 10) || 0; } catch (e) {}
+    var stale = hasData() && (!t || Date.now() - t > 14 * DAY);
+    note.className = "note" + (stale ? " warn" : "");
+    note.textContent = t ? "Last backup: " + ago(t) + ". Your hero lives only in this browser." : "Never backed up. Your hero lives only in this browser, so save a copy somewhere safe.";
+    var prev = readPrev(), rb = document.getElementById("restore-open");
+    rb.hidden = !prev; if (prev) rb.textContent = "Undo: swap back to the earlier hero (saved " + ago(prev.t) + ")";
+  }
+  function markBackup() { try { localStorage.setItem(LS_BK, String(Date.now())); } catch (e) {} paintBackup(); }
+  function backupJson() { return JSON.stringify({ app: "fellowship-sheet", format: 1, saved: new Date().toISOString(), state: state, photo: photo }); }
+  function backupName() { var slug = (state.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "hero"; return "fellowship-" + slug + "-" + new Date().toISOString().slice(0, 10) + ".json"; }
+  async function saveBackup() {
+    var json = backupJson(), name = backupName();
+    try {
+      var file = new File([json], name, { type: "application/json" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Fellowship backup" }); markBackup(); return; }
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    var url = URL.createObjectURL(new Blob([json], { type: "application/json" })), a = document.createElement("a");
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    markBackup(); toast("Backup saved");
+  }
+  async function copyBackup() {
+    var json = backupJson(), ok = false;
+    try { await navigator.clipboard.writeText(json); ok = true; } catch (e) {}
+    if (!ok) { try { var ta = document.createElement("textarea"); ta.value = json; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch (e) {} }
+    if (ok) { markBackup(); toast("Backup copied. Paste it somewhere safe."); } else toast("Couldn't copy. Use Save backup file instead.", true);
+  }
+  function applyState(ns, np) {
+    state = fromRaw(ns); photo = typeof np === "string" && np.indexOf("data:image/") === 0 && np.length < 900000 ? np : "";
+    lsSave(); savePhoto(); openRow = null; paint();
+  }
+  async function importObject(obj) {
+    if (!obj || obj.app !== "fellowship-sheet" || !obj.state || typeof obj.state !== "object") { toast("That isn't a Fellowship backup.", true); return; }
+    var ok = await confirmSheet({ q: "Replace this hero with the backup?", sub: "What's on screen now is kept for 30 days, so you can swap back.", yes: "Restore backup", no: "Keep what I have" });
+    if (!ok) return;
+    if (!stash()) { toast("Not enough room to keep an undo copy. Save a backup file first.", true); return; }
+    applyState(obj.state, obj.photo); toast("Backup restored");
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t.closest("#bk-save")) saveBackup();
+    else if (t.closest("#bk-copy")) copyBackup();
+    else if (t.closest("#bk-load")) document.getElementById("bk-file").click();
+    else if (t.closest("#bk-paste")) (async function () {
+      var txt = ""; try { txt = await navigator.clipboard.readText(); } catch (err) { toast("Couldn't read the clipboard. Use Restore from file.", true); return; }
+      var o = null; try { o = JSON.parse(txt); } catch (err) {} importObject(o);
+    })();
+    else if (t.closest("#restore-open")) (async function () {
+      var prev = readPrev(); if (!prev) { paintBackup(); return; }
+      var ok = await confirmSheet({ q: "Swap back to the earlier hero?", sub: "It swaps places with what's on screen now. Do it again to swap back.", yes: "Swap them", no: "Leave it" });
+      if (!ok) return;
+      var cur = { t: Date.now(), state: state, photo: photo };
+      try { localStorage.setItem(LS_PREV, JSON.stringify(cur)); } catch (err) { toast("Not enough room to swap. Save a backup file first.", true); return; }
+      applyState(prev.state, prev.photo); toast("Earlier hero restored");
+    })();
+    else if (t.closest("#reset-open")) (async function () {
+      var ok = await confirmSheet({ q: "Start a new hero?", sub: "This clears the whole sheet and the photo. You can swap the old hero back for the next 30 days.", yes: "Clear the sheet", no: "Keep this hero" });
+      if (!ok) return;
+      if (!stash()) { toast("Not enough room to keep an undo copy. Save a backup file first.", true); return; }
+      applyState(blank(), ""); showTab("hero"); toast("Cleared. You can swap the old hero back under Keep it safe.");
+    })();
+  });
+  document.addEventListener("change", function (e) {
+    if (e.target.id !== "bk-file") return;
+    var f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+    if (f.size > 25 * 1024 * 1024) { toast("That file is too big to be a backup.", true); return; }
+    var r = new FileReader();
+    r.onload = function () { var o = null; try { o = JSON.parse(r.result); } catch (err) {} importObject(o); };
+    r.onerror = function () { toast("Couldn't read that file.", true); };
+    r.readAsText(f);
+  });
+
+  /* ---------- print ---------- */
+  function buildPrint() {
+    function row(l, v) { v = String(v == null ? "" : v).trim(); return v ? "<div><b>" + l + ":</b> " + escH(v) + "</div>" : ""; }
+    var s = state, o = "<h1>" + escH(s.name.trim() || "Unnamed hero") + "</h1>" + (photo ? '<img src="' + photo + '" alt="">' : "");
+    o += '<div class="pg">' + row("People", (PEOPLE.filter(function (p) { return p[0] === s.people; })[0] || [0, ""])[1]) + row("Culture", s.culture) + row("Age", s.age) + row("Blessing", s.blessing) + row("Standard of living", s.living) + row("Calling", s.calling) + row("Shadow path", s.path) + row("Patron", s.patron) + row("Features", s.features) + row("Flaws", s.flaws) + '</div>';
+    o += "<h3>Attributes</h3><div class='pg'>" + ATTRS.map(function (a) { return "<div><b>" + a[1] + ":</b> " + s[a[0]] + " (TN " + fmtTN(a[0]) + ")</div>"; }).join("") + "</div>";
+    o += "<h3>Endurance, hope, conditions</h3><div class='pg'><div><b>Endurance:</b> " + s.endCur + "/" + s.endMax + "</div><div><b>Load:</b> " + loadTotal() + "</div><div><b>Fatigue:</b> " + s.fatigue + "</div><div><b>Hope:</b> " + s.hopeCur + "/" + s.hopeMax + "</div><div><b>Shadow:</b> " + s.shadow + "</div><div><b>Scars:</b> " + s.scars + "</div>" +
+      "<div class='wide'><b>Conditions:</b> " + ([weary() ? "Weary" : "", miserable() ? "Miserable" : "", s.wounded ? "Wounded" : ""].filter(Boolean).join(", ") || "none") + (s.injury.trim() ? " \u2014 " + escH(s.injury) : "") + "</div></div>";
+    o += "<h3>Skills</h3><div class='pg'>" + Object.keys(SKILL_ATTR).map(function (k) { return "<div>" + (s.fav[k] ? "\u2605 " : "") + SKILL_NAME[k] + " " + s.skills[k] + "</div>"; }).join("") + "</div>";
+    o += "<h3>Combat</h3><div class='pg'>" + PROFS.map(function (p) { return "<div>" + p[1] + " " + s.prof[p[0]] + "</div>"; }).join("") + "<div>Protection " + protTotal() + "</div><div>Parry " + parryTotal() + "</div></div>";
+    s.gear.forEach(function (g) { if (g.n.trim()) o += "<div><b>" + escH(g.n) + "</b>" + (g.p ? " (" + PROF_NAME[g.p] + ")" : "") + " dmg " + escH(g.d) + ", injury " + escH(g.i) + ", load " + escH(g.l) + (g.t ? " \u2014 " + escH(g.t) : "") + "</div>"; });
+    [["Armour", s.armour], ["Helm", s.helm], ["Shield", s.shield]].forEach(function (x) { if (x[1].n.trim()) o += "<div><b>" + x[0] + ":</b> " + escH(x[1].n) + " (" + (x[0] === "Shield" ? "parry " : "protection ") + escH(x[1].p) + ", load " + escH(x[1].l) + ")</div>"; });
+    o += "<h3>Rewards</h3><div class='pg'><div>Adventure " + s.ap + "</div><div>Skill " + s.sp + "</div><div>Fellowship " + s.fp + "</div><div>Valour " + s.valour + "</div><div>Wisdom " + s.wisdom + "</div><div>Treasure " + s.treasure + "</div></div>";
+    if (s.virtues.trim()) o += "<p><b>Virtues and rewards:</b> " + escH(s.virtues).replace(/\n/g, "; ") + "</p>";
+    var tg = s.travel.filter(function (x) { return x.trim(); }); if (tg.length) o += "<h3>Travelling gear</h3><p>" + tg.map(escH).join(", ") + "</p>";
+    if (s.history.trim()) o += "<h3>History</h3><p>" + escH(s.history) + "</p>";
+    if (s.cname.trim() || s.members.trim()) o += "<h3>Company</h3>" + row("Company", s.cname) + row("Fellowship score", s.fscore) + row("Members", s.members.replace(/\n/g, ", ")) + row("Journey role", s.role);
+    o += '<p class="legal">' + escH(LEGAL) + "</p>";
+    document.getElementById("printarea").innerHTML = o;
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener("click", function (e) {
+    var t = e.target, el;
+    if ((el = t.closest("[data-tab]"))) { showTab(el.getAttribute("data-tab")); return; }
+    if ((el = t.closest("[data-step]"))) { var p = el.getAttribute("data-step"); setNum(p, getPath(p) + parseInt(el.getAttribute("data-d"), 10)); return; }
+    if ((el = t.closest("[data-pip]"))) {
+      var q = el.getAttribute("data-pip").split(":"), cur = getPath(q[0]), n = parseInt(q[1], 10);
+      setPath(q[0], cur === n ? n - 1 : n); paint(); touch(); return;
+    }
+    if ((el = t.closest("[data-fav]"))) { var k = el.getAttribute("data-fav"); state.fav[k] = !state.fav[k]; paint(); touch(); return; }
+    if ((el = t.closest("[data-open]"))) { var o = el.getAttribute("data-open"); openRow = openRow === o ? null : o; paint(); return; }
+    if (t.closest("[data-derive]")) { state.derive = !state.derive; paint(); touch(); return; }
+    if (t.closest("[data-halve]")) { state.halveArm = !state.halveArm; paint(); touch(); return; }
+    if (t.closest("[data-wound]")) { state.wounded = !state.wounded; paint(); touch(); return; }
+    if ((el = t.closest("[data-max]"))) {
+      if (el.getAttribute("data-max") === "end") state.endCur = state.endMax; else state.hopeCur = state.hopeMax;
+      paint(); touch(); toast(el.getAttribute("data-max") === "end" ? "Endurance set to full." : "Hope set to full."); return;
+    }
+    if (t.closest("#addgear")) { state.gearN = Math.min(MAXG, Math.max(state.gearN, state.gear.reduce(function (a, g, i) { return g.n || g.p || g.d || g.i || g.l || g.t ? i + 1 : a; }, 0)) + 1); paint(); touch(); return; }
+    if ((el = t.closest("[data-delgear]"))) {
+      var gi = +el.getAttribute("data-delgear"); state.gear.splice(gi, 1); state.gear.push({ n: "", p: "", d: "", i: "", l: "", t: "" });
+      state.gearN = Math.max(1, state.gearN - 1); paint(); touch(); return;
+    }
+    if (t.closest("#portrait")) { if (photo) openDlg("portrait"); else document.getElementById("pfile").click(); return; }
+    if (t.closest("#print-open")) { buildPrint(); window.print(); return; }
+  });
+  document.addEventListener("input", function (e) {
+    var el = e.target, k = el.getAttribute && el.getAttribute("data-k"), n = el.getAttribute && el.getAttribute("data-n");
+    if (n) {
+      var v = parseInt(String(el.value).replace(/[^\d]/g, ""), 10);
+      var r = rng(n), old = getPath(n); v = isNaN(v) ? 0 : Math.max(r[0], Math.min(r[1], v));
+      setPath(n, v);
+      if (n === "endMax" && (state.endCur === old || old === 0)) state.endCur = v;
+      if (n === "hopeMax" && (state.hopeCur === old || old === 0)) state.hopeCur = v;
+      state.endCur = Math.min(state.endCur, state.endMax > 0 ? state.endMax : 99);
+      state.hopeCur = Math.min(state.hopeCur, state.hopeMax > 0 ? state.hopeMax : 99);
+      paint(); touch(); return;
+    }
+    if (!k) return;
+    setPath(k, el.value);
+    if (el.tagName === "TEXTAREA") grow(el);
+    if (el.tagName !== "SELECT") { paintLight(); }
+    touch();
+  });
+  document.addEventListener("change", function (e) {
+    var el = e.target, k = el.getAttribute && el.getAttribute("data-k"), n = el.getAttribute && el.getAttribute("data-n");
+    if (n) { el.value = String(getPath(n)); return; }
+    if (el.hasAttribute && el.hasAttribute("data-culture")) {
+      var cv = el.value, c = CULT[cv];
+      if (c) {
+        state.culture = cv; state.cother = false; state.eoff = c.e; state.hoff = c.h; state.poff = c.p; state.derive = true;
+        if (!state.living.trim()) state.living = c.liv;
+        if (!state.people) state.people = c.people;
+        state.halveArm = cv === DWARVES;
+      } else if (cv === "__other") { state.cother = true; if (CULT[state.culture]) state.culture = ""; }
+      else { state.cother = false; if (CULT[state.culture]) state.culture = ""; }
+      paint(); touch(); return;
+    }
+    var pr = el.getAttribute && el.getAttribute("data-preset");
+    if (pr) {
+      var pp = PRESETS[pr][parseInt(el.value, 10)]; el.value = "";
+      if (pp) { state[pr].n = pp[0]; state[pr].p = pp[1]; state[pr].l = pp[2]; paint(); touch(); }
+      return;
+    }
+    if (k && el.tagName === "SELECT") { setPath(k, el.value); paint(); touch(); }
+  });
+  /* typing in text boxes only needs the headline and rolls refreshed */
+  function paintLight() { var a = document.activeElement; paint(); if (a && a.focus && document.activeElement !== a) a.focus(); }
+
+  /* ---------- offline ---------- */
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
+
+  paint(); showTab(tab);
+  setStatus("Saved on this device");
+})();
+</script>
+</body>
+</html>
