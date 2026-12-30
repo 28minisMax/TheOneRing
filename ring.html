@@ -271,7 +271,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   var PEOPLE = [["", "Choose\u2026"], ["hobbit", "Hobbit"], ["dwarf", "Dwarf"], ["elf", "Elf"], ["man", "Man"]];
   var CALLINGS = ["Captain", "Champion", "Messenger", "Scholar", "Treasure Hunter", "Warden"];
   var LIVING = ["Poor", "Frugal", "Common", "Prosperous", "Rich", "Very Rich"];
-  var SHADOWPATHS = ["Dragon-sickness", "Lure of Power", "Path of Despair", "Curse of Vengeance", "Wandering-madness"];
+  var SHADOWPATHS = ["Dragon-sickness", "Lure of Power", "Lure of Secrets", "Path of Despair", "Curse of Vengeance", "Wandering-madness"];
   var ROLES = ["Guide", "Scout", "Hunter", "Look-out"];
   var STANCES = ["Forward", "Open", "Defensive", "Rearward"];
   /* culture presets (from the numbers you supplied): standard of living, and what is added to Strength, Heart and Wits for Endurance, Hope and Parry */
@@ -280,7 +280,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     "Dwarves of Durin's Folk": { liv: "Prosperous", e: 22, h: 8, p: 10, people: "dwarf" },
     "Elves of Lindon": { liv: "Frugal", e: 20, h: 8, p: 12, people: "elf" },
     "Hobbits of the Shire": { liv: "Common", e: 18, h: 10, p: 12, people: "hobbit" },
-    "Men of Bree": { liv: "Common", e: 18, h: 10, p: 10, people: "man" },
+    "Men of Bree": { liv: "Common", e: 20, h: 10, p: 10, people: "man" },
     "Rangers of the North": { liv: "Frugal", e: 20, h: 6, p: 14, people: "man" }
   };
   var CULT_NAMES = Object.keys(CULT), DWARVES = "Dwarves of Durin's Folk";
@@ -338,6 +338,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (s.stance && STANCES.indexOf(s.stance) < 0) s.stance = "";
     if (s.role && ROLES.indexOf(s.role) < 0) s.role = "";
     s.gear.forEach(function (g) { if (g.p && !PROF_NAME[g.p]) g.p = ""; });
+    if (s.culture === "Men of Bree" && s.eoff === 18) { s.eoff = 20; } /* earlier versions had this wrong */
     return s;
   }
   function fromRaw(o) { return sanitize(merge(blank(), o)); }
@@ -493,12 +494,13 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       '<div class="grid2">' + cell("Fellowship score", ctr("fscore", "Fellowship score")) +
       '<label class="fld"><span>My journey role</span><select class="box" data-k="role">' + opts(ROLES, "Not set") + '</select></label></div>' +
       area("members", "Company members", "Names, one per line") + area("haven", "Sanctuary and patron", "Where the company rests") + area("notes", "Session notes", "What happened, what is owed, what is next") + '</div>' +
+      sect("loremaster") + '<div class="card"><p class="note">Sends your numbers, not your photo or session notes. Send it again whenever they change.</p><button type="button" class="actbtn" id="lm-send">Send hero to Loremaster</button><p class="note"><a href="loremaster.html">Open the Loremaster\u2019s Companion</a></p></div>' +
       sect("keep it safe") + '<div class="card"><p class="note" id="bk-note"></p><div class="btnrow"><button type="button" class="actbtn" id="bk-save">Save backup file</button><button type="button" class="actbtn" id="bk-copy">Copy backup</button>' +
       '<button type="button" class="actbtn" id="bk-load">Restore from file</button><button type="button" class="actbtn" id="bk-paste">Paste a backup</button></div>' +
       '<input type="file" accept="application/json,.json" id="bk-file" hidden aria-label="Choose a backup file"><button type="button" class="actbtn" id="restore-open" hidden></button>' +
       '<button type="button" class="actbtn" id="print-open">Print the sheet</button></div>' +
       '<button type="button" class="dangerbtn" id="reset-open">Start a new hero</button>' +
-      '<p class="status" id="status" aria-live="polite"></p><p class="legal">' + escH(LEGAL) + '</p><p class="legal"><a href="index.html">Forbidden Psalm warband sheet</a></p>';
+      '<p class="status" id="status" aria-live="polite"></p><p class="legal">' + escH(LEGAL) + '</p><p class="legal"><a href="index.html">Front page</a></p>';
   }
   var TABS = [
     ["play", "Play", '<path d="M12 3l9 9-9 9-9-9z"/><path d="M12 8v8M8 12h8"/>', playPanel],
@@ -708,11 +710,32 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
     markBackup(); toast("Backup saved");
   }
-  async function copyBackup() {
-    var json = backupJson(), ok = false;
+  /* drop anything blank so the code stays short; the companion treats missing as blank */
+  function slim(v) {
+    if (Array.isArray(v)) { var a = v.map(slim).filter(function (x) { return x !== undefined; }); return a.length ? a : undefined; }
+    if (v && typeof v === "object") { var o = {}; Object.keys(v).forEach(function (k) { var x = slim(v[k]); if (x !== undefined) o[k] = x; }); return Object.keys(o).length ? o : undefined; }
+    return v === "" || v === 0 || v === false ? undefined : v;
+  }
+  function heroCode() {
+    var s = slim(state) || {}; delete s.notes;
+    var bytes = new TextEncoder().encode(JSON.stringify({ app: "fellowship-sheet", format: 1, saved: new Date().toISOString(), state: s })), b = "";
+    bytes.forEach(function (x) { b += String.fromCharCode(x); });
+    return "HERO1." + btoa(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") + ".";
+  }
+  async function sendHero() {
+    if (!state.name.trim()) { toast("Give your hero a name first, on the Hero tab.", true); return; }
+    var code = heroCode();
+    if (navigator.share) { try { await navigator.share({ title: state.name, text: code }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+    if (await copyText(code)) toast("Hero copied. Paste it in a message to your Loremaster."); else toast("Couldn't copy. Send a backup file instead.", true);
+  }
+  async function copyText(json) {
+    var ok = false;
     try { await navigator.clipboard.writeText(json); ok = true; } catch (e) {}
     if (!ok) { try { var ta = document.createElement("textarea"); ta.value = json; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch (e) {} }
-    if (ok) { markBackup(); toast("Backup copied. Paste it somewhere safe."); } else toast("Couldn't copy. Use Save backup file instead.", true);
+    return ok;
+  }
+  async function copyBackup() {
+    if (await copyText(backupJson())) { markBackup(); toast("Backup copied. Paste it somewhere safe."); } else toast("Couldn't copy. Use Save backup file instead.", true);
   }
   function applyState(ns, np) {
     state = fromRaw(ns); photo = typeof np === "string" && np.indexOf("data:image/") === 0 && np.length < 900000 ? np : "";
@@ -729,6 +752,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     var t = e.target;
     if (t.closest("#bk-save")) saveBackup();
     else if (t.closest("#bk-copy")) copyBackup();
+    else if (t.closest("#lm-send")) sendHero();
     else if (t.closest("#bk-load")) document.getElementById("bk-file").click();
     else if (t.closest("#bk-paste")) (async function () {
       var txt = ""; try { txt = await navigator.clipboard.readText(); } catch (err) { toast("Couldn't read the clipboard. Use Restore from file.", true); return; }

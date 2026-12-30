@@ -1,0 +1,16 @@
+{
+  "id": "loremaster.html",
+  "name": "Loremaster's Companion",
+  "short_name": "Loremaster",
+  "description": "Rules reference, combat, journeys and party tracking for a One Ring group. Unofficial fan-made tool.",
+  "start_url": "loremaster.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4ede1",
+  "theme_color": "#1e352f",
+  "icons": [
+    { "src": "ring-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ring-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "ring-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

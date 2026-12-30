@@ -1,26 +1,27 @@
-/* Service worker shared by the Warband sheet and the Fellowship sheet.
+/* Service worker shared by the Fellowship Sheet and the Loremaster's Companion.
    Bump CACHE whenever you change any cached file so phones pick up the new version. */
-var CACHE = "tor-v1";
+var CACHE = "fellowship-v1";
 var ASSETS = [
   "./",
   "index.html",
-  "manifest.webmanifest",
-  "icon-192.png",
-  "icon-512.png",
-  "icon-maskable-512.png",
-  "apple-touch-icon.png",
-  "favicon-32.png",
   "crimson-pro-latin-400-normal.woff2",
   "crimson-pro-latin-600-normal.woff2",
-  "pirata-one-latin-400-normal.woff2",
-  "unifrakturcook-latin-700-normal.woff2",
   "ring.html",
   "ring.webmanifest",
   "ring-icon-192.png",
   "ring-icon-512.png",
   "ring-icon-maskable-512.png",
   "ring-apple-touch.png",
-  "uncial-antiqua-latin-400-normal.woff2"
+  "uncial-antiqua-latin-400-normal.woff2",
+  "loremaster.html",
+  "loremaster.css",
+  "middle-earth-map.webp",
+  "loremaster.webmanifest",
+  "cinzel-latin-700-normal.woff2",
+  "inter-latin-400-normal.woff2",
+  "inter-latin-500-normal.woff2",
+  "inter-latin-600-normal.woff2",
+  "inter-latin-700-normal.woff2"
 ];
 
 /* Each file is saved on its own, so one that hasn't been uploaded yet can't stop the rest installing. */
@@ -36,10 +37,11 @@ self.addEventListener("install", function (e) {
   );
 });
 
+/* Only tidy up our own old caches: every site on the same github.io address shares this storage. */
 self.addEventListener("activate", function (e) {
   e.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+      return Promise.all(keys.filter(function (k) { return k.indexOf("fellowship-") === 0 && k !== CACHE; }).map(function (k) { return caches.delete(k); }));
     }).then(function () { return self.clients.claim(); })
   );
 });
@@ -54,7 +56,7 @@ function networkFirst(req) {
       return res;
     }).catch(function () {
       return cache.match(req, { ignoreSearch: true }).then(function (hit) {
-        return hit || cache.match("ring.html");
+        return hit || cache.match("index.html");
       }).then(function (hit) { return hit || Response.error(); });
     });
   });
