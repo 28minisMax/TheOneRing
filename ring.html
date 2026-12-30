@@ -186,6 +186,45 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
 .tab svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tab[aria-selected="true"] { color: var(--red2); border-top-color: var(--red); background: var(--field); }
 
+/* ---- game pages ---- */
+.linkbtn { display: grid; place-items: center; text-decoration: none; }
+.tab { font-size: 13px; }
+@media (max-width: 380px) { .tab { font-size: 12px; } .subnav button { font-size: 13.5px; } }
+:root[data-page="create"] #top .hrow2, :root[data-page="create"] #badges { display: none; }
+.subnav { position: sticky; top: var(--toph, 120px); z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr); margin: -12px -16px 14px; background: var(--paper2); border-bottom: 1px solid var(--rule); }
+.subnav button { min-height: 44px; padding: 4px 2px; border: 0; background: none; font: 400 15px/1 var(--display); text-transform: lowercase; color: var(--muted); border-bottom: 3px solid transparent; }
+.subnav button[aria-pressed="true"] { color: var(--red2); border-bottom-color: var(--red); background: var(--field); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 2px solid var(--red); border-radius: 5px; overflow: hidden; }
+.seg button { min-height: 46px; padding: 4px 3px; border: 0; border-left: 1px solid var(--red); background: #fffaf0; font: 600 15px/1.1 var(--body); color: var(--red2); }
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--red); color: #fff; }
+.roll { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+.roll:last-child { border-bottom: 0; }
+.roll.hot { padding: 10px 12px; margin: 0 -4px; background: var(--paper2); border: 0; border-radius: 6px; }
+.rl b { font-size: 19px; } .rl span { display: block; font-size: 15px; color: var(--muted); line-height: 1.25; }
+.rd { text-align: right; line-height: 1.15; white-space: nowrap; } .rd b { display: block; font-size: 20px; color: var(--red2); } .rd span { font-size: 16px; }
+.tag { display: inline-block; margin-left: 6px; padding: 1px 7px 2px; border-radius: 99px; background: var(--acc); color: #fff; font: 600 12px/1.3 var(--body); vertical-align: 2px; }
+.tag.bad { background: var(--red2); } .tag.dim { background: none; color: var(--muted); border: 1px solid var(--rule); }
+.warnbox { background: #f8e3cf; font-size: 16px; } .warnbox p { margin: 0; }
+.more summary { min-height: 34px; display: flex; align-items: center; font: 400 18px/1.1 var(--display); color: var(--red2); text-transform: lowercase; cursor: pointer; }
+.more summary::before { content: "+"; width: 22px; } .more[open] summary::before { content: "\2212"; }
+.more p { margin: 0 0 6px; font-size: 16px; } .more table, .card table { width: 100%; border-collapse: collapse; font-size: 16px; }
+.card td, .card th { text-align: left; vertical-align: top; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--rule); }
+.actbtn:disabled, .dangerbtn:disabled, .opt:disabled { opacity: .45; cursor: default; }
+.actbtn { line-height: 1.15; } .actbtn.sm { min-height: 44px; padding: 4px 10px 6px; font: 600 15px/1 var(--body); text-transform: none; }
+.btnrow.three > * { flex: 1 1 60px; }
+.trow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--rule); } .trow i { font: 700 17px/1 var(--body); color: var(--red2); margin-left: 4px; } .tb { display: flex; gap: 6px; }
+.und { padding: 7px 0; border-bottom: 1px solid var(--rule); } .und span { display: block; font-size: 15px; color: var(--muted); }
+.opt { display: block; width: 100%; text-align: left; min-height: 48px; padding: 9px 12px; background: #fffaf0; border: 2px solid var(--rule); border-radius: 6px; }
+.opt b { font-size: 18px; } .opt span { display: block; font-size: 15px; line-height: 1.3; color: var(--muted); } .opt span b { font-size: 15px; }
+.opt[aria-pressed="true"] { border-color: var(--red); background: #f8e3cf; box-shadow: inset 0 0 0 1px var(--red); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sets .opt, .shead { display: grid; grid-template-columns: 34px 1fr 1fr 1fr; text-align: center; margin-bottom: 6px; } .shead { font: 400 14px/1 var(--display); color: var(--red2); padding: 0 14px; } .sets .opt b { font-size: 21px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips span { padding: 3px 9px; background: var(--paper2); border-radius: 99px; font-size: 15px; }
+.prog { display: grid; grid-auto-flow: column; gap: 4px; } .prog i { height: 6px; border-radius: 3px; background: var(--rule); } .prog i.on { background: var(--red); }
+.bigname { margin: 0; font: 400 24px/1.15 var(--display); color: var(--red2); } #p-create .card p { margin: 0; }
+.sticky { position: sticky; top: var(--toph, 120px); z-index: 5; padding: 8px 10px; background: var(--paper2); border-radius: 5px; text-align: center; font-size: 19px; }
+
 /* ---- sheets, toast ---- */
 .bg { position: fixed; inset: 0; background: rgba(40,20,10,.55); z-index: 60; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; background: var(--paper); border-top: 4px solid var(--red); padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; max-width: 640px; margin: 0 auto; }
@@ -306,6 +345,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       ap: 0, sp: 0, fp: 0, valour: 1, wisdom: 1, virtues: "",
       gearN: 2, gear: gear, armour: { n: "", p: "", l: "" }, helm: { n: "", p: "", l: "" }, shield: { n: "", p: "", l: "" }, parryBase: 0, stance: "",
       travel: travel, treasure: 0,
+      pwstr: 0, pwheart: 0, pwwits: 0, vigour: 0, cGoal: 6, cSucc: 0, cAtt: 4, cMood: 0, engaged: 0, foeParry: 0, fmod: 0, hit: 0, yule: 0, fpb: "", pick: "",
       role: "", cname: "", fscore: 0, members: "", haven: "", notes: ""
     };
   }
@@ -327,9 +367,12 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (p === "valour" || p === "wisdom") return [1, 6];
     if (/^(eoff|hoff|poff|ebon|hbon|pbon)$/.test(p)) return [0, 40];
     if (p === "gearN") return [1, MAXG];
+    if (p === "fmod") return [-6, 6];
+    if (p === "engaged") return [0, 3];
+    if (/^pw/.test(p) || p === "yule") return [0, p === "yule" ? 1 : 6];
     return [0, 999];
   }
-  var NUMS = ["str", "heart", "wits", "endMax", "endCur", "fatigue", "loadx", "hopeMax", "hopeCur", "shadow", "scars", "ap", "sp", "fp", "valour", "wisdom", "gearN", "parryBase", "treasure", "fscore", "eoff", "hoff", "poff", "ebon", "hbon", "pbon", "injDays"];
+  var NUMS = ["str", "heart", "wits", "endMax", "endCur", "fatigue", "loadx", "hopeMax", "hopeCur", "shadow", "scars", "ap", "sp", "fp", "valour", "wisdom", "gearN", "parryBase", "treasure", "fscore", "eoff", "hoff", "poff", "ebon", "hbon", "pbon", "injDays", "pwstr", "pwheart", "pwwits", "vigour", "cGoal", "cSucc", "cAtt", "cMood", "engaged", "foeParry", "fmod", "hit", "yule"];
   function sanitize(s) {
     NUMS.forEach(function (k) { var r = rng(k, s); s[k] = Math.max(r[0], Math.min(r[1], Math.round(s[k]))); });
     Object.keys(s.skills).forEach(function (k) { s.skills[k] = Math.max(0, Math.min(PIPS, Math.round(s.skills[k]))); });
@@ -337,7 +380,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (!PEOPLE.some(function (p) { return p[0] === s.people; })) s.people = "";
     if (s.stance && STANCES.indexOf(s.stance) < 0) s.stance = "";
     if (s.role && ROLES.indexOf(s.role) < 0) s.role = "";
-    s.gear.forEach(function (g) { if (g.p && !PROF_NAME[g.p]) g.p = ""; });
+    s.gear.forEach(function (g) { if (g.p && g.p !== "brawl" && !PROF_NAME[g.p]) g.p = ""; });
     if (s.culture === "Men of Bree" && s.eoff === 18) { s.eoff = 20; } /* earlier versions had this wrong */
     return s;
   }
@@ -352,7 +395,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
 
   /* ---------- the sums the sheet does for you ---------- */
   function iv(s) { var m = /-?\d+/.exec(String(s)); return m ? parseInt(m[0], 10) : 0; }
-  function tn(a) { return state[a] > 0 ? 20 - state[a] : null; }
+  function tn(a) { return state[a] > 0 ? 20 - state[a] - state["pw" + a] : null; }
   function aload(x) { var l = iv(x.l); return state.halveArm ? Math.ceil(l / 2) : l; }
   function recompute() {
     if (!state.derive) return;
@@ -372,7 +415,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     return t;
   }
   function weary() { return state.endMax > 0 && state.endCur <= loadTotal() + state.fatigue; }
-  function miserable() { return state.hopeMax > 0 && state.hopeCur <= state.shadow; }
+  function miserable() { return state.hopeMax > 0 && state.hopeCur <= state.shadow + state.scars; } /* a Scar counts as a Shadow point (p. 137) */
   function protTotal() { return iv(state.armour.p) + iv(state.helm.p); }
   function parryTotal() { return state.parryBase + iv(state.shield.p); }
 
@@ -422,7 +465,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
         cell("Current", ctr("hopeCur", "current Hope")) +
         cell("Shadow", ctr("shadow", "Shadow points")) +
         cell("Scars", ctr("scars", "Shadow scars")) +
-      '</div><p class="note">Miserable when Hope is at or below Shadow.</p><button type="button" class="actbtn" data-max="hope">Hope back to full</button></div>' +
+      '</div><p class="note">Miserable when Hope is at or below Shadow plus Scars.</p><button type="button" class="actbtn" data-max="hope">Hope back to full</button></div>' +
       sect("conditions") + '<div class="card"><div class="conds">' +
         '<div class="cond auto" id="c-weary" role="status">weary<small>automatic</small></div>' +
         '<div class="cond auto" id="c-misr" role="status">miserable<small>automatic</small></div>' +
@@ -436,7 +479,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
         cell("Valour", ctr("valour", "Valour") + favRow("valour"), { t: "Uses Heart TN <b data-tn=\"heart\"></b>" }) + cell("Wisdom", ctr("wisdom", "Wisdom") + favRow("wisdom"), { t: "Uses Wits TN <b data-tn=\"wits\"></b>" }) +
       '</div></div>' +
       sect("maximums") + '<div class="card"><button type="button" class="cond" data-derive aria-pressed="false">Work them out for me</button>' +
-        '<p class="note">Max Endurance is Strength + the numbers below. Max Hope is Heart + them. Base Parry is Wits + them. Picking a culture on the Hero tab fills in the culture numbers: check them against your book. Turn this off to type your own.</p>' +
+        '<p class="note">Max Endurance is Strength + the numbers below. Max Hope is Heart + them. Base Parry is Wits + them. Picking a culture under Story fills in the culture numbers: check them against your book. Turn this off to type your own.</p>' +
         '<div class="grid2">' +
         cell("Endurance: culture", ctr("eoff", "Endurance culture number")) + cell("Endurance: bonus", ctr("ebon", "Endurance bonus")) +
         cell("Hope: culture", ctr("hoff", "Hope culture number")) + cell("Hope: bonus", ctr("hbon", "Hope bonus")) +
@@ -455,7 +498,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     var wc = "";
     for (var i = 0; i < MAXG; i++) {
       wc += '<div class="wcard" data-wrow="' + i + '"><div class="wtop">' + fld("gear." + i + ".n", "Weapon", { ph: "Name" }) + '<button type="button" class="xbtn" data-delgear="' + i + '" aria-label="Remove weapon ' + (i + 1) + '">\u00d7</button></div>' +
-        '<label class="fld"><span>Skill used</span><select class="box" data-k="gear.' + i + '.p">' + '<option value="">Not set</option>' + PROFS.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join("") + '</select></label>' +
+        '<label class="fld"><span>Skill used</span><select class="box" data-k="gear.' + i + '.p">' + '<option value="">Not set</option>' + PROFS.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join("") + '<option value="brawl">Brawling</option></select></label>' +
         '<div class="wnums">' + fld("gear." + i + ".d", "Damage", { mode: "numeric" }) + fld("gear." + i + ".i", "Injury", { mode: "numeric" }) + fld("gear." + i + ".l", "Load", { mode: "numeric" }) + '</div>' +
         fld("gear." + i + ".t", "Notes") + '<div class="sdet" style="padding:0" data-wdet="' + i + '" hidden></div></div>';
     }
@@ -475,7 +518,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       sect("treasure") + '<div class="card">' + ctr("treasure", "Treasure", "big") + '</div>';
   }
   function heroPanel() {
-    return '<div class="card"><div class="idtop"><button type="button" class="portrait" id="portrait" aria-label="Portrait"><img id="pimg" alt="" hidden><span id="pph">Add portrait<small>Tap to choose a photo</small></span></button>' +
+    return '<button type="button" class="addbtn" data-tab="create">Create a hero step by step</button><div class="card"><div class="idtop"><button type="button" class="portrait" id="portrait" aria-label="Portrait"><img id="pimg" alt="" hidden><span id="pph">Add portrait<small>Tap to choose a photo</small></span></button>' +
       '<div class="stack">' + fld("name", "Name", { ph: "Who is this?" }) +
       '<label class="fld"><span>People</span><select class="box" data-k="people">' + PEOPLE.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join("") + '</select></label></div></div>' +
       '<input type="file" accept="image/*" id="pfile" hidden aria-label="Choose a portrait photo">' +
@@ -502,16 +545,432 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       '<button type="button" class="dangerbtn" id="reset-open">Start a new hero</button>' +
       '<p class="status" id="status" aria-live="polite"></p><p class="legal">' + escH(LEGAL) + '</p><p class="legal"><a href="index.html">Front page</a></p>';
   }
-  var TABS = [
-    ["play", "Play", '<path d="M12 3l9 9-9 9-9-9z"/><path d="M12 8v8M8 12h8"/>', playPanel],
-    ["skills", "Skills", '<path d="M4 6h16M4 12h16M4 18h10"/>', skillsPanel],
-    ["gear", "Gear", '<path d="M14 4l6 6-9 9-6-6zM4 20l4-4"/>', gearPanel],
-    ["hero", "Hero", '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>', heroPanel],
-    ["company", "Company", '<circle cx="8" cy="9" r="3"/><circle cx="17" cy="10" r="2.5"/><path d="M2 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5M15 15c3-.4 7 .8 7 5"/>', companyPanel]
+  /* ================= pages for each part of the game ================= */
+  /* Numbers from the core rulebook, second edition, with the official errata applied; page references are to the printed page. */
+  var COST = [4, 8, 12, 20, 26, 30];               /* experience cost of rank 1 to 6 (p. 119) */
+  var PRE_SKILL = [1, 2, 3, 5], PRE_PROF = [2, 4, 6]; /* previous experience (p. 46) */
+  var LIV_T = { Frugal: 0, Common: 30, Prosperous: 90, Rich: 180, "Very Rich": 300 };
+  var VIGOUR = { Poor: 0, Frugal: 0, Common: 1, Prosperous: 2, Rich: 3, "Very Rich": 3 };
+  function sk(s) { var o = {}, k = Object.keys(SKILL_ATTR); k.forEach(function (x, i) { o[x] = +s[i]; }); return o; }
+  /* skills in sheet order: awe athletics awareness hunting song craft / enhearten travel insight healing courtesy battle / persuade stealth scan explore riddle lore */
+  var MAKE = {
+    "Bardings": { a: [[5,7,2],[4,7,3],[5,6,3],[4,6,4],[5,5,4],[6,6,2]], s: "110211212022301101", f: ["athletics", "enhearten"], p: ["bows", "swords"], d: "Bold,Eager,Fair,Fierce,Generous,Proud,Tall,Wilful", b: "Stout-hearted", bt: "Your Valour rolls are Favoured.", fav: "valour", pg: 32 },
+    "Dwarves of Durin's Folk": { a: [[7,2,5],[7,3,4],[6,3,5],[6,4,4],[5,4,5],[6,2,6]], s: "210012030011003221", f: ["craft", "travel"], p: ["axes", "swords"], d: "Cunning,Fierce,Lordly,Proud,Secretive,Stern,Wary,Wilful", b: "Redoubtable", bt: "Armour and helms count half Load. No great bow, great spear or great shield.", no: ["Great Bow", "Great Spear", "Great Shield"], pg: 34 },
+    "Elves of Lindon": { a: [[5,2,7],[4,3,7],[5,3,6],[4,4,6],[5,4,5],[6,2,6]], s: "222022100100030003", f: ["song", "lore"], p: ["bows", "spears"], d: "Fair,Keen-eyed,Lordly,Merry,Patient,Subtle,Swift,Wary", b: "Elven-skill", bt: "If not Miserable, spend 1 Hope for a Magical success with any skill you have a rank in.", pg: 36 },
+    "Hobbits of the Shire": { a: [[3,6,5],[3,7,4],[2,7,5],[4,6,4],[4,5,5],[2,6,6]], s: "002021002120230030", f: ["courtesy", "stealth"], p: ["bows", "swords"], d: "Eager,Fair-spoken,Faithful,Honourable,Inquisitive,Keen-eyed,Merry,Rustic", b: "Hobbit-sense", bt: "Your Wisdom rolls are Favoured, and you gain 1d against Greed. Small weapons only.", fav: "wisdom", only: ["Axe", "Bow", "Short Sword", "Short Spear", "Spear"], no: ["Great Shield"], pg: 38 },
+    "Men of Bree": { a: [[2,5,7],[3,4,7],[3,5,6],[4,4,6],[4,5,5],[2,6,6]], s: "011112212030211120", f: ["insight", "riddle"], p: ["axes", "spears"], d: "Cunning,Fair-spoken,Faithful,Generous,Inquisitive,Patient,Rustic,True-hearted", b: "Bree-blood", bt: "Each Man of Bree raises the Company's Fellowship rating by 1.", pg: 40 },
+    "Rangers of the North": { a: [[7,5,2],[7,4,3],[6,5,3],[6,4,4],[5,5,4],[6,6,2]], s: "122200020202021202", f: ["hunting", "lore"], p: ["spears", "swords"], d: "Bold,Honourable,Secretive,Stern,Subtle,Swift,Tall,True-hearted", b: "Kings of Men", bt: "Add 1 to one Attribute of your choice. You regain only half your Heart in Hope each Fellowship Phase.", plus: true, pg: 42 }
+  };
+  var CALL = {
+    "Captain": { f: ["battle", "enhearten", "persuade"], d: "Leadership", p: "Lure of Power", t: "You lead, because others trust you to." },
+    "Champion": { f: ["athletics", "awe", "hunting"], d: "Enemy-lore", p: "Curse of Vengeance", t: "You meet the Shadow with strength of arms." },
+    "Messenger": { f: ["courtesy", "song", "travel"], d: "Folk-lore", p: "Wandering-madness", t: "You carry tidings and warnings between peoples." },
+    "Scholar": { f: ["craft", "lore", "riddle"], d: "Rhymes of Lore", p: "Lure of Secrets", t: "You fight the unknown with knowledge." },
+    "Treasure Hunter": { f: ["explore", "scan", "stealth"], d: "Burglary", p: "Dragon-sickness", t: "You go looking for what was lost." },
+    "Warden": { f: ["awareness", "healing", "insight"], d: "Shadow-lore", p: "Path of Despair", t: "You guard those who can't guard themselves." }
+  };
+  var ENEMIES = ["Evil Men", "Orcs", "Spiders", "Trolls", "Wargs", "Undead"];
+  /* name: [proficiency, damage, injury, load, note] (p. 48) */
+  var ARMS = {
+    "Axe": ["axes", 5, "18", 2, ""], "Long-hafted Axe": ["axes", 6, "18/20", 3, "1 or 2 hands"], "Great Axe": ["axes", 7, "20", 4, "2-handed"], "Mattock": ["axes", 7, "18", 3, "2-handed"],
+    "Bow": ["bows", 3, "14", 2, "Ranged, 2-handed"], "Great Bow": ["bows", 4, "16", 4, "Ranged, 2-handed"],
+    "Short Spear": ["spears", 3, "14", 2, "Can be thrown"], "Spear": ["spears", 4, "14/16", 3, "1 or 2 hands. Can be thrown"], "Great Spear": ["spears", 5, "16", 4, "2-handed"],
+    "Short Sword": ["swords", 3, "16", 1, ""], "Sword": ["swords", 4, "16", 2, ""], "Long Sword": ["swords", 5, "16/18", 3, "1 or 2 hands"]
+  };
+  var NEEDS = { "Mail-shirt": "Common", "Coat of Mail": "Prosperous", "Shield": "Common", "Great Shield": "Prosperous" };
+  var VIRT = [["Confidence", "Maximum Hope +2"], ["Dour-handed", "+1 to Heavy Blow, and +1 to the Feat die on a Pierce"], ["Hardiness", "Maximum Endurance +2, or your Wisdom if that is higher"], ["Mastery", "Two more Favoured Skills"], ["Nimbleness", "Parry +1"], ["Prowess", "One Attribute Target Number is 1 lower"]];
+  var CULT_VIRT = {
+    "Bardings": ["Cram", "Dragon-slayer", "Dwarf-friend", "Fierce Shot", "High Destiny", "The Language of Birds"],
+    "Dwarves of Durin's Folk": ["Baruk Khaz\u00e2d!", "Broken Spells", "Dark for Dark Business", "Durin's Way", "Stone-hard", "Untameable Spirit"],
+    "Elves of Lindon": ["Against the Unseen", "Deadly Archery", "Elbereth Gilthoniel!", "Elvish Dreams", "Gleam of Wrath", "Memory of Ancient Days"],
+    "Hobbits of the Shire": ["Art of Disappearing", "Brave at a Pinch", "Small Folk", "Sure at the Mark", "Three is Company", "Tough as Old Tree-roots"],
+    "Men of Bree": ["Bree-pony", "Defiance", "Desperate Courage", "Friendly and Familiar", "Strange as News from Bree", "The Art of Smoking"],
+    "Rangers of the North": ["Endurance of the Ranger", "Foresight of their Kindred", "Heir of Arnor", "Royalty Revealed", "Strength of Will", "Ways of the Wild"]
+  };
+  var VPAGE = { "Bardings": "81\u201382", "Dwarves of Durin's Folk": "82\u201384", "Elves of Lindon": "84\u201385", "Hobbits of the Shire": "85\u201386", "Men of Bree": "87\u201388", "Rangers of the North": "88\u201389" };
+  var REWT = { "Close-fitting": "+2 to Protection rolls", "Cunning Make": "2 less Load", "Fell": "Injury +2", "Grievous": "Damage +1", "Keen": "Piercing Blow on a 9 too", "Reinforced": "Parry bonus +1" };
+
+  function has(s, w) { return s.virtues.toLowerCase().indexOf(w.toLowerCase()) >= 0; }
+  function addLine(s, t) { s.virtues = (s.virtues.trim() ? s.virtues.replace(/\s+$/, "") + "\n" : "") + t; }
+  /* Rewards this hero could take: each kind once per item */
+  function rewardList(s) {
+    var o = [], add = function (kind, slot, item) { var t = kind + ": " + item; if (!has(s, t)) o.push([kind + "|" + slot, t]); };
+    s.gear.forEach(function (g, i) { if (g.n.trim()) ["Fell", "Grievous", "Keen"].forEach(function (k) { add(k, "g" + i, g.n.trim()); }); });
+    [["armour", ["Close-fitting", "Cunning Make"]], ["helm", ["Close-fitting", "Cunning Make"]], ["shield", ["Cunning Make", "Reinforced"]]].forEach(function (x) { if (s[x[0]].n.trim()) x[1].forEach(function (k) { add(k, x[0], s[x[0]].n.trim()); }); });
+    return o;
+  }
+  function applyReward(s, v) {
+    var kind = v.split("|")[0], slot = v.split("|")[1], it = slot[0] === "g" && slot !== "gear" ? s.gear[+slot.slice(1)] : s[slot];
+    if (kind === "Fell") it.i = String(it.i).replace(/\d+/g, function (x) { return +x + 2; });
+    if (kind === "Grievous") it.d = String(iv(it.d) + 1);
+    if (kind === "Keen") it.t = (it.t ? it.t + ". " : "") + "Keen";
+    if (kind === "Cunning Make") it.l = String(Math.max(0, iv(it.l) - 2));
+    if (kind === "Reinforced") it.p = String(iv(it.p) + 1);
+    addLine(s, kind + ": " + it.n.trim());
+  }
+  function raiseMax(s, which, n) {
+    if (s.derive) s[{ hope: "hbon", end: "ebon", parry: "pbon" }[which]] += n;
+    else if (which === "parry") s.parryBase += n;
+    else { var full = s[which + "Cur"] === s[which + "Max"]; s[which + "Max"] += n; if (full) s[which + "Cur"] = s[which + "Max"]; }
+  }
+  function applyVirtue(s, name, x) {
+    var t = name;
+    if (name === "Confidence") raiseMax(s, "hope", 2);
+    if (name === "Hardiness") raiseMax(s, "end", Math.max(2, s.wisdom));
+    if (name === "Nimbleness") raiseMax(s, "parry", 1);
+    if (name === "Mastery") { x.skills.forEach(function (k) { s.fav[k] = true; }); t += ": " + x.skills.map(function (k) { return SKILL_NAME[k]; }).join(", "); }
+    if (name === "Prowess") { s["pw" + x.attr] += 1; t += ": " + ATTR_NAME[x.attr]; }
+    if (name === "Untameable Spirit" || name === "Elbereth Gilthoniel!" || name === "Bree-pony") raiseMax(s, "hope", 1);
+    if (["High Destiny", "Stone-hard", "Defiance", "Endurance of the Ranger"].indexOf(name) >= 0) raiseMax(s, "end", 1);
+    if (name === "Bree-pony") s.vigour = 4;
+    if (name === "Three is Company") s.fscore += 1;
+    addLine(s, t);
+  }
+
+  /* ---------- small building blocks ---------- */
+  function roll(name, rank, t, o) {
+    o = o || {}; var d = Math.max(0, rank + (o.mod || 0)), ill = shadowFull();
+    return '<div class="roll' + (o.hot ? " hot" : "") + '"><div class="rl"><b>' + name + '</b>' + (ill ? '<i class="tag bad">Ill-favoured</i>' : "") + (o.fav ? '<i class="tag">Favoured</i>' : "") + (o.note ? '<span>' + o.note + '</span>' : "") + '</div>' +
+      '<div class="rd"><b>' + (d ? d + "d + Feat" : "Feat only") + '</b><span>' + (t == null ? "no target yet" : "TN " + t) + '</span></div></div>';
+  }
+  function skillRoll(k, o) { o = o || {}; o.fav = state.fav[k]; return roll(SKILL_NAME[k], state.skills[k], tn(SKILL_ATTR[k]), o); }
+  function shadowAll() { return state.shadow + state.scars; }
+  function shadowFull() { return state.hopeMax > 0 && shadowAll() >= state.hopeMax; }
+  function condLine() {
+    var o = [];
+    if (weary()) o.push("<b>Weary:</b> Success dice showing 1\u20133 count as 0.");
+    if (miserable()) o.push("<b>Miserable:</b> the Eye on the Feat die always fails.");
+    if (shadowFull()) o.push("<b>Shadow is full:</b> roll the Feat die twice and keep the worse, until a bout of madness.");
+    return o.length ? '<div class="card warnbox">' + o.join("<br>") + '</div>' : "";
+  }
+  function act(a, label, cls, off) { return '<button type="button" class="' + (cls || "actbtn") + '" data-act="' + a + '"' + (off ? " disabled" : "") + '>' + label + '</button>'; }
+  function seg(path, items) { return '<div class="seg" role="group">' + items.map(function (x) { return '<button type="button" data-set="' + path + ':' + x[0] + '" aria-pressed="' + (String(getPath(path)) === String(x[0])) + '">' + x[1] + '</button>'; }).join("") + '</div>'; }
+  function live(k) { return '<div class="panel" data-live="' + k + '"></div>'; }
+  function more(t, h) { return '<details class="card more"><summary>' + t + '</summary>' + h + '</details>'; }
+
+  /* ---------- journey (pp. 108-113) ---------- */
+  function journeyPanel() {
+    return sect("journey") + '<div class="card"><label class="fld"><span>My role</span><select class="box" data-k="role">' + opts(ROLES, "Not set") + '</select></label><a class="actbtn linkbtn" href="map.html">Open the map</a></div>' + live("jroll") +
+      sect("fatigue") + '<div class="card"><div class="grid2">' + cell("Fatigue", ctr("fatigue", "Fatigue")) + cell("Mount's Vigour", ctr("vigour", "mount's Vigour"), { t: "0 if you have no mount" }) + '</div>' + live("jend") + '</div>' +
+      sect("rest") + '<div class="card">' + live("rest") + '</div>' +
+      more("What each event does", '<table><tr><th>Feat</th><th>Event</th><th>Fatigue</th></tr>' + [["Eye", "<b>Terrible Misfortune.</b> Fail: you are Wounded", 3], ["1", "<b>Despair.</b> Fail: everyone gains 1 Shadow", 2], ["2\u20133", "<b>Ill Choices.</b> Fail: you gain 1 Shadow", 2], ["4\u20137", "<b>Mishap.</b> Fail: a day longer, and 1 more Fatigue for you", 2], ["8\u20139", "<b>Short Cut.</b> Succeed: a day shorter", 1], ["10", "<b>Chance-meeting.</b> Succeed: no Fatigue, and a helpful encounter", 1], ["\u16a0", "<b>Joyful Sight.</b> Succeed: everyone regains 1 Hope", 0]].map(function (r) { return "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td><td>" + (r[2] || "\u2013") + "</td></tr>"; }).join("") + '</table><p class="note">The Loremaster rolls this. Shadow here can be reduced with a Valour test. Page 112.</p>');
+  }
+  var LIVE = {};
+  LIVE.jroll = function () {
+    var r = state.role, o = condLine();
+    if (r === "Guide") o += '<div class="card">' + skillRoll("travel", { hot: true, note: "Marching Test" }) + '<p class="note"><b>Success:</b> the next event is 3 hexes on, plus 1 for each Tengwar.<br><b>Failure:</b> 2 hexes in spring or summer, 1 in autumn or winter.</p></div>';
+    var ev = { Scout: "explore", "Look-out": "awareness", Hunter: "hunting" };
+    if (ev[r]) o += '<div class="card">' + skillRoll(ev[r], { hot: true, note: "When an event picks your role" }) + '<p class="note">On a road, gain 1d. In hills, woods or marsh, lose 1d.</p></div>';
+    if (!r) o += '<div class="card"><p class="note">Pick a role to see what you roll.</p>' + ["travel", "explore", "awareness", "hunting"].map(function (k, i) { return skillRoll(k, { note: ["Guide", "Scout", "Look-out", "Hunter"][i] }); }).join("") + '</div>';
+    return o;
+  };
+  LIVE.jend = function () {
+    return '<p class="note">Fatigue adds to your Load: you are Weary at <b>' + (loadTotal() + state.fatigue) + '</b> Endurance or less.</p><p class="note"><b>When you arrive:</b></p>' +
+      act("vigour", "1. Take off mount's Vigour (\u2212" + Math.min(state.vigour, state.fatigue) + ")", "", !state.vigour || !state.fatigue) + skillRoll("travel", { note: "2. A success removes 1 Fatigue, plus 1 per Tengwar" }) +
+      '<div class="btnrow">' + act("fat1", "Remove 1 Fatigue", "", !state.fatigue) + '</div>';
+  };
+  LIVE.rest = function () {
+    var w = state.wounded;
+    return '<p class="note">' + (w ? "You are Wounded, so rest helps less." : "One short rest and one night's rest a day.") + '</p>' +
+      act("short", "Short rest (" + (w ? "no Endurance" : "+" + state.str + " Endurance") + ")", "", w) + act("night", "Night on the road (" + (w ? "+" + state.str + " Endurance" : "full Endurance") + ")") + act("haven", "Night in a safe refuge (also \u22121 Fatigue)");
+  };
+
+  /* ---------- council (pp. 104-108) ---------- */
+  function councilPanel() {
+    return sect("council") + live("cgoal") + '<div class="card"><div class="grid2">' + cell("Successes", ctr("cSucc", "successes")) + cell("Attempts left", ctr("cAtt", "attempts left")) + '</div>' + live("cnow") + '</div>' + sect("introduction") + live("cintro") + sect("interaction") + live("ctalk") +
+      more("How it ends", '<p><b>Enough successes:</b> you get what you came for.</p><p><b>Out of attempts:</b> be refused, or get it at a price.</p><p><b>Disaster:</b> no success at all, or falling short after a failed introduction. They now see you as a threat.</p><p class="note">Page 108.</p>');
+  }
+  LIVE.cgoal = function () { return '<div class="card"><p class="note">What are you asking for?</p>' + seg("cGoal", [[3, "Reasonable 3"], [6, "Bold 6"], [9, "Outrageous 9"]]) + '<p class="note">How do they feel about you?</p>' + seg("cMood", [[2, "Reluctant"], [0, "Open"], [1, "Friendly"]]) + '</div>'; };
+  LIVE.cnow = function () {
+    var left = state.cGoal - state.cSucc, m = left <= 0 ? "<b>You have won them over.</b>" : state.cAtt <= 0 ? "<b>Out of attempts,</b> " + left + " short." : "<b>" + left + "</b> more needed in <b>" + state.cAtt + "</b> attempt" + (state.cAtt === 1 ? "" : "s") + ".";
+    return '<p class="note">' + m + ' Each Tengwar on a success counts as one more.</p><div class="btnrow">' + act("cwin", "Success", "", state.cAtt <= 0) + act("close", "Failure", "", state.cAtt <= 0) + '</div>' + act("cnew", "New council");
+  };
+  LIVE.cintro = function () { return condLine() + '<div class="card"><p class="note">One spokesperson rolls once, and that sets how many attempts the Company gets.</p>' + skillRoll("awe", { note: "Impress strangers, but reveal a lot" }) + skillRoll("courtesy", { note: "Ask politely, best with friends" }) + skillRoll("riddle", { note: "Learn about them, reveal little" }) + '<div class="btnrow">' + act("cintro1", "Succeeded: 4 attempts") + act("cintro0", "Failed: 3 attempts") + '</div><p class="note">On a success, add 1 more for each Tengwar.</p></div>'; };
+  LIVE.ctalk = function () {
+    var mod = state.cMood === 1 ? 1 : state.cMood === 2 ? -1 : 0, T = { enhearten: "Raise spirits, sway a crowd", insight: "Read their feelings", persuade: "Make your case", riddle: "Draw out information", song: "Win approval with the right song" };
+    return '<div class="card"><p class="note">Best chances first' + (mod ? ", with " + (mod > 0 ? "+1d for a Friendly" : "\u22121d for a Reluctant") + " audience" : "") + '.</p>' +
+      Object.keys(T).sort(function (a, b) { return score(b) - score(a); }).map(function (k) { return skillRoll(k, { mod: mod, note: T[k] }); }).join("") + '</div>';
+  };
+  function score(k) { return state.skills[k] * 3.5 + (state.fav[k] ? 2 : 0) - (tn(SKILL_ATTR[k]) || 20); }
+
+  /* ---------- combat (pp. 95-103) ---------- */
+  var TASK = {
+    Forward: ["awe", "Intimidate Foe", "Might 1 foes are Weary for the rest of the round. One Tengwar adds Might 2; two or more, everyone."],
+    Open: ["enhearten", "Rally Comrades", "Forward allies gain 1d next round. One Tengwar adds Open; two or more, every close stance."],
+    Defensive: ["athletics", "Protect Companion", "The next attack on an ally in close combat loses 1d, plus 1d per Tengwar."],
+    Rearward: ["scan", "Prepare Shot", "Your next ranged attack gains 1d, plus 1d per Tengwar."]
+  };
+  var STXT = { Forward: "Your attacks gain 1d. Close attacks on you gain 1d.", Open: "No bonus, no penalty.", Defensive: "Close attacks on you lose 1d. Yours lose 1d for each foe engaging you.", Rearward: "Ranged only, both ways. Needs two allies in close combat for each hero back here, and foes no more than twice the Company. If you outnumber them 2 to 1 (4 to 1 for large foes), more of you can be here." };
+  function combatPanel() {
+    return sect("stance") + live("stance") + '<div class="card"><div class="grid3">' + cell("Foes on me", ctr("engaged", "foes engaging me")) + cell("Foe's Parry", ctr("foeParry", "foe's Parry")) + cell("Other dice", ctr("fmod", "other bonus dice")) + '</div><p class="note">Ask the Loremaster for the foe\'s Parry. Other dice: +1 for high ground or a Rally, \u22121 for bad ground, and so on.</p></div>' +
+      sect("attack") + live("attack") + sect("combat task") + live("task") + sect("when you are hit") + '<div class="card">' + cell("Endurance lost", ctr("hit", "Endurance lost")) + live("hurt") + '</div>' +
+      more("What Tengwar can buy", live("teng")) +
+      more("Order of a round", '<p>1. Everyone picks a stance. 2. Foes and heroes are paired up. 3. Heroes act, Forward first. 4. Foes act.</p><p>Each turn: one main action (attack, combat task, recover from knockback) and one quick one (draw a weapon, drop a shield).</p><p><b>At most on one hero:</b> 3 foes of human size, or 2 large ones.</p><p><b>Escape:</b> from Rearward, just go on your turn. From Defensive, make an attack roll: on a success you get away instead of doing damage.</p><p class="note">Pages 95\u2013100.</p>') +
+      act("fightover", "Fight over: clear this page");
+  }
+  function ranged(g) { return g.p === "bows"; }
+  function thrown(g) { return /thrown/i.test(g.t) || /^(short )?spear$/i.test(g.n.trim()); }
+  LIVE.stance = function () { return condLine() + '<div class="card">' + seg("stance", STANCES.map(function (s) { return [s, s]; })) + '<p class="note">' + (STXT[state.stance] || "Pick your stance for this round.") + '</p></div>'; };
+  LIVE.attack = function () {
+    var st = state.stance, mod = state.fmod + (st === "Forward" ? 1 : st === "Defensive" ? -state.engaged : 0), t = tn("str"), T = t == null ? null : t + state.foeParry, best = Math.max.apply(0, PROFS.map(function (p) { return state.prof[p[0]]; }));
+    var list = state.gear.filter(function (g) { return g.n.trim(); }), out = "", hid = 0;
+    list.forEach(function (g) {
+      var brawl = g.p === "brawl" || !g.p, far = ranged(g) || thrown(g);
+      if (st === "Rearward" ? !far : st && ranged(g)) { hid++; return; }
+      out += roll(escH(g.n), brawl ? best - 1 : state.prof[g.p], T, { mod: mod, note: "Damage " + escH(g.d || "?") + " \u00b7 Injury " + escH(g.i || "?") + (/keen/i.test(g.t) ? " \u00b7 Pierces on 9" : "") });
+    });
+    if (st !== "Rearward") out += roll("Fists or dagger", best - 1, T, { mod: mod, note: "Brawling. Dagger: damage 2, Injury 14" });
+    return '<div class="card">' + (list.length ? "" : '<p class="note">Add your weapons on Hero, then Gear.</p>') + out + (hid ? '<p class="note">' + hid + ' weapon' + (hid > 1 ? "s" : "") + ' hidden: ' + (st === "Rearward" ? "not ranged." : "bows need the Rearward stance.") + '</p>' : "") + '<p class="note"><b>Piercing Blow</b> on a 10 or \u16a0: the foe must make a Protection roll against the Injury number.</p></div>';
+  };
+  LIVE.task = function () {
+    var bt = '<div class="card">' + skillRoll("battle", { note: "Use the battlefield" }) + '<p class="note">Instead of attacking, if the Loremaster agrees: gain an advantage, remove a complication, or give a foe one, for the next attack. Each Tengwar helps one more hero.</p></div>';
+    if (!state.stance) return '<div class="card"><p class="note">Each stance has its own task. Pick a stance first.</p></div>' + bt;
+    var x = TASK[state.stance]; return '<div class="card">' + skillRoll(x[0], { hot: true, note: x[1] }) + '<p class="note">' + x[2] + ' This uses your main action.</p></div>' + bt;
+  };
+  LIVE.hurt = function () {
+    var cf = has(state, "Close-fitting");
+    return '<div class="btnrow">' + act("hit", "Take it", "", !state.hit) + act("knock", "Knocked back (" + Math.ceil(state.hit / 2) + ")", "", !state.hit) + '</div><p class="note">Being knocked back halves the loss, once a round, but costs your next main action.</p>' +
+      '<div class="roll"><div class="rl"><b>Protection</b><span>Against a Piercing Blow. The target is the weapon\'s Injury' + (cf ? ". Close-fitting: add 2" : "") + '</span></div><div class="rd"><b>' + (protTotal() ? protTotal() + "d + Feat" : "Feat only") + '</b></div></div>' +
+      '<p class="note">Foes attack against your Parry: <b>' + parryTotal() + '</b>.</p>' +
+      (state.wounded ? '<p class="note warnline"><b>You are already Wounded.</b> A second Wound drops you to 0 Endurance, and you are dying.</p>' : act("wound", "I failed: I'm Wounded")) +
+      '<p class="note"><b>New Wound:</b> roll a Feat die. \u16a0: clear it a few hours after the fight. 1\u201310: that many days to heal. Eye: 0 Endurance and dying. A dying hero needs a Healing roll within about an hour.</p>';
+  };
+  LIVE.teng = function () {
+    var dh = has(state, "Dour-handed") ? 1 : 0, o = "<table><tr><td><b>Heavy Blow</b></td><td>" + (state.str + dh) + " more Endurance lost (+1 if two-handed)</td></tr>", seen = {};
+    state.gear.forEach(function (g) { if (g.n.trim() && g.p && g.p !== "brawl") seen[g.p] = 1; });
+    var F = { axes: 1, swords: 2, spears: 3 }, Pc = { swords: 1, bows: 2, spears: 3 };
+    Object.keys(seen).forEach(function (p) { if (F[p]) o += "<tr><td><b>Fend Off</b> (" + PROF_NAME[p] + ")</td><td>Your Parry +" + F[p] + " this round</td></tr>"; if (Pc[p]) o += "<tr><td><b>Pierce</b> (" + PROF_NAME[p] + ")</td><td>Feat die result +" + (Pc[p] + dh) + ", to 10 at most</td></tr>"; });
+    o += "<tr><td><b>Pierce</b> (dagger)</td><td>Feat die result +" + (1 + dh) + ", to 10 at most</td></tr>";
+    if (state.shield.n.trim()) o += "<tr><td><b>Shield Thrust</b></td><td>If the foe's Level is below " + state.str + ", it loses 1d this round</td></tr>";
+    return o + "</table>";
+  };
+
+  /* ---------- fellowship phase (pp. 118-123) ---------- */
+  var UNDER = [["Gather Rumours", "Warden", "Get a rumour from the Loremaster"], ["Meet Patron", "Messenger", "See a patron who is where you are"], ["Ponder Storied and Figured Maps", "Scholar", "Nudge journey event rolls by 1 until next phase"], ["Strengthen Fellowship", "Captain", "Fellowship rating +1 until next phase"], ["Study Magical Items", "Treasure Hunter", "Learn all about the Company's finds"], ["Write a Song", "Champion", "For councils, combat or journeys. Sing it to ignore being Weary"]];
+  function fellowPanel() {
+    return sect("fellowship phase") + live("ftop") + sect("recover") + live("frec") + live("fpick") + sect("train") + '<div class="card"><div class="grid2">' + cell("Skill points", ctr("sp", "Skill points")) + cell("Adventure points", ctr("ap", "Adventure points")) + '</div></div>' + live("ftrain") + sect("undertakings") + live("funder") + act("fdone", "Finish this Fellowship Phase", "addbtn");
+  }
+  LIVE.ftop = function () { return '<div class="card">' + act("session", "End of session: +3 Skill, +3 Adventure") + '<p class="note">Which phase is this?</p>' + seg("yule", [[0, "Ordinary"], [1, "Yule"]]) + '<p class="note">' + (state.yule ? "The year ends: a full winter's rest at home." : "A week to a season in a safe haven.") + '</p></div>'; };
+  function hopeBack() { return state.culture === "Rangers of the North" ? Math.ceil(state.heart / 2) : state.yule ? 99 : state.heart; }
+  LIVE.frec = function () {
+    var h = Math.min(hopeBack(), Math.max(0, state.hopeMax - state.hopeCur)), elf = state.culture === "Elves of Lindon", did = bought("rec"), sh = bought("shadow"), yl = bought("yule");
+    return '<div class="card">' + act("frec", did ? "Hope recovered" : "Recover " + h + " Hope", "", did) + (state.yule ? act("fyule", yl ? "Yule points added" : "Yule: +" + state.wits + " Skill points, and a year older", "", yl) : "") +
+      '<p class="note">If the Company hindered the Shadow, the Loremaster lets you remove some of yours' + (elf ? " (Elves: 1 at most)" : "") + ':</p><div class="btnrow three">' + [1, 2, 3].map(function (n) { return act("shadow" + n, "\u2212" + n, "", sh || !state.shadow || (elf && n > 1)); }).join("") + '</div>' +
+      (state.yule && state.scars ? act("scar", "Heal a Scar (5 Adventure points)", "", state.ap < 5 || bought("scar")) : "") + '</div>';
+  };
+  function bought(k) { return ("," + state.fpb + ",").indexOf("," + k + ",") >= 0; }
+  function mark(k) { state.fpb = state.fpb ? state.fpb + "," + k : k; }
+  function trainRow(k, name, rank, pts, cap) {
+    var c = COST[rank], done = bought(k), max = rank >= 6;
+    return '<div class="trow"><span>' + name + ' <i>' + rank + '</i></span><button type="button" class="actbtn sm" data-act="buy:' + k + '"' + (done || max || c > pts || cap ? " disabled" : "") + '>' + (done ? "Trained" : max ? "Mastered" : (rank + 1) + " for " + c) + '</button></div>';
+  }
+  LIVE.ftrain = function () {
+    var vw = bought("valour") || bought("wisdom"), o = '<div class="card"><p class="note"><b>Adventure points.</b> One rank each per phase, and Valour <i>or</i> Wisdom, not both.</p>' +
+      trainRow("valour", "Valour", state.valour, state.ap, vw || state.pick) + trainRow("wisdom", "Wisdom", state.wisdom, state.ap, vw || state.pick) + PROFS.map(function (p) { return trainRow("prof." + p[0], p[1], state.prof[p[0]], state.ap); }).join("") + '</div>';
+    var ks = Object.keys(SKILL_ATTR);
+    return o + '<details class="card more" data-keep="train"' + (keep.train ? " open" : "") + '><summary>Skills, with Skill points</summary><p class="note">One rank in each skill per phase.</p>' + ks.map(function (k) { return trainRow("skills." + k, SKILL_NAME[k], state.skills[k], state.sp); }).join("") + '</details>';
+  };
+  /* choosing the Reward or Virtue that comes with a new rank */
+  var pv = "", keep = {};
+  function virtueOptions(s, cult) {
+    return '<option value="">Choose\u2026</option>' + VIRT.filter(function (v) { return !has(s, v[0]); }).map(function (v) { return '<option' + (pv === v[0] ? " selected" : "") + ' value="' + v[0] + '">' + v[0] + '</option>'; }).join("") +
+      (cult && CULT_VIRT[s.culture] ? '<optgroup label="Of your people (pp. ' + VPAGE[s.culture] + ')">' + CULT_VIRT[s.culture].filter(function (v) { return !has(s, v); }).map(function (v) { return '<option' + (pv === v ? " selected" : "") + '>' + escH(v) + '</option>'; }).join("") + '</optgroup>' : "");
+  }
+  function virtueExtras(s, id) {
+    var t = VIRT.filter(function (v) { return v[0] === pv; })[0], o = t ? '<p class="note">' + t[1] + '.</p>' : pv ? '<p class="note">Read what it does in your book, page ' + VPAGE[s.culture] + '. Any change to your maximum Endurance or Hope is made for you. The official errata changed a few of these, so check there too.</p>' : "";
+    var sel = function (i) { return '<select class="box" id="' + id + i + '" aria-label="Skill ' + i + '">' + Object.keys(SKILL_ATTR).filter(function (k) { return !s.fav[k]; }).map(function (k, n) { return '<option value="' + k + '"' + (n === i - 1 ? " selected" : "") + '>' + SKILL_NAME[k] + '</option>'; }).join("") + '</select>'; };
+    if (pv === "Mastery") o += '<div class="grid2">' + sel(1) + sel(2) + '</div>';
+    if (pv === "Prowess") o += '<select class="box" id="' + id + 'a" aria-label="Attribute">' + ATTRS.map(function (a) { return '<option value="' + a[0] + '">' + a[1] + '</option>'; }).join("") + '</select>';
+    return o;
+  }
+  function readExtras(id) {
+    var g = function (x) { var e = document.getElementById(id + x); return e ? e.value : ""; };
+    if (pv === "Mastery" && g(1) === g(2)) { toast("Pick two different skills.", true); return null; }
+    return { skills: [g(1), g(2)], attr: g("a") };
+  }
+  LIVE.fpick = function () {
+    if (state.pick === "reward") { var r = rewardList(state); return '<div class="card warnbox"><p><b>Valour ' + state.valour + ': choose a Reward</b></p>' + (r.length ? '<select class="box" id="fp-r" aria-label="Reward">' + r.map(function (x) { return '<option value="' + escH(x[0]) + '">' + escH(x[1]) + " (" + REWT[x[0].split("|")[0]] + ')</option>'; }).join("") + '</select>' + act("pickr", "Take this Reward") : '<p class="note">Add some war gear first, under Hero, then Gear.</p>') + '</div>'; }
+    if (state.pick === "virtue") return '<div class="card warnbox"><p><b>Wisdom ' + state.wisdom + ': choose a Virtue</b></p><select class="box" data-pv aria-label="Virtue">' + virtueOptions(state, true) + '</select>' + virtueExtras(state, "fv") + act("pickv", "Take this Virtue", "", !pv) + '</div>';
+    return "";
+  };
+  LIVE.funder = function () {
+    return '<div class="card"><p class="note">' + (state.yule ? "At Yule, each player picks one." : "The Company picks one between you.") + ' You also get one free if someone has the matching Calling.</p>' +
+      UNDER.map(function (u) { return '<div class="und"><b>' + u[0] + '</b>' + (state.calling === u[1] ? '<i class="tag">Free with you</i>' : '<i class="tag dim">Free: ' + u[1] + '</i>') + '<span>' + u[2] + '</span></div>'; }).join("") +
+      (state.yule ? '<div class="und"><b>Heal Scars</b><i class="tag dim">Yule</i><span>5 Adventure points removes 1 Scar</span></div><div class="und"><b>Raise an Heir</b><i class="tag dim">Yule</i><span>Up to 5 Treasure and 5 Adventure points into an heir</span></div><div class="und"><b>Recount a Story</b><i class="tag dim">Yule</i><span>Swap one Distinctive Feature</span></div>' : "") + '<p class="note">Pages 121\u2013123.</p></div>';
+  };
+
+  /* ---------- buttons on those pages ---------- */
+  function undoable(msg, fn) {
+    var before = JSON.stringify(state); fn(); recompute(); sanitize(state); paint(); touch();
+    toast(msg + " Tap here to undo.", false, function () { state = fromRaw(JSON.parse(before)); paint(); touch(); toast("Undone."); });
+  }
+  function gainE(n) { state.endCur = Math.min(state.endMax || 99, state.endCur + n); }
+  function newDay() { if (state.hopeCur === 0 && state.hopeMax > 0) state.hopeCur = 1; }
+  var ACTS = {
+    vigour: ["Fatigue reduced.", function () { state.fatigue = Math.max(0, state.fatigue - state.vigour); }],
+    fat1: ["1 Fatigue removed.", function () { state.fatigue -= 1; }],
+    short: ["Rested.", function () { gainE(state.str); }],
+    night: ["A night's rest.", function () { gainE(state.wounded ? state.str : 99); newDay(); }],
+    haven: ["A night in safety.", function () { gainE(state.wounded ? state.str : 99); newDay(); state.fatigue = Math.max(0, state.fatigue - 1); }],
+    cwin: ["Success counted.", function () { state.cSucc += 1; state.cAtt -= 1; }],
+    close: ["Failure counted.", function () { state.cAtt -= 1; }],
+    cnew: ["New council.", function () { state.cSucc = 0; state.cMood = 0; state.cAtt = 4; }],
+    cintro0: ["3 attempts.", function () { state.cAtt = 3; }],
+    cintro1: ["4 attempts, plus 1 for each Tengwar.", function () { state.cAtt = 4; }],
+    hit: ["Hit taken.", function () { state.endCur = Math.max(0, state.endCur - state.hit); state.hit = 0; }],
+    knock: ["Knocked back.", function () { state.endCur = Math.max(0, state.endCur - Math.ceil(state.hit / 2)); state.hit = 0; }],
+    wound: ["Wounded.", function () { state.wounded = true; }],
+    fightover: ["Cleared.", function () { state.stance = ""; state.engaged = state.foeParry = state.fmod = state.hit = 0; }],
+    session: ["Points added.", function () { state.sp += 3; state.ap += 3; }],
+    frec: ["Hope recovered.", function () { state.hopeCur = Math.min(state.hopeMax, state.hopeCur + hopeBack()); mark("rec"); }],
+    fyule: ["Happy Yule.", function () { state.sp += state.wits; if (iv(state.age)) state.age = String(iv(state.age) + 1); mark("yule"); }],
+    scar: ["Scar healed.", function () { state.scars -= 1; state.ap -= 5; mark("scar"); }],
+    fdone: ["Phase finished. Back to the road.", function () { state.fpb = ""; state.yule = 0; }]
+  };
+  [1, 2, 3].forEach(function (n) { ACTS["shadow" + n] = ["Shadow removed.", function () { state.shadow = Math.max(0, state.shadow - n); mark("shadow"); }]; });
+  function doAct(a) {
+    if (a.indexOf("buy:") === 0) {
+      var k = a.slice(4), r = getPath(k), c = COST[r], pot = k.indexOf("skills.") === 0 ? "sp" : "ap"; if (state[pot] < c) return;
+      undoable("Rank " + (r + 1) + " bought.", function () { state[pot] -= c; setPath(k, r + 1); mark(k); if (k === "valour") state.pick = "reward"; if (k === "wisdom") { if (state.wisdom > 2 && has(state, "Hardiness")) raiseMax(state, "end", 1); state.pick = "virtue"; pv = ""; } }); return;
+    }
+    if (a === "pickr") { var rv = document.getElementById("fp-r").value; undoable("Reward taken.", function () { applyReward(state, rv); state.pick = ""; }); return; }
+    if (a === "pickv") { var x = readExtras("fv"); if (!x) return; undoable("Virtue taken.", function () { applyVirtue(state, pv, x); state.pick = ""; }); pv = ""; return; }
+    if (ACTS[a]) undoable(ACTS[a][0], ACTS[a][1]);
+  }
+  function setSeg(v) {
+    var i = v.indexOf(":"), p = v.slice(0, i), x = v.slice(i + 1); if (typeof getPath(p) === "number") x = +x;
+    if (p === "stance" && state.stance === x) x = "";
+    setPath(p, x); paint(); touch();
+  }
+  function paintLive() { Object.keys(LIVE).forEach(function (k) { each('[data-live="' + k + '"]', function (el) { var h = LIVE[k](); if (el._h !== h) { el.innerHTML = h; el._h = h; } }); }); }
+  document.addEventListener("toggle", function (e) { var k = e.target.getAttribute && e.target.getAttribute("data-keep"); if (k) keep[k] = e.target.open; }, true);
+
+  /* ================= creating a hero (pp. 28-51) ================= */
+  var LS_DR = LS + "-draft", D = null;
+  function newDraft() { return { step: 0, cult: "", set: -1, plus: "", cfav: "", p2: "", p1: "", feats: [], name: "", age: "", call: "", favs: [], enemy: "", up: {}, arms: {}, armour: "", helm: false, shield: "", rew: "", virt: "", vx: null }; }
+  try { D = Object.assign(newDraft(), JSON.parse(localStorage.getItem(LS_DR) || "{}")); } catch (e) { D = newDraft(); }
+  if (!MAKE[D.cult]) D = newDraft();
+  function keepDraft() { try { localStorage.setItem(LS_DR, JSON.stringify(D)); } catch (e) {} }
+  function lvl(cult) { return LIVING.indexOf(CULT[cult].liv); }
+  function allowed(n) { var m = MAKE[D.cult]; return !(m.no && m.no.indexOf(n) >= 0) && !(m.only && ARMS[n] && m.only.indexOf(n) < 0) && (!NEEDS[n] || lvl(D.cult) >= LIVING.indexOf(NEEDS[n])); }
+  function baseRank(k) { var a = k.split("."); if (a[0] === "skills") return sk(MAKE[D.cult].s)[a[1]]; return D.p2 === a[1] ? 2 : D.p1 === a[1] ? 1 : 0; }
+  function nowRank(k) { return baseRank(k) + (D.up[k] || 0); }
+  function costs(k) { return k[0] === "s" ? PRE_SKILL : PRE_PROF; }
+  function spent() { return Object.keys(D.up).reduce(function (t, k) { var b = baseRank(k); for (var i = 0; i < D.up[k]; i++) t += costs(k)[b + i]; return t; }, 0); }
+  function attrs() { var a = MAKE[D.cult].a[D.set].slice(); if (MAKE[D.cult].plus && D.plus) a[["str", "heart", "wits"].indexOf(D.plus)] += 1; return a; }
+  function opt(f, v, title, text, on, off) { return '<button type="button" class="opt" data-c="' + f + ':' + escH(v) + '" aria-pressed="' + !!on + '"' + (off ? " disabled" : "") + '><b>' + title + '</b>' + (text ? '<span>' + text + '</span>' : "") + '</button>'; }
+  function build(full) {
+    var s = blank(), m = MAKE[D.cult], c = CULT[D.cult], a = attrs(), cl = CALL[D.call];
+    s.name = D.name.trim(); s.age = D.age; s.culture = D.cult; s.people = c.people; s.living = c.liv; s.treasure = LIV_T[c.liv]; s.vigour = VIGOUR[c.liv]; s.blessing = m.b + ": " + m.bt;
+    s.str = a[0]; s.heart = a[1]; s.wits = a[2]; s.derive = true; s.eoff = c.e; s.hoff = c.h; s.poff = c.p; s.halveArm = D.cult === DWARVES;
+    Object.keys(SKILL_ATTR).forEach(function (k) { s.skills[k] = nowRank("skills." + k); }); PROFS.forEach(function (p) { s.prof[p[0]] = nowRank("prof." + p[0]); });
+    [D.cfav].concat(D.favs).forEach(function (k) { if (k) s.fav[k] = true; }); if (m.fav) s.fav[m.fav] = true;
+    if (cl) { s.calling = D.call; s.path = cl.p; }
+    s.features = D.feats.concat(cl ? [cl.d + (D.call === "Champion" && D.enemy ? " (" + D.enemy + ")" : "")] : []).join(", ");
+    var i = 0; PROFS.forEach(function (p) { var n = D.arms[p[0]], w = ARMS[n]; if (w && s.prof[p[0]] > 0 && allowed(n)) s.gear[i++] = { n: n, p: w[0], d: String(w[1]), i: w[2], l: String(w[3]), t: w[4] }; }); s.gearN = Math.max(1, i);
+    function put(k, n) { var x = PRESETS[k].filter(function (q) { return q[0] === n; })[0]; if (x && allowed(n)) s[k] = { n: x[0], p: x[1], l: x[2] }; }
+    put("armour", D.armour); if (D.helm) put("helm", "Helm"); put("shield", D.shield);
+    if (full) { if (rewardList(s).some(function (r) { return r[0] === D.rew; })) applyReward(s, D.rew); if (D.virt) applyVirtue(s, D.virt, D.vx || { skills: [], attr: "" }); }
+    return s;
+  }
+  function loadOf(s) { var h = function (x) { return s.halveArm ? Math.ceil(iv(x.l) / 2) : iv(x.l); }; return h(s.armour) + h(s.helm) + iv(s.shield.l) + s.gear.reduce(function (t, g) { return t + iv(g.l); }, 0); }
+  var STEPS = [
+    ["Your people", function () { return Object.keys(MAKE).map(function (c) { var m = MAKE[c]; return opt("cult", c, escH(c), "<b>" + m.b + ".</b> " + m.bt + " " + CULT[c].liv + ". Page " + m.pg + ".", D.cult === c); }).join(""); }, function () { return D.cult ? "" : "Pick a people."; }],
+    ["Attributes", function () {
+      var m = MAKE[D.cult], c = CULT[D.cult];
+      return '<p class="note">Pick one set, or roll for it. Strength is body, Heart is feeling, Wits is mind.</p>' + act("mkroll", "Roll a die for me") + '<div class="sets"><div class="shead"><span></span><span>Str</span><span>Heart</span><span>Wits</span></div>' + m.a.map(function (a, i) { return '<button type="button" class="opt" data-c="set:' + i + '" aria-pressed="' + (D.set === i) + '"><span>' + (i + 1) + '</span><b>' + a.join("</b><b>") + '</b></button>'; }).join("") + '</div>' +
+        (m.plus ? '<p class="note"><b>Kings of Men:</b> add 1 to one Attribute.</p><div class="seg">' + ATTRS.map(function (a) { return '<button type="button" data-c="plus:' + a[0] + '" aria-pressed="' + (D.plus === a[0]) + '">' + a[1] + '</button>'; }).join("") + '</div>' : "") +
+        (D.set >= 0 ? (function () { var a = attrs(); return '<p class="note">Endurance <b>' + (a[0] + c.e) + '</b> \u00b7 Hope <b>' + (a[1] + c.h) + '</b> \u00b7 Parry <b>' + (a[2] + c.p) + '</b><br>Target Numbers: Strength <b>' + (20 - a[0]) + '</b>, Heart <b>' + (20 - a[1]) + '</b>, Wits <b>' + (20 - a[2]) + '</b></p>'; })() : "");
+    }, function () { return D.set < 0 ? "Pick a set of Attributes." : MAKE[D.cult].plus && !D.plus ? "Choose the Attribute to raise." : ""; }],
+    ["Skills and weapons", function () {
+      var m = MAKE[D.cult], s = sk(m.s);
+      return '<p class="note">Your people taught you these:</p><div class="chips">' + Object.keys(s).filter(function (k) { return s[k]; }).map(function (k) { return '<span>' + SKILL_NAME[k] + ' <b>' + s[k] + '</b></span>'; }).join("") + '</div><p class="note"><b>One is Favoured.</b> Which?</p><div class="two">' + m.f.map(function (k) { return opt("cfav", k, SKILL_NAME[k], "", D.cfav === k); }).join("") + '</div><p class="note"><b>Best weapon skill</b> (rank 2):</p><div class="two">' + m.p.map(function (k) { return opt("p2", k, PROF_NAME[k], "", D.p2 === k); }).join("") + '</div><p class="note"><b>Second weapon skill</b> (rank 1):</p><div class="two">' + PROFS.filter(function (p) { return p[0] !== D.p2; }).map(function (p) { return opt("p1", p[0], p[1], "", D.p1 === p[0]); }).join("") + '</div>';
+    }, function () { return !D.cfav ? "Pick your Favoured skill." : !D.p2 || !D.p1 ? "Pick both weapon skills." : ""; }],
+    ["Who you are", function () { return '<label class="fld"><span>Name</span><input class="box" data-ci="name" value="' + escH(D.name) + '" autocomplete="off"></label><label class="fld"><span>Age</span><input class="box" data-ci="age" inputmode="numeric" value="' + escH(D.age) + '" autocomplete="off"></label><p class="note">Names and usual ages are on page ' + MAKE[D.cult].pg + ' and the page after.</p><p class="note"><b>Two Distinctive Features:</b></p><div class="two">' + MAKE[D.cult].d.split(",").map(function (f) { return opt("feat", f, f, "", D.feats.indexOf(f) >= 0); }).join("") + '</div>'; }, function () { return !D.name.trim() ? "Give your hero a name." : D.feats.length !== 2 ? "Pick two Features." : ""; }],
+    ["Your Calling", function () {
+      return Object.keys(CALL).map(function (c) { var x = CALL[c]; return opt("call", c, c, x.t + " Gives " + x.d + ". Shadow Path: " + x.p + ".", D.call === c); }).join("") +
+        (D.call ? '<p class="note"><b>Two more Favoured skills:</b></p><div class="two">' + CALL[D.call].f.map(function (k) { return opt("fav", k, SKILL_NAME[k], D.cfav === k ? "Already Favoured" : "", D.favs.indexOf(k) >= 0, D.cfav === k); }).join("") + '</div>' : "") +
+        (D.call === "Champion" ? '<p class="note"><b>Enemy-lore:</b> which enemy do you know?</p><div class="two">' + ENEMIES.map(function (e) { return opt("enemy", e, e, "", D.enemy === e); }).join("") + '</div>' : "");
+    }, function () { return !D.call ? "Pick a Calling." : D.favs.length !== 2 ? "Pick two Favoured skills." : D.call === "Champion" && !D.enemy ? "Pick an enemy." : ""; }],
+    ["Previous experience", function () {
+      var left = 10 - spent(), row = function (k, n) { var r = nowRank(k), c = costs(k)[r], up = D.up[k] || 0; return '<div class="trow"><span>' + n + ' <i>' + r + (up ? " (+" + up + ")" : "") + '</i></span><span class="tb"><button type="button" class="actbtn sm" data-c="down:' + k + '"' + (up ? "" : " disabled") + ' aria-label="Lower ' + n + '">\u2212</button><button type="button" class="actbtn sm" data-c="up:' + k + '"' + (c && c <= left ? "" : " disabled") + '>' + (c ? "+1 for " + c : "Full") + '</button></span></div>'; };
+      return '<p class="sticky"><b>' + left + '</b> of 10 points left</p><p class="note"><b>Weapon skills</b></p>' + PROFS.map(function (p) { return row("prof." + p[0], p[1]); }).join("") + '<p class="note"><b>Skills</b></p>' + Object.keys(SKILL_ATTR).map(function (k) { return row("skills." + k, SKILL_NAME[k] + ([D.cfav].concat(D.favs).indexOf(k) >= 0 ? " \u2605" : "")); }).join("");
+    }, function () { return ""; }],
+    ["War gear", function () {
+      var o = '<p class="note">One weapon for each weapon skill you have, and any armour, helm and shield. Heavy gear tires you sooner.</p>';
+      PROFS.forEach(function (p) { if (nowRank("prof." + p[0]) > 0) o += '<label class="fld"><span>' + p[1] + '</span><select class="box" data-cs="arms.' + p[0] + '"><option value="">None</option>' + Object.keys(ARMS).filter(function (n) { return ARMS[n][0] === p[0] && allowed(n); }).map(function (n) { var w = ARMS[n]; return '<option value="' + n + '"' + (D.arms[p[0]] === n ? " selected" : "") + '>' + n + ": damage " + w[1] + ", Injury " + w[2] + ", Load " + w[3] + '</option>'; }).join("") + '</select></label>'; });
+      [["armour", "Armour"], ["shield", "Shield"]].forEach(function (x) { o += '<label class="fld"><span>' + x[1] + '</span><select class="box" data-cs="' + x[0] + '"><option value="">None</option>' + PRESETS[x[0]].map(function (q) { var ok = allowed(q[0]); return '<option value="' + q[0] + '"' + (D[x[0]] === q[0] ? " selected" : "") + (ok ? "" : " disabled") + '>' + q[0] + ": " + (x[0] === "armour" ? "Protection " : "Parry +") + q[1] + ", Load " + q[2] + (ok ? "" : NEEDS[q[0]] && lvl(D.cult) < LIVING.indexOf(NEEDS[q[0]]) ? " (needs " + NEEDS[q[0]] + " living)" : " (not for your people)") + '</option>'; }).join("") + '</select></label>'; });
+      o += opt("helm", "x", "Helm", "Protection +1d, Load 4", D.helm);
+      var s = build(false), l = loadOf(s), e = s.str + s.eoff; return o + '<p class="note' + (l >= e - 6 ? " warnline" : "") + '">Load <b>' + l + '</b>. You will be Weary once Endurance falls from ' + e + ' to ' + l + '.</p>';
+    }, function () { return ""; }],
+    ["Reward and Virtue", function () {
+      var s = build(false), r = rewardList(s);
+      return '<label class="fld"><span>Reward</span><select class="box" data-cs="rew"><option value="">Choose\u2026</option>' + r.map(function (x) { return '<option value="' + escH(x[0]) + '"' + (D.rew === x[0] ? " selected" : "") + '>' + escH(x[1]) + " (" + REWT[x[0].split("|")[0]] + ')</option>'; }).join("") + '</select></label>' + (r.length ? "" : '<p class="note">Go back and pick some gear first.</p>') +
+        '<label class="fld"><span>Virtue</span><select class="box" data-cv>' + (pv = D.virt, virtueOptions(s, false)) + '</select></label>' + virtueExtras(s, "cv");
+    }, function () { return !rewardList(build(false)).some(function (r) { return r[0] === D.rew; }) ? "Pick a Reward." : !D.virt ? "Pick a Virtue." : ""; }],
+    ["Ready", function () {
+      var s = build(true), e = s.str + s.eoff + s.ebon, h = s.heart + s.hoff + s.hbon, p = s.wits + s.poff + s.pbon + iv(s.shield.p);
+      return '<p class="bigname">' + escH(s.name) + '</p><p>' + escH(s.culture) + ", " + s.calling + '</p><p>Endurance <b>' + e + '</b> \u00b7 Hope <b>' + h + '</b> \u00b7 Parry <b>' + p + '</b> \u00b7 Load <b>' + loadOf(s) + '</b></p><p><b>Features:</b> ' + escH(s.features) + '</p><p><b>Favoured:</b> ' + Object.keys(SKILL_ATTR).filter(function (k) { return s.fav[k]; }).map(function (k) { return SKILL_NAME[k]; }).join(", ") + '</p><p>' + escH(s.virtues).replace(/\n/g, "<br>") + '</p>' + (spent() < 10 ? '<p class="note warnline">You still have ' + (10 - spent()) + ' experience points to spend.</p>' : "") + '<p class="note">Anything can still be changed on the sheet afterwards.</p>';
+    }, function () { return ""; }]
   ];
-  var main = document.getElementById("main"), tabsEl = document.getElementById("tabs");
-  TABS.forEach(function (t) {
-    var p = document.createElement("section"); p.className = "panel"; p.id = "p-" + t[0]; p.hidden = true; p.innerHTML = t[3](); main.appendChild(p);
+  function createPanel() { return '<div data-create></div>'; }
+  function paintCreate() {
+    var el = document.querySelector("[data-create]"); if (!el) return;
+    if (!D.cult) D.step = 0; D.step = Math.max(0, Math.min(STEPS.length - 1, D.step));
+    var st = STEPS[D.step], why = st[2](), last = D.step === STEPS.length - 1;
+    el.innerHTML = '<div class="panel">' + sect("create a hero") + '<div class="prog" aria-label="Step ' + (D.step + 1) + ' of ' + STEPS.length + '">' + STEPS.map(function (x, i) { return '<i' + (i <= D.step ? ' class="on"' : "") + '></i>'; }).join("") + '</div><div class="card"><p class="bigname">' + (D.step + 1) + ". " + st[0] + '</p>' + st[1]() + '</div><p class="note" id="mk-why">' + why + '</p><div class="btnrow">' +
+      (D.step ? act("mkback", "Back") : act("mkcancel", "Fill in the sheet myself")) + (last ? act("mkdone", "Make this hero", "dangerbtn") : act("mknext", "Next", "dangerbtn", !!why)) + '</div></div>';
+  }
+  function toggle2(list, v) { var i = list.indexOf(v); if (i >= 0) list.splice(i, 1); else { if (list.length > 1) list.shift(); list.push(v); } }
+  function createClick(v) {
+    var i = v.indexOf(":"), f = v.slice(0, i), x = v.slice(i + 1);
+    if (f === "cult" && x !== D.cult) { var n = D.name, a = D.age; D = newDraft(); D.name = n; D.age = a; D.cult = x; }
+    else if (f === "set") D.set = +x;
+    else if (f === "p2") { D.p2 = x; if (D.p1 === x) D.p1 = ""; D.up = {}; }
+    else if (f === "p1") { D.p1 = x; D.up = {}; }
+    else if (f === "cfav") { D.cfav = x; D.favs = D.favs.filter(function (k) { return k !== x; }); D.virt = ""; }
+    else if (f === "call") { if (D.call !== x) { D.call = x; D.favs = []; D.enemy = ""; D.virt = ""; } }
+    else if (f === "fav") { toggle2(D.favs, x); D.virt = ""; }
+    else if (f === "feat") toggle2(D.feats, x);
+    else if (f === "up") D.up[x] = (D.up[x] || 0) + 1;
+    else if (f === "down") { D.up[x] -= 1; if (!D.up[x]) delete D.up[x]; }
+    else if (f === "helm") D.helm = !D.helm;
+    else D[f] = x;
+    keepDraft(); paintCreate();
+  }
+  async function createAct(a) {
+    if (a === "mkroll") { D.set = Math.floor(Math.random() * 6); keepDraft(); paintCreate(); toast("You rolled a " + (D.set + 1) + "."); return; }
+    if (a === "mkcancel") { showTab("hero"); return; }
+    if (a === "mkback") { D.step -= 1; keepDraft(); paintCreate(); window.scrollTo(0, 0); return; }
+    if (a === "mknext") {
+      if (STEPS[D.step][0] === "Reward and Virtue") { pv = D.virt; var x = readExtras("cv"); if (!x) return; D.vx = x; }
+      D.step += 1; keepDraft(); paintCreate(); window.scrollTo(0, 0); return;
+    }
+    if (a === "mkdone") {
+      if (hasData()) {
+        var ok = await confirmSheet({ q: "Replace the hero on this phone?", sub: "The old one is kept for 30 days, so you can swap back under Hero, then Company.", yes: "Use the new hero", no: "Not yet" });
+        if (!ok) return; if (!stash()) { toast("Not enough room to keep an undo copy. Save a backup file first.", true); return; }
+      }
+      var s = build(true); D = newDraft(); try { localStorage.removeItem(LS_DR); } catch (e) {}
+      applyState(s, ""); showTab("play"); toast("Welcome, " + s.name + ". Your adventure begins.");
+    }
+  }
+
+  /* Five main tabs. "Hero" holds the everyday sheet, split into five smaller pages. */
+  var SUBS = [["play", "Stats", playPanel], ["skills", "Skills", skillsPanel], ["gear", "Gear", gearPanel], ["hero", "Story", heroPanel], ["company", "Company", companyPanel]];
+  var MAINS = [
+    ["me", "Hero", '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/>'],
+    ["journey", "Journey", '<path d="M9 4L3 6.5v14L9 18l6 2.5 6-2.5V4l-6 2.500z"/><path d="M9 4v14M15 6.500v14"/>', journeyPanel],
+    ["council", "Council", '<path d="M4 5h16v10H10l-4 4v-4H4z"/><path d="M8 9h8M8 12h5"/>', councilPanel],
+    ["combat", "Combat", '<path d="M4 4l11 11M20 4L9 15M13 17l4-4M11 17l-4-4M17 17l3 3M7 17l-3 3"/>', combatPanel],
+    ["fellow", "Fellowship", '<path d="M12 3c3 4 5 6 5 9.500a5 5 0 0 1-10 0C7 10 9 9 12 3z"/><path d="M4 21h16"/>', fellowPanel]
+  ];
+  var LEAVES = SUBS.concat(MAINS.slice(1).map(function (m) { return [m[0], m[1], m[3]]; }), [["create", "Create", createPanel]]);
+  var main = document.getElementById("main"), tabsEl = document.getElementById("tabs"), subEl = document.createElement("div");
+  subEl.className = "subnav"; subEl.setAttribute("role", "group"); subEl.setAttribute("aria-label", "Hero pages");
+  subEl.innerHTML = SUBS.map(function (t) { return '<button type="button" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join(""); main.appendChild(subEl);
+  LEAVES.forEach(function (t) { var p = document.createElement("section"); p.className = "panel leaf"; p.id = "p-" + t[0]; p.hidden = true; p.innerHTML = t[2](); main.appendChild(p); });
+  MAINS.forEach(function (t) {
     var b = document.createElement("button"); b.type = "button"; b.className = "tab"; b.setAttribute("data-tab", t[0]);
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + t[2] + '</svg>' + t[1]; tabsEl.appendChild(b);
   });
@@ -524,7 +983,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     var kind = path.split(".")[0], key = path.split(".")[1], rank = getPath(path), attr = kind === "prof" ? "str" : SKILL_ATTR[key], t = tn(attr), s;
     s = rank > 0 ? "Roll <b>" + rank + "</b> Success " + (rank === 1 ? "die" : "dice") + " and the Feat die" : "<b>No</b> Success dice: roll just the Feat die";
     if (kind === "skills" && state.fav[key]) s += " (Favoured: roll the Feat die twice and keep the higher)";
-    if (t == null) s += ". Enter your " + ATTR_NAME[attr] + " rating on the Play tab for the target number.";
+    if (t == null) s += ". Enter your " + ATTR_NAME[attr] + " rating on the Stats page for the target number.";
     else s += kind === "prof" ? ". Target Number <b>" + t + "</b> plus the target's Parry." : ". Target Number <b>" + t + "</b> (" + ATTR_NAME[attr] + " " + state[attr] + ").";
     if (weary()) s += " You are Weary: Success dice showing 1\u20133 count as 0.";
     if (miserable()) s += " You are Miserable: the Eye on the Feat die is an automatic failure.";
@@ -564,14 +1023,14 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     document.getElementById("c-wnd").setAttribute("aria-pressed", state.wounded ? "true" : "false");
     var nm = state.name.trim(), sub = [state.culture.trim(), state.calling.trim()].filter(Boolean).join(" \u00b7 ");
     document.getElementById("hname").innerHTML = escH(nm || "Unnamed hero") + (sub ? ' <span class="hsub">' + escH(sub) + '</span>' : "");
-    document.getElementById("badges").innerHTML = (uc ? '<span class="badge">Unconscious</span>' : "") + (w ? '<span class="badge">Weary</span>' : "") + (m ? '<span class="badge">Miserable</span>' : "") + (state.wounded ? '<span class="badge">Wounded</span>' : "");
+    document.getElementById("badges").innerHTML = (uc ? '<span class="badge">Unconscious</span>' : "") + (w ? '<span class="badge">Weary</span>' : "") + (m ? '<span class="badge">Miserable</span>' : "") + (shadowFull() ? '<span class="badge">Ill-favoured</span>' : "") + (state.wounded ? '<span class="badge">Wounded</span>' : "");
     /* gear rows: show the weapons in use, plus what each one rolls */
     var last = -1; state.gear.forEach(function (g, i) { if (g.n || g.p || g.d || g.i || g.l || g.t) last = i; });
     var shown = Math.max(state.gearN, last + 1);
     each("[data-wrow]", function (r) {
       var i = +r.getAttribute("data-wrow"); r.hidden = i >= shown;
       var g = state.gear[i], d = r.querySelector("[data-wdet]");
-      if (g.p) { d.hidden = false; d.innerHTML = diceText("prof." + g.p); } else d.hidden = true;
+      if (g.p && g.p !== "brawl") { d.hidden = false; d.innerHTML = diceText("prof." + g.p); } else d.hidden = true;
     });
     document.getElementById("addgear").hidden = shown >= MAXG;
     var lastT = -1; state.travel.forEach(function (x, i) { if (x.trim()) lastT = i; });
@@ -582,7 +1041,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       if (on) d.innerHTML = diceText(p);
       var b = document.querySelector('[data-open="' + p + '"]'); if (b) b.setAttribute("aria-expanded", on ? "true" : "false");
     });
-    paintPhoto(); paintBackup();
+    paintPhoto(); paintBackup(); paintLive();
     each("textarea", grow);
   }
   function grow(el) { el.style.height = "auto"; el.style.height = Math.max(70, el.scrollHeight + 2) + "px"; }
@@ -595,11 +1054,17 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   /* ---------- tabs ---------- */
   var tab = "play";
   try { tab = localStorage.getItem(LS_TAB) || "play"; } catch (e) {}
+  var lastSub = "play";
+  function isSub(t) { return SUBS.some(function (x) { return x[0] === t; }); }
   function showTab(t) {
-    if (!TABS.some(function (x) { return x[0] === t; })) t = "play";
-    tab = t;
-    each(".panel", function (p) { p.hidden = p.id !== "p-" + t; });
-    each(".tab", function (b) { b.setAttribute("aria-selected", b.getAttribute("data-tab") === t ? "true" : "false"); });
+    if (t === "me") t = lastSub;
+    if (!LEAVES.some(function (x) { return x[0] === t; })) t = "play";
+    if (isSub(t)) lastSub = t;
+    tab = t; document.documentElement.setAttribute("data-page", t);
+    each(".leaf", function (p) { p.hidden = p.id !== "p-" + t; });
+    each(".tab", function (b) { var k = b.getAttribute("data-tab"); b.setAttribute("aria-selected", k === t || (k === "me" && isSub(t)) ? "true" : "false"); });
+    subEl.hidden = !isSub(t); each(".subnav button", function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-tab") === t ? "true" : "false"); });
+    if (t === "create") paintCreate();
     try { localStorage.setItem(LS_TAB, t); } catch (e) {}
     each("#p-" + t + " textarea", grow);
     window.scrollTo(0, 0);
@@ -717,13 +1182,13 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     return v === "" || v === 0 || v === false ? undefined : v;
   }
   function heroCode() {
-    var s = slim(state) || {}; delete s.notes;
+    var s = slim(state) || {}; ["notes", "fpb", "pick", "engaged", "foeParry", "fmod", "hit", "yule", "cGoal", "cSucc", "cAtt", "cMood"].forEach(function (k) { delete s[k]; });
     var bytes = new TextEncoder().encode(JSON.stringify({ app: "fellowship-sheet", format: 1, saved: new Date().toISOString(), state: s })), b = "";
     bytes.forEach(function (x) { b += String.fromCharCode(x); });
     return "HERO1." + btoa(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") + ".";
   }
   async function sendHero() {
-    if (!state.name.trim()) { toast("Give your hero a name first, on the Hero tab.", true); return; }
+    if (!state.name.trim()) { toast("Give your hero a name first, under Story.", true); return; }
     var code = heroCode();
     if (navigator.share) { try { await navigator.share({ title: state.name, text: code }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
     if (await copyText(code)) toast("Hero copied. Paste it in a message to your Loremaster."); else toast("Couldn't copy. Send a backup file instead.", true);
@@ -738,7 +1203,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (await copyText(backupJson())) { markBackup(); toast("Backup copied. Paste it somewhere safe."); } else toast("Couldn't copy. Use Save backup file instead.", true);
   }
   function applyState(ns, np) {
-    state = fromRaw(ns); photo = typeof np === "string" && np.indexOf("data:image/") === 0 && np.length < 900000 ? np : "";
+    state = fromRaw(ns); recompute(); photo = typeof np === "string" && np.indexOf("data:image/") === 0 && np.length < 900000 ? np : "";
     lsSave(); savePhoto(); openRow = null; paint();
   }
   async function importObject(obj) {
@@ -770,7 +1235,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       var ok = await confirmSheet({ q: "Start a new hero?", sub: "This clears the whole sheet and the photo. You can swap the old hero back for the next 30 days.", yes: "Clear the sheet", no: "Keep this hero" });
       if (!ok) return;
       if (!stash()) { toast("Not enough room to keep an undo copy. Save a backup file first.", true); return; }
-      applyState(blank(), ""); showTab("hero"); toast("Cleared. You can swap the old hero back under Keep it safe.");
+      applyState(blank(), ""); D = newDraft(); keepDraft(); showTab("create"); toast("Cleared. You can swap the old hero back under Company.");
     })();
   });
   document.addEventListener("change", function (e) {
@@ -807,6 +1272,9 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   /* ---------- events ---------- */
   document.addEventListener("click", function (e) {
     var t = e.target, el;
+    if ((el = t.closest("[data-act]"))) { var da = el.getAttribute("data-act"); if (da.indexOf("mk") === 0) createAct(da); else doAct(da); return; }
+    if ((el = t.closest("[data-set]"))) { setSeg(el.getAttribute("data-set")); return; }
+    if ((el = t.closest("[data-c]"))) { createClick(el.getAttribute("data-c")); return; }
     if ((el = t.closest("[data-tab]"))) { showTab(el.getAttribute("data-tab")); return; }
     if ((el = t.closest("[data-step]"))) { var p = el.getAttribute("data-step"); setNum(p, getPath(p) + parseInt(el.getAttribute("data-d"), 10)); return; }
     if ((el = t.closest("[data-pip]"))) {
@@ -831,9 +1299,10 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (t.closest("#print-open")) { buildPrint(); window.print(); return; }
   });
   document.addEventListener("input", function (e) {
+    if (e.target.hasAttribute("data-ci")) { D[e.target.getAttribute("data-ci")] = e.target.value; keepDraft(); var why = STEPS[D.step][2](), nx = document.querySelector('[data-act="mknext"]'); document.getElementById("mk-why").textContent = why; if (nx) nx.disabled = !!why; return; }
     var el = e.target, k = el.getAttribute && el.getAttribute("data-k"), n = el.getAttribute && el.getAttribute("data-n");
     if (n) {
-      var v = parseInt(String(el.value).replace(/[^\d]/g, ""), 10);
+      var v = parseInt(String(el.value).replace(/[^\d-]/g, ""), 10);
       var r = rng(n), old = getPath(n); v = isNaN(v) ? 0 : Math.max(r[0], Math.min(r[1], v));
       setPath(n, v);
       if (n === "endMax" && (state.endCur === old || old === 0)) state.endCur = v;
@@ -849,6 +1318,10 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     touch();
   });
   document.addEventListener("change", function (e) {
+    var q = e.target;
+    if (q.hasAttribute("data-pv")) { pv = q.value; paint(); return; }
+    if (q.hasAttribute("data-cv")) { D.virt = q.value; D.vx = null; keepDraft(); paintCreate(); return; }
+    if (q.hasAttribute("data-cs")) { var c = q.getAttribute("data-cs").split("."); if (c[1]) D[c[0]][c[1]] = q.value; else D[c[0]] = q.value; if (c[0] !== "rew") D.rew = ""; keepDraft(); paintCreate(); return; }
     var el = e.target, k = el.getAttribute && el.getAttribute("data-k"), n = el.getAttribute && el.getAttribute("data-n");
     if (n) { el.value = String(getPath(n)); return; }
     if (el.hasAttribute && el.hasAttribute("data-culture")) {
@@ -873,12 +1346,15 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   /* typing in text boxes only needs the headline and rolls refreshed */
   function paintLight() { var a = document.activeElement; paint(); if (a && a.focus && document.activeElement !== a) a.focus(); }
 
+  /* the sub-menu sticks just under the header, whatever its height */
+  if (window.ResizeObserver) new ResizeObserver(function () { document.documentElement.style.setProperty("--toph", document.getElementById("top").offsetHeight + "px"); }).observe(document.getElementById("top"));
+
   /* ---------- offline ---------- */
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
   }
 
-  paint(); showTab(tab);
+  paint(); showTab(!hasData() ? "create" : tab === "create" && !D.cult ? "play" : tab);
   setStatus("Saved on this device");
 })();
 </script>

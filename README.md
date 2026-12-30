@@ -4,23 +4,34 @@ Two linked, unofficial tools for playing The One Ring (second edition) at the ta
 
 - `index.html`: the front page, with a button for each
 - `ring.html`: the hero sheet, for players' phones
+- `map.html`: the players' map. It shows only what is printed, plus a route if the Loremaster sends one
 - `loremaster.html`: rules reference, dice, combat, journeys and party, for the Loremaster
 
 There is no server. Everything is saved in the browser it was typed into.
 
 ## Getting heroes to the Loremaster
 
-1. Player: **Company** tab, **Send hero to Loremaster**, then send the message.
+1. Player: **Hero**, then **Company**, **Send hero to Loremaster**, then send the message.
 2. Loremaster: **Party & Notes**, **Import heroes**, paste, **Import pasted heroes**.
 3. Press **Send** on a hero to put them in combat with their real Endurance, Load, Hope and Parry.
 
 Heroes are matched by name. Importing one again updates it. Several can be pasted at once, and backup files work too. It is a snapshot, not a live link, so changes made by the Loremaster do not go back to the player's phone.
+
+## Rules used
+
+Core rulebook, second edition, with the official errata applied. Foes marked “Home-made” and the weather table are not from the book. Hard terrain on the journey map is a guess read from the drawings; land types, Perilous Areas and roads are read from the map. All of it can be edited in the app.
+
+`map-data.js` holds the map's hexes.
 
 ## Publishing on GitHub Pages
 
 Upload the files, then Settings, Pages, Deploy from a branch, `main`, `/ (root)`.
 
 After changing any file, raise the number in `CACHE` at the top of `sw.js` so phones fetch the new version.
+
+## The Loremaster password
+
+The Loremaster page asks for a password once per device. It is there to stop players wandering in; it is not real security, because the page is public. How to change it is explained in a comment near the top of `loremaster.html`.
 
 ## Changing the look of loremaster.html
 
