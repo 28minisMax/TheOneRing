@@ -54,7 +54,7 @@ function networkFirst(req) {
       return res;
     }).catch(function () {
       return cache.match(req, { ignoreSearch: true }).then(function (hit) {
-        return hit || cache.match("index.html");
+        return hit || cache.match("ring.html");
       }).then(function (hit) { return hit || Response.error(); });
     });
   });
