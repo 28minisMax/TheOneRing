@@ -19,6 +19,10 @@ With the live link on, the Loremaster can show chosen foes, ask for stances each
 
 Heroes are matched by name. Importing one again updates it. Several can be pasted at once, and backup files work too. This is a snapshot, so changes made by the Loremaster do not go back to the player's phone.
 
+## Your campaign's safety
+
+The Loremaster's campaign lives only in that browser. **Menu**, **Export campaign** saves a copy, and a red dot on Menu means it has been more than a week.
+
 ## Rules used
 
 Core rulebook, second edition, with the official errata applied. Foes marked “Home-made” and the weather table are not from the book. Hard terrain on the journey map is a guess read from the drawings; land types, Perilous Areas and roads are read from the map. All of it can be edited in the app.

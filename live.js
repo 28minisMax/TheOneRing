@@ -69,5 +69,14 @@ window.Live = (function () {
     return function () { dead = true; clearInterval(beat); clearTimeout(timer); document.removeEventListener("visibilitychange", wake); window.removeEventListener("online", open); if (es) es.close(); };
   }
 
-  return { ready: ok, wrong: !!raw && !ok, newRoom: newRoom, newId: newId, cleanCode: cleanCode, get: get, put: put, drop: drop, listen: listen, onWrite: function (f) { onWrite = f; } };
+  /* keep the screen on during a session, where the browser allows it */
+  var awake = false, lock = null;
+  function hold() {
+    if (!awake || lock || !navigator.wakeLock || document.visibilityState !== "visible") return;
+    lock = "asking"; navigator.wakeLock.request("screen").then(function (l) { lock = l; l.addEventListener("release", function () { lock = null; }); if (!awake) l.release(); }, function () { lock = null; });
+  }
+  function keepAwake(on) { awake = !!on; if (awake) hold(); else if (lock && lock.release) lock.release(); }
+  document.addEventListener("visibilitychange", hold); document.addEventListener("click", hold);
+
+  return { canStayAwake: !!navigator.wakeLock, keepAwake: keepAwake, ready: ok, wrong: !!raw && !ok, newRoom: newRoom, newId: newId, cleanCode: cleanCode, get: get, put: put, drop: drop, listen: listen, onWrite: function (f) { onWrite = f; } };
 })();

@@ -11,6 +11,8 @@
   <link rel="apple-touch-icon" href="ring-apple-touch.png" />
   <link rel="stylesheet" href="loremaster.css" />
   <style>
+    .ring-token { cursor: grab; touch-action: none; } .ring-token.dragging { opacity: .3; } .ring-ghost { pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
+    .ring-over > rect { stroke: #1e352f; stroke-width: 4; } .ring-over > circle:nth-of-type(2) { stroke: #ffd166; stroke-width: 5; } .ring-link { stroke: #8b2626; stroke-width: 2; stroke-dasharray: 5 4; opacity: .55; pointer-events: none; }
     html.locked body > *:not(#gate) { display: none !important; }
     html:not(.locked) #gate { display: none; }
   </style>
@@ -105,6 +107,7 @@
     </form>
     <div class="space-y-2 border-t border-bronze/40 pt-3">
       <h3 class="font-bold text-forest text-sm">The whole Company</h3>
+      <div id="ld-company" class="space-y-1.5"></div>
       <div class="grid grid-cols-2 gap-1.5"><button type="button" data-all="short" class="py-1.5 rounded border border-bronze bg-white text-forest font-bold">Short rest</button><button type="button" data-all="night" class="py-1.5 rounded border border-bronze bg-white text-forest font-bold">Night's rest</button><button type="button" data-all="haven" class="py-1.5 rounded border border-bronze bg-white text-forest font-bold">Safe refuge</button><button type="button" data-all="arrive" class="py-1.5 rounded border border-bronze bg-white text-forest font-bold">Journey's end</button></div>
       <div id="ld-fel" class="grid grid-cols-2 gap-1.5"></div>
       <button id="ld-end" type="button" class="w-full py-1.5 rounded border border-bronze bg-white text-forest font-bold">End of session: +3 Skill, +3 Adventure</button>
@@ -160,7 +163,7 @@
         <button id="live-pill" type="button" class="hidden px-2.5 py-1.5 rounded bg-bronze text-forest font-bold" title="Requests from players, and things to send them"><span id="live-pill-t"></span> <span id="live-pill-n" class="hidden ml-1 px-1.5 rounded-full bg-crimson text-white"></span></button>
         <span id="save-status" class="text-parchment/70 hidden sm:inline">Auto-saved</span>
         <details id="top-menu" class="relative">
-          <summary class="list-none cursor-pointer px-2.5 py-1.5 rounded border border-bronze/60 text-parchment hover:bg-forestLight transition font-semibold">Menu ▾</summary>
+          <summary class="list-none cursor-pointer px-2.5 py-1.5 rounded border border-bronze/60 text-parchment hover:bg-forestLight transition font-semibold">Menu ▾<span id="menu-dot" class="hidden ml-1.5 inline-block w-2 h-2 rounded-full bg-crimson align-middle" title="Your campaign needs a backup"></span></summary>
           <div class="absolute left-0 lg:left-auto lg:right-0 top-full mt-2 z-50 w-56 p-1.5 rounded-lg border border-bronze bg-forest shadow-xl flex flex-col gap-0.5">
         <button id="export-json-btn" class="w-full text-left px-3 py-2 rounded text-parchment hover:bg-forestLight transition" title="Export campaign to JSON">
           Export campaign
@@ -460,11 +463,11 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="font-serif font-bold text-base text-forest">Combat Stance Ring</h3>
-              <p class="text-xs text-inkMuted">Click a token to select it, then click a stance band to move it.</p>
+              <p class="text-xs text-inkMuted">Drag a token to a stance. Drag a foe onto a hero to pair them up. You can also tap a token, then tap a stance.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <span class="px-2.5 py-1 rounded bg-parchmentDark border border-bronze/40">
-                Selected: <strong id="ring-selected-name" class="text-forest">None (click any token below)</strong>
+                Selected: <strong id="ring-selected-name" class="text-forest">None</strong>
               </span>
               <span id="ring-rearward-warning" class="hidden px-2.5 py-1 rounded bg-crimson/10 border border-crimson/50 text-crimson font-semibold"></span>
             </div>
@@ -701,6 +704,8 @@
               </div>
             </div>
           </details>
+
+          <div id="company-box" class="rounded border border-bronze/50 bg-parchmentDark/50 p-3 text-xs grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 
           <div id="party-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
         </div>
@@ -1037,6 +1042,8 @@
         round: 1,
         phase: 'Close Combat',
         council: { successes: 0, goal: 6, attempts: 4, introNote: '' },
+        fellow: { spent: 0, bonus: 0 },
+        eye: { on: true, add: 0, famous: 0, region: 'auto', wizard: false, discreet: false, renown: false, hunted: false },
         combatants: [
           { id: 'c1', name: 'Aldor the Ranger', side: 'Hero', stance: 'Open', endurance: 24, maxEndurance: 24, load: 10, resolve: 12, parry: 16, wounded: false, notes: 'Inspired: Bold' },
           { id: 'c2', ...structuredClone(ADVERSARY_PRESETS.orc) }
@@ -1093,6 +1100,9 @@
           if (e.name) o.name = text(e.name);
           if (e.note) o.note = text(e.note);
         }
+        merged.fellow = { spent: Math.max(0, num(parsed.fellow?.spent)), bonus: Math.max(-9, Math.min(9, num(parsed.fellow?.bonus))) };
+        const eye = parsed.eye && typeof parsed.eye === 'object' ? parsed.eye : {}; merged.eye = { on: eye.on !== false, add: num(eye.add), famous: Math.max(0, num(eye.famous)), region: ['auto', 'b', 'w', 'd'].includes(eye.region) ? eye.region : 'auto' };
+        for (const k of ['wizard', 'discreet', 'renown', 'hunted']) merged.eye[k] = !!eye[k];
         merged.round = Math.max(1, num(parsed.round, 1));
         merged.notes = text(parsed.notes);
         merged.mapOverlay = { ...base.mapOverlay };
@@ -1354,7 +1364,49 @@
       // ---------- 2. Combat Helper ----------
       let selectedRingTokenId = null;
 
+
+      // Stances, wherever they are changed. A connected player's phone is told too.
+      function setStance(c, stance) {
+        if (!c || c.stance === stance) return; c.stance = stance; followHero(c);
+        const h = c.side === 'Hero' && liveOf(c); if (h) { h.stance = stance; tell(h, 'pos', { s: stance }); }
+        saveState(); renderCombat();
+      }
+      // Foes in a melee move with the hero they are fighting.
+      function followHero(c) { if (c.side === 'Hero' && c.stance !== 'Rearward') state.combatants.forEach(f => { if (f.side !== 'Hero' && f.targetId === c.id && f.stance !== 'Rearward') f.stance = c.stance; }); }
+      function engage(foe, hero) {
+        foe.targetId = hero.id; if (hero.stance !== 'Rearward') foe.stance = hero.stance; saveState(); renderCombat();
+        const n = state.combatants.filter(f => f.side !== 'Hero' && f.targetId === hero.id && f.endurance > 0).length;
+        showToast(n > 3 ? `${foe.name} is on ${hero.name}, but that makes ${n}. At most 3 foes (or 2 large ones) can fight one hero.` : `${foe.name} is fighting ${hero.name}.`, n > 3 ? 'error' : 'info');
+      }
+      // Drag a token to a stance, or onto somebody on the other side to pair them up.
+      let ringDrag = null, ringStale = false;
+      function ringPoint(svg, e) { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse()); return p; }
+      function ringUnder(svg, e) {
+        const els = document.elementsFromPoint(e.clientX, e.clientY).map(x => x.closest?.('.ring-token, .ring-stance-zone')).filter(x => x && x !== ringDrag.tok && svg.contains(x)), me = state.combatants.find(c => c.id === ringDrag.id); if (!me) return null;
+        const mate = els.find(x => { const c = state.combatants.find(y => y.id === x.dataset.id); return c && (c.side === 'Hero') !== (me.side === 'Hero'); });
+        return mate || els.find(x => x.dataset.stance && (x.dataset.side === 'Hero') === (me.side === 'Hero')) || null;
+      }
+      function startRingDrag(svg, tok, e) {
+        if (e.button) return; const p = ringPoint(svg, e); ringDrag = { id: tok.dataset.id, tok, x: p.x, y: p.y, sx: e.clientX, sy: e.clientY, on: false, over: null };
+        const move = ev => {
+          if (!ringDrag || ev.pointerId !== e.pointerId) return;
+          if (!ringDrag.on) { if (Math.hypot(ev.clientX - ringDrag.sx, ev.clientY - ringDrag.sy) < 6) return; ringDrag.on = true; ringDrag.ghost = svg.appendChild(tok.cloneNode(true)); ringDrag.ghost.removeAttribute('data-id'); ringDrag.ghost.setAttribute('class', 'ring-ghost'); tok.classList.add('dragging'); }
+          const q = ringPoint(svg, ev); ringDrag.ghost.setAttribute('transform', `translate(${q.x - ringDrag.x} ${q.y - ringDrag.y})`);
+          const u = ringUnder(svg, ev); if (u !== ringDrag.over) { ringDrag.over?.classList.remove('ring-over'); u?.classList.add('ring-over'); ringDrag.over = u; }
+        };
+        const end = ev => {
+          if (ev.pointerId !== e.pointerId) return; window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end);
+          const d = ringDrag; const u = d.on && ev.type === 'pointerup' ? ringUnder(svg, ev) : null; ringDrag = null; if (!d.on && !ringStale) return; // a plain tap: the click handler selects it
+          ringStale = false; const c = state.combatants.find(x => x.id === d.id), t = u?.dataset.id && state.combatants.find(x => x.id === u.dataset.id);
+          if (d.on) { selectedRingTokenId = null; ringSkip = Date.now(); }
+          if (c && t) c.side === 'Hero' ? engage(t, c) : engage(c, t); else if (c && u) { if (c.stance !== u.dataset.stance) { setStance(c, u.dataset.stance); showToast(`${c.name}: ${c.stance}`); } else renderCombatRing(); } else renderCombatRing();
+        };
+        window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+      }
+      let ringSkip = 0;
+      document.getElementById('combat-ring-svg').addEventListener('touchmove', e => { if (ringDrag) e.preventDefault(); }, { passive: false }); // a finger on a token drags it; anywhere else scrolls the page
       function renderCombatRing() {
+        if (ringDrag) { ringStale = true; return; } // wait until the token is dropped
         const svg = document.getElementById('combat-ring-svg');
         if (!svg) return;
 
@@ -1380,7 +1432,7 @@
         const sel = state.combatants.find(c => c.id === selectedRingTokenId);
         document.getElementById('ring-selected-name').textContent = sel
           ? `${sel.name} (${sel.side} · ${sel.stance})`
-          : 'None (click any token below)';
+          : 'None';
 
         // Center of the combat ring
         const cx = 300, cy = 210, R = 175;
@@ -1457,7 +1509,7 @@
             const ty = w.y + 16;
             const isSel = h.id === selectedRingTokenId;
             html += `
-              <g class="ring-token cursor-pointer" data-id="${h.id}">
+              <g class="ring-token" data-id="${h.id}"><title>${escapeHtml(h.name)}</title><circle cx="${tx}" cy="${ty}" r="19" fill="transparent" />
                 <circle cx="${tx}" cy="${ty}" r="13" fill="#1e352f" stroke="${isSel ? '#ffd166' : '#b08d57'}" stroke-width="${isSel ? 3 : 1.5}" />
                 <text x="${tx}" y="${ty + 3.5}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#f4ede1">${escapeHtml(h.name.slice(0, 3).toUpperCase())}</text>
               </g>
@@ -1478,7 +1530,7 @@
             const ty = w.y + 11;
             const isSel = f.id === selectedRingTokenId;
             html += `
-              <g class="ring-token cursor-pointer" data-id="${f.id}">
+              <g class="ring-token" data-id="${f.id}"><title>${escapeHtml(f.name)}</title><circle cx="${tx}" cy="${ty}" r="19" fill="transparent" />
                 <circle cx="${tx}" cy="${ty}" r="13" fill="#8b2626" stroke="${isSel ? '#ffd166' : '#faf6ef'}" stroke-width="${isSel ? 3 : 1.5}" />
                 <text x="${tx}" y="${ty + 3.5}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#ffffff">${escapeHtml(f.name.slice(0, 3).toUpperCase())}</text>
               </g>
@@ -1487,11 +1539,15 @@
         });
 
         svg.innerHTML = html;
+        // A line from each foe to the hero it is fighting
+        const spot = id => svg.querySelector(`.ring-token[data-id="${id}"] circle`), first = svg.querySelector('.ring-token');
+        foes.forEach(f => { const h = foeTarget(f), a = spot(f.id), b = h && spot(h.id); if (!a || !b) return; const l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); [['x1', 'cx', a], ['y1', 'cy', a], ['x2', 'cx', b], ['y2', 'cy', b]].forEach(([k, q, n]) => l.setAttribute(k, n.getAttribute(q))); l.setAttribute('class', 'ring-link'); svg.insertBefore(l, first); });
 
         // Click a token to select it
         svg.querySelectorAll('.ring-token').forEach(tok => {
+          tok.addEventListener('pointerdown', e => startRingDrag(svg, tok, e));
           tok.addEventListener('click', (e) => {
-            e.stopPropagation();
+            e.stopPropagation(); if (Date.now() - ringSkip < 300) return;
             selectedRingTokenId = tok.dataset.id;
             renderCombatRing();
           });
@@ -1500,15 +1556,14 @@
         // Click a stance zone to move the selected token
         svg.querySelectorAll('.ring-stance-zone').forEach(zone => {
           zone.addEventListener('click', () => {
+            if (Date.now() - ringSkip < 300) return;
             if (!selectedRingTokenId) {
               showToast('Click a Hero or Adversary token first.', 'error');
               return;
             }
             const c = state.combatants.find(x => x.id === selectedRingTokenId);
             if (!c) return;
-            c.stance = zone.dataset.stance;
-            saveState();
-            renderCombat();
+            setStance(c, zone.dataset.stance);
             showToast(`Moved ${c.name} to ${c.stance}`);
           });
         });
@@ -1635,13 +1690,13 @@
         }));
         list.querySelectorAll('.combat-stance').forEach(s => s.addEventListener('change', () => {
           const item = state.combatants.find(x => x.id === s.dataset.id);
-          if (item) { item.stance = s.value; saveState(); renderCombatRing(); }
+          setStance(item, s.value);
         }));
         list.querySelectorAll('.foe-show').forEach(b => b.addEventListener('click', () => { const f = state.combatants.find(x => x.id === b.dataset.id); if (f) { f.shown = !f.shown; saveState(); renderCombat(); } }));
         list.querySelectorAll('.foe-alias').forEach(i => i.addEventListener('change', () => { const f = state.combatants.find(x => x.id === i.dataset.id); if (f) { f.alias = i.value.trim(); saveState(); } }));
         list.querySelectorAll('.foe-target').forEach(t => t.addEventListener('change', () => {
           const foe = state.combatants.find(x => x.id === t.dataset.id);
-          if (foe) { foe.targetId = t.value; saveState(); }
+          const hero = foe && state.combatants.find(x => x.id === t.value); if (hero) engage(foe, hero); else if (foe) { foe.targetId = ''; saveState(); renderCombat(); }
         }));
         list.querySelectorAll('.foe-attack').forEach(b => b.addEventListener('click', () => {
           const foe = state.combatants.find(x => x.id === b.dataset.id);
@@ -2398,6 +2453,74 @@
       const TOR_CALLINGS = ['Captain', 'Champion', 'Messenger', 'Scholar', 'Treasure Hunter', 'Warden'];
       const TOR_FEATURES = ['Bold', 'Cunning', 'Eager', 'Hardy', 'Honourable', 'Keen-eyed', 'Merry', 'Nimble', 'Patient', 'Secretive', 'Stern', 'Subtle', 'Swift', 'Tall', 'True-hearted', 'Wary', 'Wilful'];
       const optionList = (items, current) => [...new Set([...(items || []), ...(current && !items.includes(current) ? [current] : [])])].map(v => `<option value="${escapeHtml(v)}" ${v === current ? 'selected' : ''}>${escapeHtml(v)}</option>`).join('');
+
+      // ---------- The Company: shared Fellowship, the Eye of Mordor (pp. 169-173 with errata), backups ----------
+      const BACKUP_KEY = 'tor_loremaster_backup';
+      const lastBackup = () => { try { return Number(localStorage.getItem(BACKUP_KEY)) || 0; } catch { return 0; } };
+      const backupStale = () => Date.now() - lastBackup() > 7 * 864e5;
+      function fellowship() {
+        const hasV = (h, v) => String(h.virtues || '').toLowerCase().includes(v), parts = [];
+        const n = state.party.length, bree = state.party.filter(h => h.culture === 'Men of Bree').length, three = state.party.filter(h => hasV(h, 'three is company')).length;
+        parts.push(`${n} hero${n === 1 ? '' : 'es'}`); if (bree) parts.push(`${bree} Bree-blood`); if (three) parts.push(`${three} Three is Company`); if (state.fellow.bonus) parts.push(`${state.fellow.bonus > 0 ? '+' : '−'}${Math.abs(state.fellow.bonus)} Patron or other`);
+        const max = Math.max(0, n + bree + three + state.fellow.bonus); return { max, left: Math.max(0, max - state.fellow.spent), why: parts.join(', ') };
+      }
+      function eyeNow() {
+        const has = re => state.party.some(h => re.test(h.culture || '')), e = state.eye;
+        const base = has(/High El|Rivendell/i) ? 3 : has(/Rangers|Dúnedain|El(f|ves)/i) ? 2 : has(/Dwar/i) ? 1 : 0, val = state.party.filter(h => Number(h.valour) >= 4).length;
+        const start = base + val + e.famous, score = Math.max(0, start + e.add), id = state.me.path[state.me.pos], land = id && typeof ME !== 'undefined' ? meInfo(id).land : '';
+        const region = e.region === 'auto' ? ('bwd'.includes(land) && land ? land : 'w') : e.region, limit = { b: 18, w: 16, d: 14 }[region] + (e.wizard ? 4 : 0) + (e.discreet ? 2 : 0) - (e.renown ? 2 : 0) - (e.hunted ? 4 : 0);
+        return { start, score, limit, region, found: !live?.fel && score >= limit, paused: !!live?.fel, fromMap: e.region === 'auto' && !!land };
+      }
+      function addEye(n, why) {
+        if (!state.eye.on || live?.fel) return; const was = eyeNow().found; state.eye.add = Math.max(-eyeNow().start, state.eye.add + n); saveState(); renderCompany();
+        const now = eyeNow(); if (why || (now.found && !was)) showToast(now.found && !was ? `The Company is revealed! Eye Awareness ${now.score} of ${now.limit}.` : `Eye Awareness ${now.score} of ${now.limit}${why ? `: ${why}` : ''}.`, now.found && !was ? 'error' : 'info');
+      }
+      const eyeWait = {};
+      // Shadow gained outside a fight draws the Eye. A quick undo on the phone takes it back again.
+      function eyeShadow(hero, before, after) {
+        const d = (Number(after) || 0) - (Number(before) || 0), w = eyeWait[hero.id]; if (!d || live?.fight) return;
+        if (d > 0) { eyeWait[hero.id] = { n: d, t: Date.now() }; addEye(d, `${heroLabel(hero)} gained ${d} Shadow`); }
+        else if (w && Date.now() - w.t < 20000) { const back = Math.min(w.n, -d); delete eyeWait[hero.id]; addEye(-back, 'Shadow undone'); }
+      }
+      function renderCompany() {
+        const box = document.getElementById('company-box'), mini = document.getElementById('ld-company'); if (!box) return;
+        const f = fellowship(), e = eyeNow(), s = state.eye, b = 'px-2.5 py-1.5 rounded border border-bronze bg-white text-forest font-bold', last = lastBackup(), days = Math.floor((Date.now() - last) / 864e5);
+        const sw = (k, t) => `<label class="flex items-center gap-2"><input type="checkbox" data-eye-on="${k}" ${s[k] ? 'checked' : ''} class="accent-forest w-4 h-4" /> ${t}</label>`;
+        const stepper = (a, l) => `<button type="button" data-co="${a}-" aria-label="Lower ${l}" class="${b}">−</button><button type="button" data-co="${a}+" aria-label="Raise ${l}" class="${b}">+</button>`;
+        if (!box.contains(document.activeElement) || document.activeElement.tagName !== 'SELECT') box.innerHTML = `
+          <div class="space-y-2"><h3 class="font-bold text-forest text-sm">Fellowship points</h3>
+            <div class="flex items-center gap-2"><span class="font-serif font-bold text-2xl text-forest">${f.left}<span class="text-sm text-inkMuted"> of ${f.max}</span></span>${stepper('fel', 'Fellowship points')}<button type="button" data-co="refill" class="${b}">Refill</button></div>
+            <p class="text-inkMuted">${escapeHtml(f.why)}. Refills at the end of each session.</p>
+            <div class="flex items-center gap-2"><span>Patron or other bonus: <strong>${state.fellow.bonus}</strong></span>${stepper('bonus', 'bonus')}</div></div>
+          <div class="space-y-2"><h3 class="font-bold text-forest text-sm flex items-center justify-between gap-2">Eye of Mordor <label class="flex items-center gap-1.5 text-xs font-semibold text-ink"><input type="checkbox" data-eye-on="on" ${s.on ? 'checked' : ''} class="accent-forest w-4 h-4" /> Use it</label></h3>
+            ${!s.on ? '<p class="text-inkMuted">An optional rule. The book suggests it for a Company with some adventures behind it (p. 169).</p>' : `
+            ${e.found ? '<div class="rounded border border-crimson bg-crimson/10 p-2 space-y-1.5"><p class="font-bold text-crimson">The Company is revealed. Something bad happens: a Revelation episode.</p><button type="button" data-co="reveal" class="px-2.5 py-1.5 rounded bg-crimson text-white font-bold">It has happened: hide them again</button></div>' : ''}
+            <div class="flex flex-wrap items-center gap-2"><span class="font-serif font-bold text-2xl ${e.found ? 'text-crimson' : 'text-forest'}">${e.score}<span class="text-sm text-inkMuted"> of ${e.limit}</span></span>${stepper('eye', 'Eye Awareness')}<button type="button" data-co="reset" class="${b}">Back to start (${e.start})</button></div>
+            <p class="text-inkMuted">${e.paused ? 'Paused during the Fellowship Phase, then back to the start.' : 'Raise it by 1 when a player rolls an Eye outside a fight, and by 1 to 3 for showy magic. Shadow gained by connected heroes outside a fight is added for you.'}</p>
+            <label class="block">Where they are<select data-eye-region class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5">${[['auto', `From the journey map${e.fromMap ? ` (${{ b: 'Border', w: 'Wild', d: 'Dark' }[e.region]})` : ' (no journey: Wild)'}`], ['b', 'Border Lands: 18'], ['w', 'Wild Lands: 16'], ['d', 'Dark Lands: 14']].map(([v, t]) => `<option value="${v}" ${s.region === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+            <details data-eye-more ${eyeMore ? 'open' : ''}><summary class="cursor-pointer font-bold text-forest">What changes the limit</summary><div class="space-y-1.5 mt-1.5">${sw('wizard', 'Protected by a Wizard or the like (+4)')}${sw('discreet', 'Travelling in secret (+2)')}${sw('renown', 'Famous in these parts (−2)')}${sw('hunted', 'The Enemy is looking for them (−4)')}
+            <div class="flex items-center gap-2"><span>Famous Weapons and Armour carried: <strong>${s.famous}</strong></span>${stepper('famous', 'Famous items')}</div></div></details>`}</div>
+          <div class="space-y-2 md:col-span-2 border-t border-bronze/30 pt-3 flex flex-wrap items-center justify-between gap-2"><p class="${backupStale() ? 'text-crimson font-semibold' : 'text-inkMuted'}">${last ? `Last backup: ${days < 1 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`}.` : 'You have never saved a backup.'} Your campaign lives only in this browser.</p><button type="button" data-co="backup" class="${b}">Save a backup</button></div>`;
+        document.getElementById('menu-dot').classList.toggle('hidden', !backupStale());
+        if (mini) mini.innerHTML = `<p>Fellowship <strong>${f.left} of ${f.max}</strong></p>` + (s.on ? `<div class="flex items-center justify-between gap-2"><p class="${e.found ? 'text-crimson font-bold' : ''}">Eye Awareness <strong>${e.score} of ${e.limit}</strong>${e.found ? ': revealed!' : ''}</p><button type="button" data-co="eye+" class="${b}">+1: rolled an Eye</button></div>` : '');
+      }
+      let eyeMore = false;
+      document.addEventListener('click', ev => {
+        const a = ev.target.closest('[data-co]')?.dataset.co; if (!a) return; const f = state.fellow, e = state.eye, m = fellowship();
+        if (a === 'fel-') f.spent = Math.min(m.max, m.max - m.left + 1); if (a === 'fel+') f.spent = Math.max(0, m.max - m.left - 1); if (a === 'refill') f.spent = 0;
+        if (a === 'bonus-') f.bonus = Math.max(-9, f.bonus - 1); if (a === 'bonus+') f.bonus = Math.min(9, f.bonus + 1);
+        if (a === 'famous-') e.famous = Math.max(0, e.famous - 1); if (a === 'famous+') e.famous = Math.min(20, e.famous + 1);
+        if (a === 'reset' || a === 'reveal') e.add = 0;
+        if (a === 'eye-') { addEye(-1); return; } if (a === 'eye+') { addEye(1); return; }
+        if (a === 'backup') { exportCampaign(); return; }
+        saveState(); renderCompany();
+      });
+      document.addEventListener('change', ev => {
+        const t = ev.target; if (t.dataset?.eyeOn) state.eye[t.dataset.eyeOn] = t.checked; else if (t.matches?.('[data-eye-region]')) { state.eye.region = t.value; t.blur(); } else return;
+        saveState(); renderCompany();
+      });
+      document.addEventListener('toggle', ev => { if (ev.target.matches?.('[data-eye-more]')) eyeMore = ev.target.open; }, true);
+
       const heroLabel = h => h.player ? `${h.name} (${h.player})` : h.name;
       const playerOf = c => state.party.find(h => h.id === c.heroId)?.player || '';
       const fromPlayer = h => !!h.linkedAt && !h.mine;
@@ -2431,7 +2554,7 @@
           </article>`;
       }
       function renderParty() {
-        const list = document.getElementById('party-list');
+        const list = document.getElementById('party-list'); renderCompany();
         if (!state.party.length) {
           list.innerHTML = `<div class="col-span-full text-center text-sm text-inkMuted py-4">No heroes added yet. Click "+ Add Hero" to begin.</div>`;
           return;
@@ -2660,6 +2783,7 @@
           foes: state.combatants.filter(c => c.side !== 'Hero' && c.shown).map(c => ({ i: c.id, n: c.alias || c.name, p: c.parry, h: hurtWord(c), o: target(c) })),
           council: state.council.shared ? { g: state.council.goal, s: state.council.successes, a: state.council.attempts, m: state.council.mood || 0, i: !!state.council.intro } : null,
           free: !!live.free,
+          fp: (f => ({ l: f.left, m: f.max }))(fellowship()),
           fel: live.fel ? { k: live.fel, y: live.yule ? 1 : 0 } : null
         };
         const s = JSON.stringify(t); if (s !== tableSent) { tableSent = s; Live.put(`${live.room}/table`, s); }
@@ -2680,16 +2804,18 @@
           const guest = String(s.player || '').trim().slice(0, 30); let earlier = null; try { earlier = JSON.parse(liveHeroes[id]?.s); } catch {}
           if (!String(s.name || '').trim()) { if (!before.includes(id)) showToast(`${guest || 'Someone'} has joined and is making a hero.`); continue; }
           const hero = heroFromSheet(s); hero.linkedAt = new Date(Number(v.t) || Date.now()).toISOString(); hero.liveId = id; hero.raw = v.s;
+          // after a refresh, compare with the copy kept from last time
+          if (!earlier) { const kept = state.party.find(h => h.liveId === id); try { earlier = kept?.raw ? JSON.parse(kept.raw) : null; } catch {} }
           let old = state.party.find(h => h.liveId === id) || state.party.find(h => String(h.name).trim().toLowerCase() === hero.name.toLowerCase());
           // the same hero on a new phone takes over from the old phone
           if (old?.liveId && old.liveId !== id && data[old.liveId]) { if (Number(data[old.liveId].t) > Number(v.t)) continue; Live.put(`${live.room}/heroes/${old.liveId}`, null); }
           if (old?.mine) { old.raw = v.s; old.liveId = id; changed = true; continue; }
           if (old) Object.assign(old, hero); else { old = { id: 'h_' + Date.now() + Math.random().toString(36).slice(2, 6), ...hero }; state.party.push(old); }
-          if (earlier?.name) { logChanges(heroLabel(hero), earlier, s); if (live.fight && earlier.stance && hero.stance && earlier.stance !== hero.stance && Number(liveHeroes[id].r) === Number(v.r)) showToast(`${heroLabel(hero)} changed stance to ${hero.stance}.`); }
+          if (earlier?.name) { eyeShadow(old, earlier.shadow, s.shadow); logChanges(heroLabel(hero), earlier, s); if (live.fight && earlier.stance && hero.stance && earlier.stance !== hero.stance && Number(liveHeroes[id].r) === Number(v.r)) showToast(`${heroLabel(hero)} changed stance to ${hero.stance}.`); }
           const role = { Guide: 'guide', Scout: 'scout', Hunter: 'hunter', 'Look-out': 'lookout' }[hero.role];
           if (role && !state.journey[role]) state.journey[role] = hero.name;
           const c = state.combatants.find(x => x.heroId === old.id);
-          if (c) { Object.assign(c, combatStats(old)); if (hero.stance) c.stance = hero.stance; }
+          if (c) { Object.assign(c, combatStats(old)); if (hero.stance && hero.stance !== c.stance) { c.stance = hero.stance; followHero(c); } }
           if (!before.includes(id)) showToast(`${heroLabel(hero)} has joined.`); else if (earlier && !earlier.name) showToast(`${guest || 'A player'}’s hero is ready: ${hero.name}.`);
           changed = true;
         }
@@ -2717,7 +2843,7 @@
           if (!d || !hero) { mailDone(id); continue; }
           if (m.k === 'council') { councilResult(hero, d); mailDone(id); continue; }
           if (m.k === 'wquiet') { showToast(`${heroLabel(hero)}’s whisper went unnoticed.`); mailDone(id); continue; }
-          if (['dmg', 'wask', 'heard', 'evres'].includes(m.k)) liveReq.push({ id, k: m.k, hero, d }); else mailDone(id);
+          if (['dmg', 'wask', 'heard', 'evres', 'fell'].includes(m.k)) liveReq.push({ id, k: m.k, hero, d }); else mailDone(id);
         }
         if (list.length && liveReq.length && drawer.classList.contains('hidden')) { drawerAuto = true; openDrawer(true); }
         renderReq();
@@ -2746,6 +2872,7 @@
         const say = x => [x.fat && `${x.fat} Fatigue`, x.sh && `${x.sh} Shadow`, x.hope && `${x.hope} Hope`, x.wound && 'a Wound'].filter(Boolean).join(' and ');
         return { all, target, extra, text: [say(all) && `Everyone: ${say(all)}.`, say(target) && `Target: ${target.fat ? 'also ' : ''}${say(target)}.`, extra].filter(Boolean).join(' ') || 'Nothing to apply.' };
       }
+      const n_ = r => `<strong>${escapeHtml(r.hero ? heroLabel(r.hero) : r.who || '')}</strong>`;
       function renderReq() {
         if (!live) return;
         const btn = (a, t, c = 'border border-bronze bg-white text-forest') => `<button type="button" data-req="${a}" class="px-2.5 py-1.5 rounded font-bold ${c}">${t}</button>`, go = 'bg-forest text-parchment';
@@ -2761,6 +2888,8 @@
               <select data-wmod aria-label="How hard" class="rounded border border-bronze/60 bg-white px-1 py-1"><option value="1">Easy (+1d)</option><option value="0" selected>Normal</option><option value="-1">Hard (−1d)</option><option value="-2">Very hard (−2d)</option></select>
               ${btn('wroll', 'Ask for a roll', go)}${btn('wok', 'No roll needed')}${btn('wno', 'Not possible')}</div>`;
           if (r.k === 'heard') h = `<p>${n} failed to keep a whisper to <strong>${escapeHtml(r.d.to)}</strong> quiet. You catch:</p><blockquote class="border-l-4 border-bronze pl-2 italic break-words">${escapeHtml(r.d.text)}</blockquote>${btn('no', 'Done')}`;
+          if (r.k === 'fell') { const n = Math.max(1, Math.min(9, Number(r.d.n) || 1)), left = fellowship().left; h = `<p>${n_(r)} wants to spend <strong>${n}</strong> Fellowship ${r.d.hope ? `to regain ${n} Hope` : 'on your Patron’s ability'}. ${left} left. Has everyone agreed?</p><div class="flex gap-1.5">${n <= left ? btn('fellyes', 'Yes, spend it', go) : ''}${btn('fellno', 'Not now')}</div>`; }
+          if (r.k === 'backup') h = `<p><strong>Session over.</strong> Save a copy of your campaign?</p><div class="flex gap-1.5">${btn('backup', 'Save a backup', go)}${btn('no', 'Later')}</div>`;
           if (r.k === 'evres') h = `<p><strong>${escapeHtml(r.d.title)}:</strong> ${n} ${r.d.ok ? 'succeeded' : 'failed'}. ${escapeHtml(eventFx(r.d.title, r.d.ok).text)}</p><div class="flex gap-1.5">${btn('evgo', 'Send to phones', go)}${btn('no', 'Dismiss')}</div>`;
           if (r.k === 'evask') h = `<p><strong>${escapeHtml(r.d.title)}:</strong> nobody connected is the ${escapeHtml(r.d.role)}. How did the ${escapeHtml(r.d.skill)} roll go?</p><div class="flex gap-1.5">${btn('evyes', 'Succeeded', go)}${btn('evfail', 'Failed', go)}${btn('no', 'Dismiss')}</div>`;
           return `<div data-i="${i}" class="rounded border border-crimson/40 bg-white p-2.5 space-y-2">${h}</div>`;
@@ -2773,6 +2902,9 @@
         if (a === 'dmg') { const foe = state.combatants.find(c => c.id === r.d.foe), n = parseInt(card.querySelector('[data-dmg]').value, 10) || 0; if (foe) dealDamage(foe, n); }
         if (a === 'armour') { const foe = state.combatants.find(c => c.id === r.d.foe); performRoll(Number(r.d.i), foe.armour || 0, `${foe.name}: Protection against Injury ${r.d.i}`, { weary: isWearyHero(foe), miserable: false, foe: true }); showToast('Success: the armour holds. Failure: mark a Wound.'); return; }
         const phone = live && liveHeroes[r.hero?.liveId] ? r.hero : null;
+        if (a === 'backup') exportCampaign();
+        if (a === 'fellyes') { const n = Math.max(1, Math.min(9, Number(r.d.n) || 1)), f = fellowship(); if (n > f.left) return; state.fellow.spent = f.max - f.left + n; saveState(); renderCompany(); if (r.d.hope && phone) tell(phone, 'fx', { why: 'Fellowship lifts your heart', hope: n }); }
+        if (a === 'fellno' && phone) tell(phone, 'fno', {});
         if (a === 'wroll' && phone) tell(phone, 'wroll', { w: r.d.w, skill: card.querySelector('[data-wskill]').value, mod: Number(card.querySelector('[data-wmod]').value) });
         if (a === 'wok' && phone) tell(phone, 'wok', { w: r.d.w });
         if (a === 'wno' && phone) tell(phone, 'wno', { w: r.d.w });
@@ -2810,7 +2942,7 @@
           l.forEach(h => b.dataset.all === 'arrive' ? tell(h, 'arrive', {}) : tell(h, 'fx', { why: 'The Company rests', rest: b.dataset.all }));
           showToast(b.dataset.all === 'arrive' ? 'Everyone is asked for their arrival roll.' : 'Sent to everyone.');
         } else {
-          const a = b.dataset.fel; live.fel = a === 'stop' ? 0 : Date.now(); live.yule = a === 'yule'; saveLive(); liveTable(); renderFel();
+          const a = b.dataset.fel; live.fel = a === 'stop' ? 0 : Date.now(); live.yule = a === 'yule'; if (a === 'stop') { state.eye.add = 0; saveState(); } renderCompany(); saveLive(); liveTable(); renderFel();
           showToast(live.fel ? 'Players can now recover, train and choose undertakings.' : 'Fellowship Phase closed.');
         }
       });
@@ -2830,7 +2962,8 @@
       $id('ld-end').addEventListener('click', e => {
         if (Date.now() - endAsk > 4000) { endAsk = Date.now(); e.target.textContent = 'Really? Tap again to give the points'; setTimeout(() => { e.target.textContent = 'End of session: +3 Skill, +3 Adventure'; }, 4000); return; }
         endAsk = 0; e.target.textContent = 'End of session: +3 Skill, +3 Adventure';
-        const l = liveParty(); l.forEach(h => tell(h, 'fx', { why: 'End of the session', sp: 3, ap: 3 })); showToast(l.length ? 'Points sent to everyone.' : 'Nobody is connected.', l.length ? 'info' : 'error');
+        const l = liveParty(); l.forEach(h => tell(h, 'fx', { why: 'End of the session', sp: 3, ap: 3 })); showToast(l.length ? 'Points sent to everyone. Fellowship refilled.' : 'Nobody is connected.', l.length ? 'info' : 'error');
+        if (l.length) { state.fellow.spent = 0; saveState(); renderCompany(); if (!liveReq.some(r => r.k === 'backup')) liveReq.unshift({ id: '', k: 'backup', d: {} }); drawer.scrollTop = 0; renderReq(); }
       });
       $id('ld-free').addEventListener('change', e => { if (!live) return; live.free = e.target.checked; saveLive(); liveTable(); });
       $id('ld-close').addEventListener('click', () => openDrawer(false));
@@ -2868,6 +3001,7 @@
       });
 
       function renderLive() {
+        Live.keepAwake(!!live); renderCompany();
         const box = $id('live-box'), word = { live: 'Live', waiting: 'Reconnecting…', rules: 'Not allowed. Paste the newest live-rules.json into Firebase’s Rules tab and publish it.' }[liveStatus] || 'Connecting…';
         renderPill(); renderWho(); renderRound(); renderFel(); renderLog(); if (live) $id('ld-free').checked = !!live.free; else openDrawer(false);
         $id('council-share').classList.toggle('hidden', !live);
@@ -2946,7 +3080,7 @@
       document.addEventListener('click', e => { const m = document.getElementById('top-menu'); if (m.open && (!m.contains(e.target) || e.target.closest('#export-json-btn, #undo-replace-btn, #lock-btn, #reset-confirm-yes'))) m.open = false; });
       document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('top-menu').open = false; });
       document.getElementById('import-json-input').addEventListener('change', () => { document.getElementById('top-menu').open = false; });
-      document.getElementById('export-json-btn').addEventListener('click', () => {
+      function exportCampaign() {
         state.saveVersion = SAVE_VERSION;
         const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -2955,8 +3089,10 @@
         a.download = `tor-campaign-${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast('Campaign exported to JSON.');
-      });
+        try { localStorage.setItem(BACKUP_KEY, Date.now()); } catch {}
+        renderCompany(); showToast('Backup saved to your downloads. Menu, then Import campaign, brings it back.');
+      }
+      document.getElementById('export-json-btn').addEventListener('click', exportCampaign);
 
       document.getElementById('import-json-input').addEventListener('change', e => {
         const file = e.target.files?.[0];
