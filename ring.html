@@ -191,6 +191,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
 :root[data-council] .cown { display: none; } :root[data-foes] .nofoes .grid3 { grid-template-columns: 1fr; } :root[data-foes] .nofoes .cell:not(:last-child), :root[data-foes] .nofoes .note { display: none; }
 .felonly { display: contents; } .nofel .felonly, .islive .solo { display: none; } .islive [data-step="sp"], .islive [data-step="ap"], .islive [data-step="fp"], .islive [data-step="fscore"] { visibility: hidden; }
 .sheet .actbtn[aria-pressed="true"] { background: var(--red); color: var(--paper); }
+.qr { background: #fff; padding: 6px; border-radius: 6px; max-width: 340px; margin: 0 auto; } .qr svg { display: block; width: 100%; height: auto; }
 .hitb { width: 100%; margin: 2px 0 8px; } #lvh .two { margin-top: 10px; } #lvh .fld > span { display: block; margin-bottom: 4px; }
 .letter { padding: 12px 14px; background: var(--field); border-left: 4px solid var(--red); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 19px; }
 .hbtn { min-height: 34px; padding: 2px 12px 4px; border: 1.5px solid var(--red); border-radius: 99px; background: var(--field); font: 400 15px/1 var(--display); color: var(--red2); flex: none; }
@@ -247,6 +248,10 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
 .toast.bad { background: var(--red2); }
 .legal { font-size: 13px; line-height: 1.45; color: var(--muted); margin: 6px 0 0; }
 .warn { color: var(--red2); font-weight: 600; }
+#p-create { padding-bottom: 96px; } /* room to scroll the buttons clear of a message */
+#carry { margin-top: 12px; } #carry p { margin: 0 0 8px; }
+.namebox summary { cursor: pointer; color: var(--red2); font-weight: 600; padding: 8px 0; } .namebox .note { margin: 8px 0 6px; }
+.namerow { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; } .namerow button { min-height: 44px; padding: 4px 12px; background: var(--field); border: 1px solid var(--red); border-radius: 6px; font: inherit; font-size: 16px; color: inherit; } .namerow button[aria-pressed="true"] { background: var(--red2); color: #fff; } .namerow i { font-size: 14px; opacity: .85; }
 
 #printarea { display: none; }
 @media print {
@@ -305,6 +310,8 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
 <div id="printarea" aria-hidden="true"></div>
 
 <script src="quick-ref.js"></script>
+<script src="qrcode.js"></script>
+<script src="move.js"></script>
 <script src="live-config.js"></script>
 <script src="live.js"></script>
 <script>
@@ -556,7 +563,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       '<div class="grid2">' + cell("Fellowship score", ctr("fscore", "Fellowship score")) +
       '<label class="fld"><span>My journey role</span><select class="box" data-k="role">' + opts(ROLES, "Not set") + '</select></label></div>' +
       area("members", "Company members", "Names, one per line") + area("haven", "Sanctuary and patron", "Where the company rests") + area("notes", "Session notes", "What happened, what is owed, what is next") + '</div>' +
-      sect("live session") + '<div class="card" id="lvbox"></div>' + sect("send by hand") + '<div class="card"><p class="note">Sends your numbers, not your photo or session notes. Send it again whenever they change.</p><button type="button" class="actbtn" id="lm-send">Send hero to Loremaster</button><p class="note"><a href="loremaster.html">Open the Loremaster\u2019s Companion</a></p></div>' +
+      sect("live session") + '<div class="card" id="lvbox"></div>' + sect("another device") + '<div class="card"><p class="note">Made this hero on your phone and want them on a tablet? Everything comes along except the photo.</p><button type="button" class="actbtn" data-lv="move">Move to another device</button></div>' + sect("send by hand") + '<div class="card"><p class="note">Sends your numbers, not your photo or session notes. Send it again whenever they change.</p><button type="button" class="actbtn" id="lm-send">Send hero to Loremaster</button><p class="note"><a href="loremaster.html">Open the Loremaster\u2019s Companion</a></p></div>' +
       sect("keep it safe") + '<div class="card"><p class="note" id="bk-note"></p><div class="btnrow"><button type="button" class="actbtn" id="bk-save">Save backup file</button><button type="button" class="actbtn" id="bk-copy">Copy backup</button>' +
       '<button type="button" class="actbtn" id="bk-load">Restore from file</button><button type="button" class="actbtn" id="bk-paste">Paste a backup</button></div>' +
       '<input type="file" accept="application/json,.json" id="bk-file" hidden aria-label="Choose a backup file"><button type="button" class="actbtn" id="restore-open" hidden></button>' +
@@ -892,7 +899,27 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   function newDraft() { return { step: 0, cult: "", set: -1, plus: "", cfav: "", p2: "", p1: "", feats: [], name: "", age: "", call: "", favs: [], enemy: "", up: {}, arms: {}, armour: "", helm: false, shield: "", rew: "", virt: "", vx: null, aim: "", help: true }; }
   try { D = Object.assign(newDraft(), JSON.parse(localStorage.getItem(LS_DR) || "{}")); } catch (e) { D = newDraft(); }
   if (!MAKE[D.cult]) D = newDraft();
-  function keepDraft() { try { localStorage.setItem(LS_DR, JSON.stringify(D)); } catch (e) {} }
+  var draftBad = false, asked = false;
+  function keepDraft() {
+    try { localStorage.setItem(LS_DR, JSON.stringify(D)); draftBad = false; } catch (e) { draftBad = true; }
+    if (!asked && D.cult && navigator.storage && navigator.storage.persist && !/Firefox/.test(navigator.userAgent)) { asked = true; try { navigator.storage.persist().catch(function () {}); } catch (e) {} }
+    lvPush(); paintCarry();
+  }
+  function takeDraft(o) { /* only the fields we know, with the right kind of value */
+    var n = newDraft(); Object.keys(n).forEach(function (k) { if (typeof o[k] === typeof n[k] && Array.isArray(o[k]) === Array.isArray(n[k]) && (o[k] === null) === (n[k] === null)) n[k] = o[k]; }); if (o.vx && typeof o.vx === "object") n.vx = o.vx; D = n; if (!MAKE[D.cult]) D = newDraft();
+  }
+  function making() { return !!D.cult && !state.name.trim(); }
+  /* pages opened inside another app often forget everything when they close */
+  function inApp() { var u = navigator.userAgent; return /FBAN|FBAV|FB_IAB|Instagram|Snapchat|MicroMessenger|TikTok|musical_ly|Discord|WhatsApp|; wv\)/.test(u) || (/iPhone|iPad|iPod/.test(u) && !/Safari\//.test(u) && !navigator.standalone); }
+  function savedLine() {
+    if (draftBad) return '<p class="note warn" id="mk-saved">This browser isn\'t saving your choices, so stay on this page until you finish. A private tab or a full phone can cause it.</p>';
+    if (inApp()) return '<p class="note warn" id="mk-saved">This page is open inside another app, which may forget your hero when you leave. Open the link in Safari or Chrome instead' + (LV && lvMe ? ", join with the same name, and you can carry on from here." : ".") + '</p>';
+    return D.cult ? '<p class="note" id="mk-saved">Saved as you go. You can leave and come back in this browser.</p>' : "";
+  }
+  function paintCarry() {
+    var el = document.getElementById("carry"); if (!el) return; var on = !!D.cult && tab !== "create"; el.hidden = !on; if (!on) return;
+    el.innerHTML = '<p><b>' + (D.name.trim() ? escH(D.name.trim()) + " isn't finished." : "Your new hero isn't finished.") + '</b> Step ' + (D.step + 1) + ' of ' + STEPS.length + ', saved on this device.</p><div class="two"><button type="button" class="dangerbtn" data-tab="create">Carry on</button><button type="button" class="actbtn" id="carry-bin">Throw away</button></div>';
+  }
   function lvl(cult) { return LIVING.indexOf(CULT[cult].liv); }
   function allowed(n) { var m = MAKE[D.cult]; return !(m.no && m.no.indexOf(n) >= 0) && !(m.only && ARMS[n] && m.only.indexOf(n) < 0) && (!NEEDS[n] || lvl(D.cult) >= LIVING.indexOf(NEEDS[n])); }
   function baseRank(k) { var a = k.split("."); if (a[0] === "skills") return sk(MAKE[D.cult].s)[a[1]]; return D.p2 === a[1] ? 2 : D.p1 === a[1] ? 1 : 0; }
@@ -1048,7 +1075,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       var m = MAKE[D.cult], s = sk(m.s);
       return '<p class="note">Your people taught you these:</p><div class="chips">' + Object.keys(s).filter(function (k) { return s[k]; }).map(function (k) { return '<span>' + SKILL_NAME[k] + ' <b>' + s[k] + '</b></span>'; }).join("") + '</div>' + skillGuide() + '<p class="note"><b>One is Favoured.</b> Which?</p>' + note("For a Favoured skill you roll two Feat dice and keep the better one, so pick something you'll use a lot.") + '<div class="two">' + m.f.map(function (k) { return opt("cfav", k, SKILL_NAME[k] + fit(wanted(k)), tip(SKILL_TIP[k]), D.cfav === k); }).join("") + '</div><p class="note"><b>Best weapon skill</b> (rank 2):</p><div class="two">' + m.p.map(function (k) { return opt("p2", k, PROF_NAME[k], tip(PROF_TIP[k]), D.p2 === k); }).join("") + '</div><p class="note"><b>Second weapon skill</b> (rank 1):</p><div class="two">' + PROFS.filter(function (p) { return p[0] !== D.p2; }).map(function (p) { return opt("p1", p[0], p[1], tip(PROF_TIP[p[0]]), D.p1 === p[0]); }).join("") + '</div>';
     }, function () { return !D.cfav ? "Pick your Favoured skill." : !D.p2 || !D.p1 ? "Pick both weapon skills." : ""; }],
-    ["Who you are", function () { return '<label class="fld"><span>Name</span><input class="box" data-ci="name" value="' + escH(D.name) + '" autocomplete="off"></label><label class="fld"><span>Age</span><input class="box" data-ci="age" inputmode="numeric" value="' + escH(D.age) + '" autocomplete="off"></label><p class="note">Names and usual ages are on page ' + MAKE[D.cult].pg + ' and the page after.</p><p class="note"><b>Two Distinctive Features:</b></p>' + note("These describe your hero. When one fits what you're doing, spending a Hope gives you 2 extra dice instead of 1. Pick two that will come up often.") + '<div class="two">' + MAKE[D.cult].d.split(",").map(function (f) { return opt("feat", f, f, "", D.feats.indexOf(f) >= 0); }).join("") + '</div>'; }, function () { return !D.name.trim() ? "Give your hero a name." : D.feats.length !== 2 ? "Pick two Features." : ""; }],
+    ["Who you are", function () { return '<label class="fld"><span>Name</span><input class="box" data-ci="name" value="' + escH(D.name) + '" autocomplete="off"></label>' + nameHelp() + '<label class="fld"><span>Age</span><input class="box" data-ci="age" inputmode="numeric" value="' + escH(D.age) + '" autocomplete="off"></label><p class="note">Names and usual ages are on page ' + MAKE[D.cult].pg + ' and the page after.</p><p class="note"><b>Two Distinctive Features:</b></p>' + note("These describe your hero. When one fits what you're doing, spending a Hope gives you 2 extra dice instead of 1. Pick two that will come up often.") + '<div class="two">' + MAKE[D.cult].d.split(",").map(function (f) { return opt("feat", f, f, "", D.feats.indexOf(f) >= 0); }).join("") + '</div>'; }, function () { return !D.name.trim() ? "Give your hero a name." : D.feats.length !== 2 ? "Pick two Features." : ""; }],
     ["Your Calling", function () {
       return note("Your Calling is why you left home. It gives you two more Favoured skills and hints at how the Shadow might change you.") + groupNote() + Object.keys(CALL).map(function (c) { var x = CALL[c]; return opt("call", c, c + fit(aim() && aim()[3].indexOf(c) >= 0), x.t + (help() ? " " + CALL_TIP[c][0] + "<br><b>Skills:</b> " + x.f.map(function (k) { return SKILL_NAME[k]; }).join(", ") + ".<br><b>If the Shadow wins:</b> " + CALL_TIP[c][1] + " (" + x.p + ")." : " Gives " + x.d + ". Shadow Path: " + x.p + "."), D.call === c); }).join("") +
         (D.call ? '<p class="note"><b>Two more Favoured skills:</b></p><div class="two">' + CALL[D.call].f.map(function (k) { return opt("fav", k, SKILL_NAME[k] + fit(D.cfav !== k && wanted(k)), D.cfav === k ? "Already Favoured" : tip(SKILL_TIP[k]), D.favs.indexOf(k) >= 0, D.cfav === k); }).join("") + '</div>' : "") +
@@ -1080,13 +1107,35 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     var el = document.querySelector("[data-create]"); if (!el) return;
     if (!D.cult) D.step = 0; D.step = Math.max(0, Math.min(STEPS.length - 1, D.step));
     var st = STEPS[D.step], why = st[2](), last = D.step === STEPS.length - 1;
-    el.innerHTML = '<div class="panel">' + sect("create a hero") + '<div class="prog" aria-label="Step ' + (D.step + 1) + ' of ' + STEPS.length + '">' + STEPS.map(function (x, i) { return '<i' + (i <= D.step ? ' class="on"' : "") + '></i>'; }).join("") + '</div><div class="card"><p class="bigname">' + (D.step + 1) + ". " + st[0] + '</p>' + helpBar() + st[1]() + '</div><p class="note" id="mk-why">' + why + '</p><div class="btnrow">' +
+    el.innerHTML = '<div class="panel">' + sect("create a hero") + '<div class="prog" aria-label="Step ' + (D.step + 1) + ' of ' + STEPS.length + '">' + STEPS.map(function (x, i) { return '<i' + (i <= D.step ? ' class="on"' : "") + '></i>'; }).join("") + '</div>' + savedLine() + '<div class="card"><p class="bigname">' + (D.step + 1) + ". " + st[0] + '</p>' + helpBar() + st[1]() + '</div><p class="note" id="mk-why">' + why + '</p><div class="btnrow">' +
       (D.step ? act("mkback", "Back") : act("mkcancel", "Fill in the sheet myself")) + (last ? act("mkdone", "Make this hero", "dangerbtn") : act("mknext", "Next", "dangerbtn", !!why)) + '</div></div>';
   }
+  /* a few names per people, so nobody has to leave the page to find one */
+  var NAMES = {
+    "Bardings": ["Arn,Brand,Egil,Finn,Hjalmar,Leif,Ottar,Ragnar,Steinar,Ulf", "Astrid,Bergdis,Dagmar,Frida,Gudrun,Hild,Runa,Sigrun,Thora,Una"],
+    "Dwarves of Durin's Folk": ["Anar,Borin,Bruni,Farin,Frerin,Hanar,Loni,Nar,Regin,Vidar", "Agda,Dis,Edda,Hadda,Ida,Kara,Lif,Rinda,Syn,Tora"],
+    "Elves of Lindon": ["Amras,Beleg,Edrahil,Galdor,Hallas,Ithildir,Linaith,Mablin,Pelegorn,Thalion", "Aranel,Elanor,Eraniel,Idril,Laurelin,Lothiriel,Moriel,Narniel,Nimrodel,Niniel"],
+    "Hobbits of the Shire": ["Andwise,Bungo,Doderic,Fastred,Hamson,Longo,Mungo,Odo,Robin,Tobold", "Amaranth,Belba,Camellia,Daisy,Eglantine,Estella,Lily,Pearl,Primrose,Ruby"],
+    "Men of Bree": ["Alfred,Bob,Carl,Giles,Harry,Nob,Oswald,Percy,Sid,Tom", "Daisy,Emma,Fern,Flora,Holly,Lily,Myrtle,Poppy,Rose,Tilly"],
+    "Rangers of the North": ["Arador,Aravir,Belegor,Beregar,Dirhael,Faelon,Halbarad,Hallas,Maegor,Thalion", "Aerin,Beriel,Elwen,Gilraen,Haleth,Ioreth,Ivorwen,Miriel,Morwen,Nimril"]
+  };
+  /* Sindarin pieces for making up a name */
+  var ELVA = [["Aer", "sea"], ["Cal", "light"], ["Celeb", "silver"], ["El", "star"], ["Gal", "radiance"], ["Glor", "gold"], ["Las", "leaf"], ["Mith", "grey"], ["Nim", "white"], ["Thoron", "eagle"]], ELVB = [["dir", "man"], ["ion", "son"], ["iel", "daughter"], ["wen", "maiden"]];
+  function nameHelp() {
+    var row = function (f, a, sel) { return '<div class="namerow">' + a.map(function (n) { var two = Array.isArray(n), v = two ? n[0] : n; return '<button type="button" data-c="' + f + ":" + v + '" aria-pressed="' + (sel === v) + '">' + v + (two ? " <i>" + n[1] + "</i>" : "") + "</button>"; }).join("") + "</div>"; };
+    var n = NAMES[D.cult], elf = D.cult === "Elves of Lindon" || D.cult === "Rangers of the North"; if (!n) return "";
+    return '<details class="namebox"' + (nameOpen ? " open" : "") + '><summary>Need a name? Tap one</summary>' + '<p class="note">For a man</p>' + row("nm", n[0].split(","), D.name) + '<p class="note">For a woman</p>' + row("nm", n[1].split(","), D.name) +
+      (elf ? '<p class="note"><b>Make your own Elvish name.</b> Pick a beginning and an ending.</p>' + row("na", ELVA, D.na) + row("nb", ELVB, D.nb) + (D.na && D.nb && D.name === D.na + D.nb ? '<p class="note">Your name is <b>' + D.name + "</b>.</p>" : "") : "") + "</details>";
+  }
+  var nameOpen = false;
+  document.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("namebox")) nameOpen = e.target.open; }, true);
+
   function toggle2(list, v) { var i = list.indexOf(v); if (i >= 0) list.splice(i, 1); else { if (list.length > 1) list.shift(); list.push(v); } }
   function createClick(v) {
     var i = v.indexOf(":"), f = v.slice(0, i), x = v.slice(i + 1);
-    if (f === "cult" && x !== D.cult) { var n = D.name, a = D.age; var am = D.aim, he = D.help; D = newDraft(); D.name = n; D.age = a; D.aim = am; D.help = he; D.cult = x; }
+    if (f === "cult" && x !== D.cult) { var n = D.name, a = D.age; var am = D.aim, he = D.help, was = D.was || {}; delete D.was; if (D.cult) was[D.cult] = JSON.parse(JSON.stringify(D)); D = Object.assign(newDraft(), was[x] || {}); delete was[x]; D.was = was; D.step = 0; D.name = n; D.age = a; D.aim = am; D.help = he; D.cult = x; }
+    else if (f === "nm") D.name = x;
+    else if (f === "na" || f === "nb") { D[f] = x; if (D.na && D.nb) D.name = D.na + D.nb; }
     else if (f === "aim") D.aim = D.aim === x ? "" : x;
     else if (f === "set") D.set = +x;
     else if (f === "p2") { D.p2 = x; if (D.p1 === x) D.p1 = ""; D.up = {}; }
@@ -1105,7 +1154,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (a === "mkhelp") { D.help = !help(); keepDraft(); paintCreate(); return; }
     if (a === "mksuggest") { suggest(); return; }
     if (a === "mkroll") { D.set = Math.floor(Math.random() * 6); keepDraft(); paintCreate(); toast("You rolled a " + (D.set + 1) + "."); return; }
-    if (a === "mkcancel") { showTab("hero"); return; }
+    if (a === "mkcancel") { D.hand = true; keepDraft(); showTab("hero"); return; }
     if (a === "mkback") { D.step -= 1; keepDraft(); paintCreate(); window.scrollTo(0, 0); return; }
     if (a === "mknext") {
       if (STEPS[D.step][0] === "Reward and Virtue") { pv = D.virt; var x = readExtras("cv"); if (!x) return; D.vx = x; }
@@ -1134,6 +1183,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   var main = document.getElementById("main"), tabsEl = document.getElementById("tabs"), subEl = document.createElement("div");
   subEl.className = "subnav"; subEl.setAttribute("role", "group"); subEl.setAttribute("aria-label", "Hero pages");
   subEl.innerHTML = SUBS.map(function (t) { return '<button type="button" data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join(""); main.appendChild(subEl);
+  var carry = document.createElement("div"); carry.id = "carry"; carry.className = "card"; carry.hidden = true; main.appendChild(carry);
   LEAVES.forEach(function (t) { var p = document.createElement("section"); p.className = "panel leaf"; p.id = "p-" + t[0]; p.hidden = true; p.innerHTML = t[2](); main.appendChild(p); });
   MAINS.forEach(function (t) {
     var b = document.createElement("button"); b.type = "button"; b.className = "tab"; b.setAttribute("data-tab", t[0]);
@@ -1229,7 +1279,8 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     each(".leaf", function (p) { p.hidden = p.id !== "p-" + t; });
     each(".tab", function (b) { var k = b.getAttribute("data-tab"); b.setAttribute("aria-selected", k === t || (k === "me" && isSub(t)) ? "true" : "false"); });
     subEl.hidden = !isSub(t); each(".subnav button", function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-tab") === t ? "true" : "false"); });
-    if (t === "create") paintCreate();
+    if (t === "create") { if (D.hand) { D.hand = false; keepDraft(); } paintCreate(); }
+    paintCarry();
     try { localStorage.setItem(LS_TAB, t); } catch (e) {}
     each("#p-" + t + " textarea", grow);
     window.scrollTo(0, 0);
@@ -1248,7 +1299,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   toastEl.addEventListener("click", function () { toastEl.hidden = true; var f = toastFn; toastFn = null; if (f) f(); });
 
   /* ---------- live link with the Loremaster ---------- */
-  var LS_LV = "fellowship-live", LV = null, lvStop = null, lvState = "", lvSent = "", lvT = 0, lvQ = [], lvNow = null, lvDone = {}, lvTab = null, lvFoe = "";
+  var LS_LV = "fellowship-live", LV = null, lvStop = null, lvReady = false, lvState = "", lvSent = "", lvT = 0, lvQ = [], lvNow = null, lvDone = {}, lvTab = null, lvFoe = "";
   try { LV = JSON.parse(localStorage.getItem(LS_LV) || "null"); if (!LV || !Live.cleanCode(LV.room) || !LV.id) LV = null; } catch (e) { LV = null; }
   if (LV) { LV.out = LV.out || {}; LV.old = 1; }
   function lvSave() { try { if (LV) localStorage.setItem(LS_LV, JSON.stringify(LV)); else localStorage.removeItem(LS_LV); } catch (e) {} }
@@ -1283,14 +1334,14 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   function lvPush(now) {
     clearTimeout(lvT); if (!LV) return;
     lvT = setTimeout(function () {
-      if (!LV || !(state.name.trim() || lvMe)) return;
+      if (!LV || !lvReady || !(state.name.trim() || lvMe)) return;
       var s = JSON.stringify(shareState()), r = LV.fk || 0; if (s + r === lvSent) return;
       lvSent = s + r; Live.put(LV.room + "/heroes/" + LV.id, { s: s, t: Date.now(), r: r });
     }, now ? 0 : 700);
   }
   function lvTell(k, d) { Live.put(LV.room + "/lm/" + Live.newId(), { k: k, h: LV.id, j: JSON.stringify(d), t: Date.now() }); }
   function lvStart() {
-    if (lvStop) lvStop(); lvSent = ""; lvState = "";
+    if (lvStop) lvStop(); lvReady = false; lvSent = ""; lvState = "";
     var a = Live.listen(LV.room + "/inbox/" + LV.id, lvGot, function (s) { if (s !== lvState) { lvState = s; paintLiveBox(); if (s === "live") lvPush(); } });
     var b = Live.listen(LV.room + "/meta", function (m) { if (m === null && LV) lvEnd("The Loremaster has ended the live session."); }, function () {});
     var c = Live.listen(LV.room + "/table", lvTable, function () {});
@@ -1298,14 +1349,31 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (!lvMe && LV.old && !LV.asked) { LV.asked = 1; lvSave(); lvQ.push({ k: "me", d: {} }); lvNext(); } // joined before names were a thing
   }
   function lvEnd(msg) { if (lvStop) lvStop(); lvStop = null; if (LV) Live.drop(LV.room); LV = null; lvSave(); lvQ = []; lvTab = null; lvFoe = ""; if (lvNow) { lvNow = null; lvBox(false); } paintLiveBox(); paint(); if (msg) toast(msg); }
+  /* back in a different browser with nothing saved: offer what this player already had in the session */
+  async function lvFindMine(code) {
+    if (!lvMe || state.name.trim() || D.cult) return ""; var all; try { all = await Live.get(code + "/heroes") || {}; } catch (e) { return ""; }
+    var best = null; Object.keys(all).forEach(function (id) {
+      var s; try { s = JSON.parse(all[id].s); } catch (e) { return; } if (!s || typeof s !== "object" || String(s.player || "").trim().toLowerCase() !== lvMe.toLowerCase()) return;
+      var n = String(s.name || "").trim(), dr = s.draft && typeof s.draft === "object" && MAKE[s.draft.cult] ? s.draft : null; if (!n && !dr) return;
+      if (!best || (+all[id].t || 0) > best.t) best = { id: id, t: +all[id].t || 0, s: s, n: n, d: dr };
+    });
+    if (!best) return "";
+    var yes = await confirmSheet(best.n ? { q: "Is " + best.n + " your hero?", sub: "A player called " + lvMe + " already has this hero in the session. Your photo and private notes stay in the other browser.", yes: "Yes, carry on as " + best.n, no: "No, that's someone else" }
+      : { q: "Carry on with your hero?", sub: "A player called " + lvMe + " was part-way through making one of the " + best.d.cult + (best.d.name ? ", called " + String(best.d.name).slice(0, 40) : "") + ".", yes: "Yes, carry on", no: "No, that's someone else" });
+    if (!yes) return "";
+    if (best.n) { applyState(best.s, ""); showTab("me"); } else { takeDraft(best.d); keepDraft(); showTab("create"); }
+    return best.id;
+  }
   async function lvJoin(text, asked) {
     if (!lvMe && !asked && Live.cleanCode(text)) { lvLocal({ k: "me", d: { code: text } }); return; }
     var code = Live.cleanCode(text); if (!code) { toast("That code doesn't look right. It's a word, a dash and six characters.", true); return; }
     if (LV && LV.room === code) { toast("You're already in that session."); return; }
     try { if (!await Live.get(code + "/meta")) { toast("There's no session with that code. Ask your Loremaster to check it.", true); return; } }
     catch (e) { toast("Couldn't reach the live link. Check your internet and try again.", true); return; }
-    if (LV) lvLeave(); LV = { room: code, id: Live.newId(), out: {}, fk: 0 }; lvSave(); lvStart();
+    if (LV) lvLeave(); var had = await lvFindMine(code);
+    LV = { room: code, id: Live.newId(), out: {}, fk: 0 }; lvSave(); lvStart();
     LV.asked = 1; lvSave();
+    if (had) { Live.put(code + "/heroes/" + had, null); var gm = {}; gm[Live.newId()] = { k: "moved", j: "{}", t: Date.now() }; Live.put(code + "/inbox/" + had, gm); if (making()) { toast("Joined. Carry on where you left off."); return; } }
     toast(state.name.trim() ? "Joined. Your Loremaster can see " + state.name.trim() + "." : lvMe ? "Joined, " + lvMe + ". Your Loremaster knows you are making a hero." : "Joined. Your hero appears once they have a name.");
   }
   function lvLeave() { if (!LV) return; var r = LV.room, id = LV.id; lvEnd(""); Live.put(r + "/heroes/" + id, null); Live.put(r + "/inbox/" + id, null); }
@@ -1335,7 +1403,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       if (LV.ck !== t.fight.key) { LV.down = LV.kb && LV.kb === LV.ck ? 1 : 0; LV.ck = t.fight.key; lvSave(); }
       var ask = t.fight.v ? "volley" : "stance", stale = function (q) { return (q.k === "stance" || q.k === "volley") && (q.k !== ask || q.key !== t.fight.key); };
       lvQ = lvQ.filter(function (q) { return !stale(q); }); if (lvNow && stale(lvNow)) { lvNow = null; lvBox(false); }
-      if (LV.fk !== t.fight.key && !lvQ.some(function (q) { return q.k === ask; }) && !(lvNow && lvNow.k === ask)) lvQ.unshift({ k: ask, key: t.fight.key });
+      if (state.name.trim() && LV.fk !== t.fight.key && !lvQ.some(function (q) { return q.k === ask; }) && !(lvNow && lvNow.k === ask)) lvQ.unshift({ k: ask, key: t.fight.key });
       if (t.fight.v) state.stance = "";
     } else {
       lvQ = lvQ.filter(function (q) { return q.k !== "stance" && q.k !== "volley"; }); if (lvNow && (lvNow.k === "stance" || lvNow.k === "volley")) { lvNow = null; lvBox(false); }
@@ -1361,6 +1429,10 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
 
   /* messages, one at a time */
   function lvGot(all) {
+    all = all || {}; var gone = Object.keys(all).filter(function (id) { return all[id] && all[id].k === "moved"; })[0];
+    if (gone) { var r = LV.room, me = LV.id; var why = ""; try { why = JSON.parse(all[gone].j).why; } catch (e) {}
+      lvEnd(why === "out" ? "Your Loremaster has taken " + (state.name.trim() || "this hero") + " out of the session. Your sheet is still safe on this device." : (state.name.trim() || "This hero") + " is now on another device, so this one has left the session. If that isn't right, join again."); Live.put(r + "/inbox/" + me, null); return; }
+    if (!lvReady) { lvReady = true; lvPush(true); } /* only speak up once we know this hero hasn't moved elsewhere */
     Object.keys(all || {}).sort(function (a, b) { return (all[a].t || 0) - (all[b].t || 0); }).forEach(function (id) {
       var h = all[id]; if (lvDone[id] || lvQ.some(function (x) { return x.id === id; }) || (lvNow && lvNow.id === id)) return;
       var d = null; try { d = JSON.parse(h.j); } catch (e) {}
@@ -1431,6 +1503,9 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       if (n.s === "athletics" && !who.length) return q_(T[n.s]) + '<p>There is nobody else to protect.</p>' + b_("done", "Close", "dangerbtn");
       return q_(T[n.s] + ": a success!") + (n.s === "athletics" ? '<p>Who are you protecting?</p><div class="two">' + who.map(function (x) { return '<label class="opt wh"><input type="radio" name="ally" value="' + escH(x.i) + '"' + (who.length === 1 ? " checked" : "") + '> <b>' + escH(lab(x)) + '</b></label>'; }).join("") + '</div>' : "") + '<p>How many Tengwar did you roll?</p><div class="btnrow three">' + [0, 1, 2, 3].map(function (x) { return b_("tn:" + x, x === 3 ? "3+" : String(x)); }).join("") + '</div>' + b_("done", "Cancel");
     },
+    move: function (d, n) {
+      return q_("Move " + escH(state.name.trim() || "this hero"), LV ? "The other device takes over in your session, and this one leaves it." : "") + (n.m.qr ? '<p>Point the other device\'s camera at this:</p><div class="qr">' + n.m.qr + '</div>' : '<p>Your session notes are too long to fit in a code, so use a link: message or email it to yourself, then open it on the other device.</p>') + b_("mvsend", n.m.qr ? "Or send the link instead" : "Send the link", n.m.qr ? "actbtn" : "dangerbtn") + '<p class="sub">Only send it to yourself: anyone with it can open a copy of your hero, session notes and all. Your photo stays here. To move that too, use <b>Save backup</b> and restore the file on the other device.</p>' + b_("done", "Done", n.m.qr ? "dangerbtn" : "actbtn");
+    },
     /* started on this phone */
     wnew: function (d) {
       var who = (lvTab && lvTab.who || []).filter(function (x) { return x.i !== LV.id; }); if (!who.length) return q_("Whisper") + '<p>Nobody else has joined yet.</p>' + b_("done", "Close", "dangerbtn");
@@ -1480,6 +1555,11 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       lvFinish(); if (d.code) lvJoin(d.code, true); return;
     }
     if (a === "fell") { lvTell("fell", { n: num(v) || 1, hope: num(v) ? 1 : 0 }); return lvFinish("Waiting for your Loremaster."); }
+    if (a === "mvsend") {
+      if (navigator.share) navigator.share({ title: state.name.trim() || "My hero", url: n.m.link }).catch(function () {});
+      else navigator.clipboard.writeText(n.m.link).then(function () { toast("Link copied. Open it on the other device."); }, function () { toast("Couldn't copy the link in this browser.", true); });
+      return;
+    }
     if (a === "wsend") {
       var to = Array.prototype.map.call(document.querySelectorAll("#lvh .wh input:checked"), function (c) { return { i: c.value, n: c.getAttribute("data-who") }; }), text = document.getElementById("wtext").value.trim();
       if (!to.length) { toast("Pick who to whisper to.", true); return; } if (!text) { toast("Write something to whisper.", true); return; }
@@ -1503,6 +1583,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-lv]"); if (!b) return; var a = b.getAttribute("data-lv");
     if (a === "join") { var ln = document.getElementById("lvplayer").value, code_ = document.getElementById("lvcode").value; if (ln.trim()) lvSetMe(ln); lvJoin(code_); } else if (a === "awake") { lvAw = !lvAw; try { localStorage.setItem(LS_AW, lvAw ? "on" : "off"); } catch (e) {} paintLiveBox(); } else if (a === "fell") lvLocal({ k: "fell", d: {} }); else if (a === "setme") lvLocal({ k: "me", d: {} }); else if (a === "leave") { lvLeave(); toast("You've left the live session."); }
+    else if (a === "move") { var ms = slim(state) || {}; if (lvMe) ms.player = lvMe; Move.make({ state: ms, join: LV ? LV.room : "", from: LV ? LV.id : "" }).then(function (m) { lvLocal({ k: "move", m: m }); }); }
     else if (a === "wnew") lvLocal({ k: "wnew", d: {} });
     else if (a.indexOf("task:") === 0) lvLocal({ k: "task", s: a.slice(5) });
     else if (a === "shot") { LV.aim = null; lvSave(); paint(); }
@@ -1515,10 +1596,27 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     else if (a === "cok" || a === "cintro") lvLocal({ k: "cres", intro: a === "cintro" }); else if (a === "cfail") { lvTell("council", { ok: 0, n: 0 }); toast("Counted."); } else if (a === "cintrof") { lvTell("council", { intro: 1, ok: 0, n: 0 }); toast("Counted."); }
     else lvDo(a);
   });
-  function lvFromLink() {
-    var h = location.hash, m = /[#&]join=([^&]+)/.exec(h), r = /[#&]hero=([\w-]+)/.exec(h); if (!m && !r) return; history.replaceState(null, "", location.pathname);
-    if (r) { var o = null; try { var b = atob(r[1].replace(/-/g, "+").replace(/_/g, "/")); o = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, function (c) { return c.charCodeAt(0); }))); } catch (e) {} if (!o) toast("That hero link is damaged. Ask for it again.", true); else { if (!lvMe && o.state && typeof o.state.player === "string") lvSetMe(o.state.player); importObject(o); } return; }
+  async function lvFromLink() {
+    var h = location.hash, m = /[#&]join=([^&]+)/.exec(h); if (!m && !/[#&]heroz?=/.test(h)) return; history.replaceState(null, "", location.pathname);
+    var o = await Move.read(h); if (o) { moveIn(o); return; }
+    if (o === false) { toast(/heroz=/.test(h) && !window.DecompressionStream ? "This browser is too old for the QR code. Ask for the link instead." : "That hero link is damaged. Ask for it again.", true); return; }
     if (Live.ready) lvJoin(decodeURIComponent(m[1])); else toast("The live link isn't set up on this site.", true);
+  }
+  /* a hero arriving from another device, with its place in the session */
+  async function moveIn(o) {
+    if (LV && o.from && LV.id === o.from) { toast("This hero is already on this device."); return; }
+    var mine = state.name.trim(), n = typeof o.state.name === "string" && o.state.name.trim() || "this hero";
+    if (!await confirmSheet({ q: "Put " + n + " on this device?", sub: mine ? "It replaces " + mine + " here. That one is kept for 30 days, so you can swap back." : "You can carry on from here straight away.", yes: "Yes, move " + n + " here", no: "No, leave things as they are" })) return;
+    if (mine && !stash()) { toast("Not enough room to keep an undo copy. Save a backup file first.", true); return; }
+    if (LV) lvLeave(); if (typeof o.state.player === "string" && o.state.player.trim()) lvSetMe(o.state.player);
+    applyState(o.state, ""); showTab("me");
+    if (!o.join || !Live.ready) { toast(n + " is on this device now."); return; }
+    await lvJoin(o.join, true); if (!LV) return;
+    if (o.from) { /* bring over anything still waiting, and let the old device know */
+      var room = LV.room, id = LV.id; try { var w = await Live.get(room + "/inbox/" + o.from) || {}; Object.keys(w).forEach(function (k) { if (w[k] && w[k].k !== "moved") Live.put(room + "/inbox/" + id + "/" + k, w[k]); }); } catch (e) {}
+      Live.put(room + "/heroes/" + o.from, null); var b = {}; b[Live.newId()] = { k: "moved", j: "{}", t: Date.now() }; Live.put(room + "/inbox/" + o.from, b);
+    }
+    toast(n + " is on this device now, and in the session.");
   }
   window.addEventListener("hashchange", lvFromLink);
 
@@ -1622,7 +1720,9 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     return v === "" || v === 0 || v === false ? undefined : v;
   }
   /* what the Loremaster gets: no photo, no session notes, none of the scratch counters */
-  function shareState() { var s = slim(state) || {}; if (lvMe) s.player = lvMe; ["notes", "fpb", "pick", "engaged", "foeParry", "fmod", "hit", "yule", "cGoal", "cSucc", "cAtt", "cMood"].forEach(function (k) { delete s[k]; }); return s; }
+  function shareState() { var s = slim(state) || {}; if (lvMe) s.player = lvMe; ["notes", "fpb", "pick", "engaged", "foeParry", "fmod", "hit", "yule", "cGoal", "cSucc", "cAtt", "cMood"].forEach(function (k) { delete s[k]; });
+    if (making()) { s.draft = Object.assign({}, D); delete s.draft.was; } /* so a half-made hero can be picked up in another browser */
+    return s; }
   function heroCode() {
     var s = shareState();
     var bytes = new TextEncoder().encode(JSON.stringify({ app: "fellowship-sheet", format: 1, saved: new Date().toISOString(), state: s })), b = "";
@@ -1673,6 +1773,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       try { localStorage.setItem(LS_PREV, JSON.stringify(cur)); } catch (err) { toast("Not enough room to swap. Save a backup file first.", true); return; }
       applyState(prev.state, prev.photo); toast("Earlier hero restored");
     })();
+    else if (t.closest("#carry-bin")) (async function () { if (await confirmSheet({ q: "Throw away the half-made hero?", sub: "The choices you've made so far can't be brought back.", yes: "Throw away", no: "Keep it" })) { D = newDraft(); keepDraft(); } })();
     else if (t.closest("#reset-open")) (async function () {
       var ok = await confirmSheet({ q: "Start a new hero?", sub: "This clears the whole sheet and the photo. You can swap the old hero back for the next 30 days.", yes: "Clear the sheet", no: "Keep this hero" });
       if (!ok) return;
@@ -1796,7 +1897,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
   }
 
-  paint(); showTab(!hasData() ? "create" : tab === "create" && !D.cult ? "play" : tab);
+  paint(); showTab(!hasData() || (making() && !D.hand) ? "create" : tab === "create" && !D.cult ? "play" : tab);
   setStatus("Saved on this device");
   paintLiveBox(); if (LV && Live.ready) lvStart(); lvFromLink();
 })();

@@ -1,6 +1,6 @@
 /* Service worker shared by the Fellowship Sheet and the Loremaster's Companion.
    Bump CACHE whenever you change any cached file so phones pick up the new version. */
-var CACHE = "fellowship-v16";
+var CACHE = "fellowship-v19";
 var ASSETS = [
   "./",
   "index.html",
@@ -19,6 +19,8 @@ var ASSETS = [
   "map.html",
   "live.js",
   "quick-ref.js",
+  "qrcode.js",
+  "move.js",
   "live-config.js",
   "middle-earth-map.webp",
   "loremaster.webmanifest",

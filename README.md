@@ -23,6 +23,10 @@ Heroes are matched by name. Importing one again updates it. Several can be paste
 
 `quick-ref.js` holds the players' quick reference. The Loremaster picks what it shows during a session, on the **Guide** tab.
 
+## Journeys
+
+**Plan** is for the route, notes on hexes and who does what. **Travel** walks through the journey one step at a time and keeps count of days and Fatigue.
+
 ## Planning
 
 The **Campaign** tab holds the big picture, a page per session, people, places, loose threads and ready-made fights. Players never see it, apart from a recap or secret you choose to send.
@@ -60,3 +64,7 @@ Not affiliated with or endorsed by Free League Publishing, Sophisticated Games o
 Middle-earth hex map by Tayla Sommer "Creaperbox", shared for free use online.
 
 Creating a hero has a **Help me choose** switch. Its hints and "Good fit" tags are this site's own suggestions, not rules.
+
+## Moving a hero
+
+**Hero**, **Company**, **Move to another device** shows a QR code to scan with the other device. The Loremaster has the same button on each hero. QR codes are drawn by `qrcode.js` (Kazuhiko Arase, MIT licence).
