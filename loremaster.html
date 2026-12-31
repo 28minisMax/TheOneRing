@@ -1584,6 +1584,7 @@
       });
       function nextStep(how) {
         if (!fighting()) {
+          if (live) live.fid = Date.now(); // tells phones a new fight apart from a new round
           liveParty().forEach(h => { if (!state.combatants.some(c => c.heroId === h.id)) sendToCombat(h); });
           state.round = 1; state.phase = how === 'volley' ? 'Opening Volley' : 'Close Combat';
         } else if (isVolley()) { state.phase = 'Close Combat'; state.round = 1; } else state.round++;
@@ -3233,7 +3234,7 @@
         const target = c => { const t = foeTarget(c), h = t && state.party.find(x => x.id === t.heroId); return t ? (isLive(h) ? h.liveId : t.name) : ''; };
         const t = {
           who: liveParty().map(h => { let s = {}; try { s = JSON.parse(h.raw) || {}; } catch {} return { i: h.liveId, n: h.name, p: h.player || '', c: String(s.calling || '').slice(0, 40), k: SKILL_ORDER.map(k => Math.max(0, Math.min(9, Number(s.skills?.[k]) || 0))).join('') }; }), // skill ranks let a new player see what the group is missing
-          fight: live.fight ? { key: live.fight, round: state.round, v: isVolley() ? 1 : 0, rally: state.rally.now, rear: rearwardOk() ? 1 : 0, now: (w => ({ s: w.s, up: w.s === 'heroes' ? w.up.map(c => ({ i: liveOf(c)?.liveId || '', n: turnName(c) })) : [] }))(turnNow()) } : null, ref: state.ref,
+          fight: live.fight ? { key: live.fight, id: live.fid || 0, round: state.round, v: isVolley() ? 1 : 0, rally: state.rally.now, rear: rearwardOk() ? 1 : 0, now: (w => ({ s: w.s, up: w.s === 'heroes' ? w.up.map(c => ({ i: liveOf(c)?.liveId || '', n: turnName(c) })) : [] }))(turnNow()) } : null, ref: state.ref,
           foes: state.combatants.filter(c => c.side !== 'Hero' && c.shown).map(c => ({ i: c.id, n: c.alias || c.name, p: c.parry, h: hurtWord(c), o: target(c), e: CLOSE.includes(c.stance) ? 1 : 0 })),
           council: state.council.shared ? { g: state.council.goal, s: state.council.successes, a: state.council.attempts, m: state.council.mood || 0, i: !!state.council.intro } : null,
           free: !!live.free,
