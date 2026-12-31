@@ -248,6 +248,7 @@
           <button id="roll-dice-btn" class="w-full py-2 rounded-md bg-forest hover:bg-forestLight text-parchment font-serif font-bold tracking-wide shadow transition active:scale-[0.98]">
             Roll the Dice
           </button>
+          <label class="flex items-start gap-2 text-xs"><input id="real-dice" type="checkbox" class="accent-forest w-4 h-4 mt-0.5" /> <span><strong>I'm rolling real dice.</strong> Foes, armour and journey events tell you what to roll. For one foe only, use the button on its card.</span></label>
 
           <!-- Result Display -->
           <div id="dice-result" class="rounded-md bg-parchmentDark/80 border border-bronze/40 p-3 min-h-[120px] flex flex-col justify-center items-center text-center">
@@ -1124,7 +1125,7 @@
       const DEFAULT_STATE = {
         saveVersion: SAVE_VERSION,
         round: 1,
-        phase: 'Opening Volley', fight: false, myFoes: {}, ref: { on: true, off: [] },
+        phase: 'Opening Volley', fight: false, realDice: false, rally: { now: [], next: [] }, myFoes: {}, ref: { on: true, off: [] },
         council: { successes: 0, goal: 6, attempts: 4, introNote: '' },
         fellow: { spent: 0, bonus: 0 }, camp: { big: { name: '', threat: '', doom: '', base: '', patron: '', when: '' }, sessions: [], people: [], places: [], threads: [], cur: '' },
         eye: { on: true, add: 0, famous: 0, region: 'auto', wizard: false, discreet: false, renown: false, hunted: false },
@@ -1184,7 +1185,7 @@
         merged.party = objects(parsed.party, base.party).map(h => { let raw = ''; try { if (typeof h.raw === 'string' && typeof JSON.parse(h.raw) === 'object') raw = h.raw; } catch {} return { ...h, raw, player: text(h.player), lmNote: text(h.lmNote), mine: !!h.mine, id: safeId(h.id, 'h_'), name: text(h.name) }; });
         merged.combatants = objects(parsed.combatants, base.combatants).map(c => ({
           ...c, id: safeId(c.id, 'c_'), name: text(c.name), notes: text(c.notes), side: c.side === 'Hero' ? 'Hero' : 'Adversary',
-          stance: ['Volley', 'Forward', 'Open', 'Defensive', 'Rearward'].includes(c.stance) ? c.stance : 'Open', back: ['Forward', 'Open', 'Defensive', 'Rearward'].includes(c.back) ? c.back : 'Open', shield: num(c.shield), tn: num(c.tn, 14), wounded: !!c.wounded,
+          stance: ['Volley', 'Forward', 'Open', 'Defensive', 'Rearward'].includes(c.stance) ? c.stance : 'Open', back: ['Forward', 'Open', 'Defensive', 'Rearward'].includes(c.back) ? c.back : 'Open', shield: num(c.shield), tn: num(c.tn, 14), real: !!c.real, cuts: num(c.cuts), was: num(c.was), kb: num(c.kb), xd: num(c.xd), r: { parry: num(c.r?.parry), lose: num(c.r?.lose), guard: num(c.r?.guard), weary: !!c.r?.weary }, wounded: !!c.wounded,
           endurance: num(c.endurance), maxEndurance: num(c.maxEndurance, 1), load: num(c.load), resolve: num(c.resolve), shadow: num(c.shadow), shown: !!c.shown, alias: text(c.alias),
           parry: c.side !== 'Hero' && c.might === undefined && num(c.parry) >= 10 ? 0 : num(c.parry), // foes in old saves had 12-15; it is a modifier
           level: num(c.level), might: num(c.might, 1), armour: num(c.armour), resolveLabel: c.resolveLabel === 'Resolve' ? 'Resolve' : 'Hate',
@@ -1211,7 +1212,8 @@
         merged.fellow = { spent: Math.max(0, num(parsed.fellow?.spent)), bonus: Math.max(-9, Math.min(9, num(parsed.fellow?.bonus))) };
         const eye = parsed.eye && typeof parsed.eye === 'object' ? parsed.eye : {}; merged.eye = { on: eye.on !== false, add: num(eye.add), famous: Math.max(0, num(eye.famous)), region: ['auto', 'b', 'w', 'd'].includes(eye.region) ? eye.region : 'auto' };
         for (const k of ['wizard', 'discreet', 'renown', 'hunted']) merged.eye[k] = !!eye[k];
-        merged.fight = !!parsed.fight; merged.phase = parsed.phase === 'Opening Volley' ? 'Opening Volley' : 'Close Combat';
+        const rl = v => (Array.isArray(v) ? v : []).filter(x => ['Forward', 'Open', 'Defensive'].includes(x)); merged.rally = { now: rl(parsed.rally?.now), next: rl(parsed.rally?.next) };
+        merged.realDice = !!parsed.realDice; merged.fight = !!parsed.fight; merged.phase = parsed.phase === 'Opening Volley' ? 'Opening Volley' : 'Close Combat';
         merged.myFoes = {}; for (const [k, p] of Object.entries(parsed.myFoes && typeof parsed.myFoes === 'object' ? parsed.myFoes : {})) if (/^my_\w{1,20}$/.test(k) && p && typeof p === 'object') merged.myFoes[k] = cleanFoe(p);
         merged.ref = { on: parsed.ref?.on !== false, off: (Array.isArray(parsed.ref?.off) ? parsed.ref.off : []).filter(x => QUICK_REF.some(q => q.id === x)) };
         merged.camp = cleanCamp(parsed.camp, merged.myFoes);
@@ -1331,8 +1333,32 @@
       // Under a foe's successful attack: send it to the player's phone, if they are connected
       function hitForm(cond, pierce) {
         const hero = cond.hero && liveOf(cond.hero); if (!hero) return '';
-        return `<div class="w-full rounded border border-crimson/40 bg-white/80 p-2 mb-2 text-xs space-y-1.5"><div class="flex items-center justify-center gap-3"><label>Damage <input data-hit-d type="number" min="0" max="99" value="${cond.damage}" class="w-14 rounded border border-bronze/60 px-1 py-1 text-center font-bold" /></label><label class="flex items-center gap-1"><input data-hit-p type="checkbox" ${pierce ? 'checked' : ''} class="accent-crimson" /> Piercing</label></div><button type="button" data-hit="${hero.id}" data-injury="${Number(cond.injury) || 0}" data-from="${escapeHtml(cond.from)}" class="w-full py-1.5 rounded bg-crimson text-white font-bold disabled:opacity-60">Send hit to ${escapeHtml(hero.name)}</button></div>`;
+        return `<div class="w-full rounded border border-crimson/40 bg-white/80 p-2 mb-2 text-xs space-y-1.5"><div class="flex items-center justify-center gap-3"><label>Damage <input data-hit-d type="number" min="0" max="99" value="${cond.damage}" class="w-14 rounded border border-bronze/60 px-1 py-1 text-center font-bold" /></label><label class="flex items-center gap-1"><input data-hit-p type="checkbox" ${pierce ? 'checked' : ''} class="accent-crimson" /> Piercing</label></div>${cond.level ? `<button type="button" data-heavy="${cond.level}" class="w-full py-1.5 rounded border border-crimson/60 bg-white text-crimson font-bold">Heavy Blow: +${cond.level} for a Tengwar</button>` : ''}<button type="button" data-hit="${hero.id}" data-injury="${Number(cond.injury) || 0}" data-from="${escapeHtml(cond.from)}" class="w-full py-1.5 rounded bg-crimson text-white font-bold disabled:opacity-60">Send hit to ${escapeHtml(hero.name)}</button></div>`;
       }
+
+      // Real dice at the table: say what to roll, then ask how it went
+      const usesReal = foe => !!(state.realDice || foe?.real);
+      const diceWords = n => `${n > 0 ? `${n} Success ${n === 1 ? 'die' : 'dice'} and ` : ''}the Feat die`;
+      let realNow = null;
+      function askRoll(tn, dice, label, cond, done) {
+        realNow = { cond, done, label };
+        const twice = { favoured: 'Favoured: roll two Feat dice, keep the better.', ill: 'Ill-favoured: roll two Feat dice, keep the worse.' }[featMode], b = 'w-full py-2 rounded font-bold text-sm';
+        document.getElementById('dice-result').innerHTML = `<div class="w-full text-sm space-y-2">
+          <div class="text-[11px] uppercase tracking-wider font-bold text-bronzeDark">${escapeHtml(label)}</div>
+          <p>Roll <strong>${diceWords(dice)}</strong>.<br>Needs <strong class="text-lg text-forest">${tn}</strong> or more.</p>
+          <p class="text-xs text-inkMuted">${[cond.weary && '<strong class="text-crimson">Weary: 1, 2 and 3 on Success dice count as 0.</strong>', twice, cond.foe ? 'For foes, an Eye always succeeds and ᚠ counts as 0.' : 'ᚠ always succeeds, and an Eye counts as 0.'].filter(Boolean).join('<br>')}</p>
+          ${cond.damage ? `<button type="button" data-real="hit" class="${b} bg-crimson text-white">Hit</button><button type="button" data-real="pierce" class="${b} bg-crimson text-white">Hit, with a Piercing Blow<span class="block text-[11px] font-normal">10 or ${cond.foe ? 'Eye' : 'ᚠ'} on the Feat die</span></button><button type="button" data-real="miss" class="${b} border border-bronze bg-white text-forest">Miss</button>`
+            : `<button type="button" data-real="yes" class="${b} bg-forest text-parchment">It worked</button><button type="button" data-real="no" class="${b} border border-bronze bg-white text-forest">It failed</button>`}</div>`;
+        if (window.innerWidth < 1024) { const s = document.getElementById('dice-sidebar'); s.classList.remove('hidden'); s.scrollIntoView({ block: 'start' }); }
+      }
+      document.getElementById('dice-result').addEventListener('click', e => {
+        const heavy = e.target.closest('[data-heavy]'); if (heavy) { const i = document.querySelector('#dice-result [data-hit-d]'); i.value = Math.min(99, (parseInt(i.value, 10) || 0) + Number(heavy.dataset.heavy)); return; }
+        const a = e.target.closest('[data-real]')?.dataset.real; if (!a || !realNow) return; const { cond, done, label } = realNow, won = a !== 'miss' && a !== 'no', pierce = a === 'pierce'; realNow = null;
+        document.getElementById('dice-result').innerHTML = `<div class="w-full"><div class="text-[11px] uppercase tracking-wider font-bold text-bronzeDark mb-1">${escapeHtml(label)}</div><div class="font-serif font-bold text-sm mb-2 ${won ? 'text-forest' : 'text-crimson'}">${{ hit: 'HIT', pierce: 'PIERCING BLOW', miss: 'MISS', yes: 'SUCCESS', no: 'FAILURE' }[a]}</div>${won && cond.damage ? `<div class="text-xs font-bold text-crimson mb-2">${cond.damage} Endurance lost${pierce ? `<br>Protection roll, TN ${cond.injury}` : ''}${cond.level ? `<br><span class="font-normal">Each Tengwar: Heavy Blow adds ${cond.level}, or ${cond.special ? escapeHtml(cond.special) : 'nothing else'}</span>` : ''}</div>${hitForm(cond, pierce)}` : ''}</div>`;
+        done?.(won);
+      });
+      // On screen or by hand, then carry on with the result
+      function rollOrAsk(real, tn, dice, label, cond, done) { if (real) askRoll(tn, dice, label, cond, done); else { realNow = null; const won = performRoll(tn, dice, label, cond); done?.(won); } }
 
       function performRoll(overrideTn = null, overrideDice = null, label = '', cond = null) {
         const tn = overrideTn !== null ? overrideTn : (parseInt(document.getElementById('dice-tn').value, 10) || 14);
@@ -1394,6 +1420,7 @@
         if (window.innerWidth < 1024 && label) {
           document.getElementById('dice-sidebar').classList.remove('hidden');
         }
+        return success;
       }
 
       document.getElementById('roll-dice-btn').addEventListener('click', () => performRoll());
@@ -1492,11 +1519,36 @@
       const shooting = () => fighting() && isVolley(), fighting = () => live ? !!live.fight : !!state.fight, combatId = () => 'c_' + Date.now() + Math.random().toString(36).slice(2, 7);
       const arrive = c => { if (!fighting() || isVolley()) { c.back = c.stance === 'Volley' ? 'Open' : c.stance; c.stance = 'Volley'; } return c; };
       function addFoes(p, n = 1) { for (let i = 1; i <= n; i++) { const c = { ...structuredClone(p), id: combatId() }; if (n > 1) c.name += ` ${i}`; state.combatants.push(arrive(c)); } }
+      // What lasts only for this round: Fend Off, Shield Thrust, Intimidate Foe, Protect Companion. Rally counts next round.
+      const CHIPS = { parry: n => `Fend Off: Parry +${n}`, lose: n => `Shield Thrust: −${n}d`, weary: () => 'Intimidated: Weary', guard: n => `Protected: next attack −${n}d` };
+      const during = c => c.r && typeof c.r === 'object' ? c.r : (c.r = {});
+      const chipsOf = c => Object.keys(CHIPS).filter(k => c.r?.[k]).map(k => `<button type="button" data-id="${c.id}" data-chip="${k}" class="round-chip px-2 py-0.5 rounded-full bg-bronze/30 border border-bronze text-[11px] font-semibold" title="Tap to remove">${CHIPS[k](c.r[k])} ✕</button>`).join('') + (c.kb ? `<button type="button" data-id="${c.id}" data-chip="kb" class="round-chip px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[11px] font-semibold" title="Tap to remove">${c.kb === 2 ? 'Knocked back' : 'Getting up: no main action'} ✕</button>` : '');
+      function newRound(end) {
+        state.combatants.forEach(c => { c.r = {}; c.xd = 0; c.kb = end ? 0 : Math.max(0, (c.kb || 0) - 1); });
+        state.rally = { now: end ? [] : state.rally.next, next: [] };
+      }
+      const heroesUp = () => state.combatants.filter(c => c.side === 'Hero' && c.endurance > 0), foesAlive = () => state.combatants.filter(c => c.side !== 'Hero' && c.endurance > 0);
+      function rearwardOk() { const h = heroesUp().length, f = foesAlive(); return f.length <= 2 * h && (h >= 3 || h >= f.reduce((t, x) => t + (isLarge(x) ? 4 : 2), 0)); }
+      // A foe dies when its Wounds match its Might
+      function woundFoe(foe) {
+        foe.cuts = (foe.cuts || 0) + 1; foe.wounded = true; const dead = foe.cuts >= (foe.might || 1); if (dead) { foe.was = foe.endurance; foe.endurance = 0; } saveState(); renderCombat();
+        showToast(dead ? `${foe.name} is slain.${/Deathless/.test(foe.notes) ? ' Deathless: it can spend 1 Hate to shrug this off.' : ''}` : `${foe.name} is Wounded: ${foe.cuts} of ${foe.might}.`);
+      }
+      function applyTask(hero, d) { // a combat task that a player succeeded at
+        const c = state.combatants.find(x => x.heroId === hero.id), n = Math.max(0, Math.min(3, Number(d.n) || 0)), who = heroLabel(hero); let msg = '';
+        if (d.s === 'awe') { const hit = foesAlive().filter(f => n >= 2 || (f.might || 1) <= 1 + n); let craven = 0; hit.forEach(f => { during(f).weary = true; if (/Craven/.test(f.notes)) { f.resolve = Math.max(0, f.resolve - 1); craven++; } }); msg = `${who} intimidates: ${hit.length} foe${hit.length === 1 ? '' : 's'} Weary this round${craven ? `, ${craven} Craven lost 1 Hate` : ''}.`; }
+        if (d.s === 'enhearten') { state.rally.next = CLOSE.filter((s, i) => i <= Math.min(2, n)); msg = `${who} rallies: +1d next round for ${state.rally.next.join(', ')}.`; }
+        if (d.s === 'athletics') { const h = state.party.find(x => x.liveId === d.who), t = h && state.combatants.find(x => x.heroId === h.id); if (!t) return; during(t).guard = 1 + n; msg = `${who} protects ${heroLabel(h)}: the next attack loses ${1 + n}d.`; }
+        if (d.s === 'scan') msg = `${who} takes aim: +${1 + n}d on their next shot.`;
+        if (d.s === 'battle') msg = `${who} uses the battlefield${n ? `, with ${n} Tengwar` : ''}. Agree what it does.`;
+        if (!c || !msg) return; saveState(); renderCombat(); showToast(msg);
+      }
       function nextStep(how) {
         if (!fighting()) {
           liveParty().forEach(h => { if (!state.combatants.some(c => c.heroId === h.id)) sendToCombat(h); });
           state.round = 1; state.phase = how === 'volley' ? 'Opening Volley' : 'Close Combat';
         } else if (isVolley()) { state.phase = 'Close Combat'; state.round = 1; } else state.round++;
+        newRound(false);
         state.combatants.forEach(c => {
           if (isVolley()) { if (c.stance !== 'Volley') c.back = c.stance; c.stance = 'Volley'; }
           else if (c.stance === 'Volley') c.stance = c.back || 'Open';
@@ -1721,6 +1773,7 @@
         showToast(foe.endurance ? `${foe.name}: ${n} off, ${foe.endurance} left.` : /Hideous Toughness/.test(foe.notes) ? `${foe.name} is at 0: Hideous Toughness turns this into a Piercing Blow.` : /Deathless/.test(foe.notes) ? `${foe.name} is at 0: it can spend 1 Hate to come back at full.` : `${foe.name} is out of the fight.`);
       }
       function renderCombat() {
+        document.getElementById('real-dice').checked = !!state.realDice; document.getElementById('roll-journey-event-btn').textContent = state.realDice ? 'Journey event: enter your roll' : 'Roll Journey Event';
         document.getElementById('round-display').textContent = isVolley() ? '–' : state.round;
         renderCombatRing(); renderRound();
         const list = document.getElementById('combatants-list');
@@ -1744,7 +1797,7 @@
                   ${isMiserable ? `<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-crimson/20 text-crimson">Miserable</span>` : ''}
                   ${c.wounded ? `<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-crimson text-white">Wounded</span>` : ''}
                   ${isHero ? `<span class="text-xs text-inkMuted">Parry <strong class="text-ink">${c.parry}</strong> · Endurance <strong class="text-ink">${c.endurance}/${c.maxEndurance}</strong> · Hope <strong class="text-ink">${c.resolve}</strong></span>` : ''}
-                  ${linked ? '<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-bronze text-forest" title="Kept up to date by the player">Live</span>' : ''}
+                  ${linked ? '<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-bronze text-forest" title="Kept up to date by the player">Live</span>' : ''}${chipsOf(c)}
                 </div>
                 <div class="flex items-center gap-2">
                   <select data-id="${c.id}" class="combat-stance rounded border border-bronze/60 bg-white px-2 py-1 text-xs font-semibold">
@@ -1785,7 +1838,7 @@
 
                 <div class="flex flex-wrap items-center gap-1.5">
                   <button data-id="${c.id}" class="toggle-wounded px-2 py-1 rounded border text-[11px] font-semibold ${c.wounded ? 'bg-crimson text-white border-crimson' : 'bg-white border-bronze/60 text-ink'}">
-                    ${c.wounded ? 'Heal Wound' : 'Wound'}
+                    ${isHero ? (c.wounded ? 'Heal Wound' : 'Wound') : (c.cuts || 0) >= (c.might || 1) ? 'Undo Wound' : (c.might || 1) > 1 ? `Wound (${c.cuts || 0} of ${c.might})` : 'Wound (kills it)'}
                   </button>
                   <button data-name="${escapeHtml(c.name)}" class="roll-severity-btn px-2 py-1 rounded border border-crimson/50 bg-crimson/10 text-crimson text-[11px] font-semibold hover:bg-crimson hover:text-white transition" title="Roll Feat die for Injury Severity">
                     Severity
@@ -1796,11 +1849,13 @@
                 </div>
               </div>`}
               ${isHero && !linked ? '</details>' : ''}
-              ${isHero ? '' : `<form data-id="${c.id}" class="foe-damage flex items-center gap-1.5 text-xs"><label class="font-semibold text-inkMuted">Damage dealt <input name="n" type="number" min="1" max="200" inputmode="numeric" class="w-16 rounded border border-bronze/60 bg-white px-2 py-1 text-ink text-center font-bold" /></label><button class="px-3 py-1 rounded bg-forest text-parchment font-bold">Take off</button></form>`}
+              ${isHero ? '' : `<form data-id="${c.id}" class="foe-damage flex flex-wrap items-center gap-1.5 text-xs"><label class="font-semibold text-inkMuted">Damage dealt <input name="n" type="number" min="1" max="200" inputmode="numeric" class="w-16 rounded border border-bronze/60 bg-white px-2 py-1 text-ink text-center font-bold" /></label><button class="px-3 py-1 rounded bg-forest text-parchment font-bold">Take off</button><label class="font-semibold text-inkMuted ml-2">Injury <input name="inj" type="number" min="1" max="30" inputmode="numeric" class="w-14 rounded border border-bronze/60 bg-white px-2 py-1 text-ink text-center font-bold" /></label><button type="button" data-id="${c.id}" class="foe-armour px-3 py-1 rounded border border-bronze bg-white text-forest font-bold">Armour roll</button></form>`}
 
               ${!isHero && c.attacks?.length ? `<div class="flex flex-wrap items-center gap-1.5 text-xs">
                 <label class="font-semibold text-inkMuted">Attack <select data-id="${c.id}" class="foe-target rounded border border-bronze/60 bg-white px-1.5 py-1 text-ink" ${heroes.length ? '' : 'disabled'}>${heroes.length > 1 ? '<option value="">Nobody yet</option>' : ''}${heroes.map(h => `<option value="${h.id}" ${foeTarget(c) === h ? 'selected' : ''}>${escapeHtml(h.name)}${playerOf(h) ? ` (${escapeHtml(playerOf(h))})` : ''}</option>`).join('') || '<option>No heroes yet</option>'}</select></label>
-                ${c.attacks.map((a, i) => `<button data-id="${c.id}" data-attack="${i}" class="foe-attack px-2 py-1 rounded bg-crimson text-white text-[11px] font-semibold hover:bg-crimson/90 disabled:opacity-40" ${heroes.length && !(shooting() && !isRanged(a[0])) ? '' : 'disabled'} ${shooting() && !isRanged(a[0]) ? 'title="Only bows and thrown weapons during the opening volleys"' : ''}>${escapeHtml(a[0])} ${a[1]}d (${a[2]}/${a[3]}${a[4] ? ', ' + escapeHtml(a[4]) : ''})</button>`).join('')}
+                <button type="button" data-id="${c.id}" class="foe-real px-2 py-1 rounded border font-semibold ${usesReal(c) ? 'bg-forest text-parchment border-forest' : 'bg-white border-bronze/60 text-ink'}" aria-pressed="${usesReal(c)}" ${state.realDice ? 'disabled title="Real dice are on for everything"' : 'title="Roll this foe with real dice"'}>Real dice${usesReal(c) ? ': on' : ''}</button>
+                <label class="font-semibold text-inkMuted" title="High ground, darkness, spending Hate and so on. Back to 0 each round.">Extra dice <input type="number" min="-6" max="6" data-id="${c.id}" class="foe-xd w-12 rounded border border-bronze/60 bg-white px-1 py-1 text-center text-ink" value="${c.xd || 0}" /></label>
+                ${c.attacks.map((a, i) => `<button data-id="${c.id}" data-attack="${i}" class="foe-attack px-2 py-1 rounded bg-crimson text-white text-[11px] font-semibold hover:bg-crimson/90 disabled:opacity-40" ${heroes.length && !((shooting() || c.stance === 'Rearward') && !isRanged(a[0])) ? '' : 'disabled'} ${(shooting() || c.stance === 'Rearward') && !isRanged(a[0]) ? 'title="Only bows and thrown weapons from a distance"' : ''}>${escapeHtml(a[0])} ${a[1]}d (${a[2]}/${a[3]}${a[4] ? ', ' + escapeHtml(a[4]) : ''})</button>`).join('')}
               </div>` : ''}
               ${isHero && !linked && c.attacks?.length ? `<div class="flex flex-wrap items-center gap-1.5 text-xs"><label class="font-semibold text-inkMuted">Attack <select class="ally-target rounded border border-bronze/60 bg-white px-1.5 py-1 text-ink">${foesUp.map(f => `<option value="${f.id}" ${f.targetId === c.id ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('') || '<option value="">No foes yet</option>'}</select></label>${c.attacks.map((a, i) => `<button data-id="${c.id}" data-attack="${i}" class="ally-attack px-2 py-1 rounded bg-forest text-parchment text-[11px] font-semibold disabled:opacity-40" ${foesUp.length ? '' : 'disabled'}>${escapeHtml(a[0])} ${a[1]}d (${a[2]}/${a[3]})</button>`).join('')}</div>` : ''}
               ${!isHero && live ? `<div class="flex flex-wrap items-center gap-2 text-xs"><button data-id="${c.id}" class="foe-show px-2 py-1 rounded border font-semibold ${c.shown ? 'bg-forest text-parchment border-forest' : 'bg-white border-bronze/60 text-ink'}" aria-pressed="${!!c.shown}">${c.shown ? '👁 Players can see it' : 'Hidden from players: show it'}</button>${c.shown ? `<label class="text-inkMuted">as <input data-id="${c.id}" class="foe-alias w-40 rounded border border-bronze/60 bg-white px-2 py-1 text-ink" maxlength="40" value="${escapeHtml(c.alias)}" placeholder="${escapeHtml(c.name)}" /></label>` : ''}</div>` : ''}
@@ -1826,7 +1881,8 @@
         }));
         list.querySelectorAll('.toggle-wounded').forEach(b => b.addEventListener('click', () => {
           const item = state.combatants.find(x => x.id === b.dataset.id);
-          if (item) { item.wounded = !item.wounded; saveState(); renderCombat(); }
+          if (!item) return; if (item.side !== 'Hero') { if ((item.cuts || 0) >= (item.might || 1)) { item.cuts = 0; item.wounded = false; if (!item.endurance) item.endurance = item.was || 0; } else { woundFoe(item); return; } } else item.wounded = !item.wounded;
+          saveState(); renderCombat();
         }));
         list.querySelectorAll('.combat-stance').forEach(s => s.addEventListener('change', () => {
           const item = state.combatants.find(x => x.id === s.dataset.id);
@@ -1843,15 +1899,25 @@
           const hero = foe && foeTarget(foe);
           if (!hero) { showToast('Pick who it is attacking first.', 'error'); return; }
           const [name, dice, damage, injury] = foe.attacks[b.dataset.attack];
-          const mod = { Forward: 1, Defensive: -1 }[hero.stance] || 0;
-          const stance = mod ? ` (${hero.stance}: ${mod > 0 ? '+1d' : '−1d'})` : '';
+          const close = foe.stance !== 'Rearward' && !(foe.stance === 'Volley' && fighting()) && !/bow/i.test(name); // stances only change close attacks
+          const bits = [close && hero.stance === 'Forward' && ['Forward', 1], close && hero.stance === 'Defensive' && ['Defensive', -1], foe.r?.lose && ['Shield Thrust', -foe.r.lose], hero.r?.guard && ['protected', -hero.r.guard], foe.xd && ['extra', foe.xd]].filter(Boolean);
+          const mod = bits.reduce((t, b) => t + b[1], 0), stance = bits.length ? ` (${bits.map(([w, n]) => `${w}: ${n > 0 ? '+' : '−'}${Math.abs(n)}d`).join(', ')})` : '';
+          if (close && hero.stance === 'Rearward') showToast(`${hero.name} is in Rearward, so normally only arrows and thrown weapons can reach them.`, 'error');
+          const parry = Number(hero.r?.parry) || 0; if (hero.r?.guard) { hero.r.guard = 0; setTimeout(() => { saveState(); renderCombat(); }); } // it covers one attack
           const shield = shooting() ? Number(hero.shield) || 0 : 0; // against a volley a shield counts double
-          performRoll(hero.parry + shield, Math.max(0, dice + mod), `${foe.name}: ${name} vs ${hero.name}${stance}${shield ? ` (shield +${shield})` : ''}`, { weary: isWearyHero(foe), miserable: false, foe: true, damage, injury, hero, from: `${foe.name}: ${name}`, level: foe.level });
+          rollOrAsk(usesReal(foe), hero.parry + shield + parry, Math.max(0, dice + mod), `${foe.name}: ${name} vs ${hero.name}${stance}${shield ? ` (shield +${shield})` : ''}${parry ? ` (Fend Off +${parry})` : ''}`, { weary: isWearyHero(foe) || !!foe.r?.weary, miserable: false, foe: true, damage, injury, hero, from: `${foe.name}: ${name}`, level: foe.level, special: foe.attacks[b.dataset.attack][4] });
         }));
         list.querySelectorAll('.ally-attack').forEach(b => b.addEventListener('click', () => {
           const c = state.combatants.find(x => x.id === b.dataset.id), foe = state.combatants.find(x => x.id === b.parentElement.querySelector('.ally-target').value); if (!c || !foe) return;
           const [name, dice, damage, injury] = c.attacks[b.dataset.attack], mod = c.stance === 'Forward' ? 1 : c.stance === 'Defensive' ? -state.combatants.filter(f => f.side !== 'Hero' && f.targetId === c.id && f.endurance > 0).length : 0;
-          performRoll((c.tn || 14) + (Number(foe.parry) || 0), Math.max(0, dice + mod), `${c.name}: ${name} vs ${foe.name}`, { weary: isWearyHero(c), miserable: isMiserableHero(c), foe: false, damage, injury });
+          rollOrAsk(state.realDice, (c.tn || 14) + (Number(foe.parry) || 0), Math.max(0, dice + mod), `${c.name}: ${name} vs ${foe.name}`, { weary: isWearyHero(c), miserable: isMiserableHero(c), foe: false, damage, injury });
+        }));
+        list.querySelectorAll('.foe-real').forEach(b => b.addEventListener('click', () => { const f = state.combatants.find(x => x.id === b.dataset.id); if (f) { f.real = !f.real; saveState(); renderCombat(); } }));
+        list.querySelectorAll('.foe-xd').forEach(i => i.addEventListener('change', () => { const f = state.combatants.find(x => x.id === i.dataset.id); if (f) { f.xd = Math.max(-6, Math.min(6, parseInt(i.value, 10) || 0)); saveState(); } }));
+        list.querySelectorAll('.round-chip').forEach(b => b.addEventListener('click', () => { const c = state.combatants.find(x => x.id === b.dataset.id); if (!c) return; if (b.dataset.chip === 'kb') c.kb = 0; else during(c)[b.dataset.chip] = 0; saveState(); renderCombat(); }));
+        list.querySelectorAll('.foe-armour').forEach(b => b.addEventListener('click', () => {
+          const foe = state.combatants.find(x => x.id === b.dataset.id), inj = parseInt(b.form.elements.inj.value, 10); if (!foe || !inj) { showToast('Type the weapon’s Injury first.', 'error'); return; }
+          rollOrAsk(usesReal(foe), inj, foe.armour || 0, `${foe.name}: Protection against Injury ${inj}`, { weary: isWearyHero(foe) || !!foe.r?.weary, miserable: false, foe: true }, held => showToast(held ? 'Its armour holds.' : 'Its armour fails: press Wound.'));
         }));
         list.querySelectorAll('.combat-parry').forEach(p => p.addEventListener('change', () => {
           const item = state.combatants.find(x => x.id === p.dataset.id);
@@ -1890,7 +1956,8 @@
         }));
       }
 
-      document.getElementById('round-inc').addEventListener('click', () => { if (isVolley()) nextStep(); else { state.round++; saveState(); renderCombat(); } });
+      document.getElementById('real-dice').addEventListener('change', e => { state.realDice = e.target.checked; realNow = null; saveState(); renderCombat(); });
+      document.getElementById('round-inc').addEventListener('click', () => { if (fighting()) nextStep(); else { state.round++; saveState(); renderCombat(); } });
       document.getElementById('round-dec').addEventListener('click', () => { state.round = Math.max(1, state.round - 1); saveState(); renderCombat(); });
       document.getElementById('party-to-combat').addEventListener('click', () => {
         if (!state.party.length) { showToast('No heroes in the party yet.', 'error'); return; }
@@ -2575,12 +2642,20 @@
       document.getElementById('fatigue-inc').addEventListener('click', () => { state.journey.fatigue++; saveState(); syncJourneyUI(); });
       document.getElementById('fatigue-dec').addEventListener('click', () => { state.journey.fatigue = Math.max(0, state.journey.fatigue - 1); saveState(); syncJourneyUI(); });
       document.getElementById('roll-journey-event-btn').addEventListener('click', () => {
+        if (!state.realDice) { journeyEvent(); return; }
+        const h = eventHex(), dark = h?.terrain === 'shadow' || h?.landType === 'dark', border = !dark && h?.landType === 'free', c = 'rounded border border-bronze/60 bg-white px-2 py-1.5 text-ink not-italic';
+        document.getElementById('event-send').classList.add('hidden');
+        document.getElementById('journey-event-output').innerHTML = `<form id="event-real" class="not-italic text-ink space-y-2"><p>Roll ${dark ? '<strong>two Feat dice and keep the worse</strong> (Dark Lands)' : border ? '<strong>two Feat dice and keep the better</strong> (Border Lands)' : '<strong>the Feat die</strong> (Wild Lands)'}, and <strong>one Success die</strong> for who it happens to.</p>
+          <div class="flex flex-wrap items-end gap-2"><label class="font-semibold">Feat die<select name="f" class="block ${c}"><option value="11">Eye</option>${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `<option>${n}</option>`).join('')}<option value="12">ᚠ</option></select></label><label class="font-semibold">Success die<select name="d" class="block ${c}">${[1, 2, 3, 4, 5, 6].map(n => `<option>${n}</option>`).join('')}</select></label><button class="px-3 py-2 rounded bg-forest text-parchment font-bold">Show the event</button></div></form>`;
+        document.getElementById('event-real').addEventListener('submit', e => { e.preventDefault(); journeyEvent(Number(e.target.elements.f.value), Number(e.target.elements.d.value)); });
+      });
+      function journeyEvent(feat, six) {
         const hex = eventHex();
         const dark = hex?.terrain === 'shadow' || hex?.landType === 'dark', border = !dark && hex?.landType === 'free';
         const rolls = dark || border ? [rollD12(), rollD12()] : [rollD12()];
         rolls.sort((a, b) => featScore(b) - featScore(a));
-        const ev = featRow(JOURNEY_EVENTS, dark ? rolls[1] : rolls[0]);
-        const [role, skill, key] = [['Scout', 'Explore', 'scout'], ['Look-out', 'Awareness', 'lookout'], ['Hunter', 'Hunting', 'hunter']][Math.ceil(rollD6() / 2) - 1];
+        const ev = featRow(JOURNEY_EVENTS, feat || (dark ? rolls[1] : rolls[0]));
+        const [role, skill, key] = [['Scout', 'Explore', 'scout'], ['Look-out', 'Awareness', 'lookout'], ['Hunter', 'Hunting', 'hunter']][Math.ceil((six || rollD6()) / 2) - 1];
         const who = state.journey[key] ? `${role} (${state.journey[key]})` : role;
         const land = dark ? 'Dark Lands, Ill-favoured' : border ? 'Border Lands, Favoured' : 'Wild Lands';
         const desc = `${who} rolls ${skill}. ${ev.desc} ${ev.fatigue ? `Fatigue: ${ev.fatigue} each.` : 'No Fatigue.'}`;
@@ -2597,7 +2672,7 @@
         document.getElementById('journey-event-output').innerHTML = `<div class="not-italic text-ink"><strong class="text-forest">[${ev.roll}] ${ev.title}</strong> <span class="text-inkMuted">(${land})</span><br>${escapeHtml(desc)}${warnHtml}</div>`;
         const hardGoing = !hex?.road && ['rough', 'forest', 'marsh', 'mountains'].includes(hex?.terrain);
         offerEvent({ title: ev.title, desc: ev.desc, role, skill, sk: skill.toLowerCase(), key, mod: hex?.road ? 1 : hardGoing ? -1 : 0 });
-      });
+      }
 
       document.getElementById('roll-weather-btn').addEventListener('click', () => {
         const season = state.journey.season || 'Autumn';
@@ -3051,8 +3126,8 @@
         const target = c => { const t = foeTarget(c), h = t && state.party.find(x => x.id === t.heroId); return t ? (isLive(h) ? h.liveId : t.name) : ''; };
         const t = {
           who: liveParty().map(h => { let s = {}; try { s = JSON.parse(h.raw) || {}; } catch {} return { i: h.liveId, n: h.name, p: h.player || '', c: String(s.calling || '').slice(0, 40), k: SKILL_ORDER.map(k => Math.max(0, Math.min(9, Number(s.skills?.[k]) || 0))).join('') }; }), // skill ranks let a new player see what the group is missing
-          fight: live.fight ? { key: live.fight, round: state.round, v: isVolley() ? 1 : 0 } : null, ref: state.ref,
-          foes: state.combatants.filter(c => c.side !== 'Hero' && c.shown).map(c => ({ i: c.id, n: c.alias || c.name, p: c.parry, h: hurtWord(c), o: target(c) })),
+          fight: live.fight ? { key: live.fight, round: state.round, v: isVolley() ? 1 : 0, rally: state.rally.now, rear: rearwardOk() ? 1 : 0 } : null, ref: state.ref,
+          foes: state.combatants.filter(c => c.side !== 'Hero' && c.shown).map(c => ({ i: c.id, n: c.alias || c.name, p: c.parry, h: hurtWord(c), o: target(c), e: CLOSE.includes(c.stance) ? 1 : 0 })),
           council: state.council.shared ? { g: state.council.goal, s: state.council.successes, a: state.council.attempts, m: state.council.mood || 0, i: !!state.council.intro } : null,
           free: !!live.free,
           fp: (f => ({ l: f.left, m: f.max }))(fellowship()),
@@ -3114,6 +3189,9 @@
           const hero = state.party.find(h => h.liveId === m.h);
           if (!d || !hero) { mailDone(id); continue; }
           if (m.k === 'council') { councilResult(hero, d); mailDone(id); continue; }
+          if (m.k === 'task') { applyTask(hero, d); mailDone(id); continue; }
+          if (m.k === 'kb') { const c = state.combatants.find(x => x.heroId === hero.id); if (c) { c.kb = 2; saveState(); renderCombat(); } mailDone(id); continue; }
+          if (m.k === 'out') { showToast(`${heroLabel(hero)} ${d.dying ? 'is down and dying' : d.wound ? 'is Wounded' : 'is at 0 Endurance'}.`, 'error'); mailDone(id); continue; }
           if (m.k === 'wquiet') { showToast(`${heroLabel(hero)}’s whisper went unnoticed.`); mailDone(id); continue; }
           if (['dmg', 'wask', 'heard', 'evres', 'fell'].includes(m.k)) liveReq.push({ id, k: m.k, hero, d }); else mailDone(id);
         }
@@ -3152,8 +3230,8 @@
           const n = `<strong>${escapeHtml(r.hero ? heroLabel(r.hero) : r.who || '')}</strong>`; let h = '';
           if (r.k === 'dmg') {
             const foe = state.combatants.find(c => c.id === r.d.foe), dmg = Math.max(0, Math.min(200, Number(r.d.d) || 0)), inj = Math.max(0, Number(r.d.i) || 0);
-            h = foe ? `<p>${n} hits <strong>${escapeHtml(foe.name)}</strong> with ${escapeHtml(r.d.w)}.${inj ? ` <strong class="text-crimson">Piercing Blow</strong>, Injury ${inj}.` : ''}</p>
-              <div class="flex flex-wrap items-center gap-1.5"><label>Damage <input data-dmg type="number" min="0" max="200" value="${dmg}" class="w-14 rounded border border-bronze/60 px-1 py-1 text-center font-bold" /></label>${btn('dmg', 'Accept', go)}${inj ? btn('armour', `Armour ${foe.armour || 0}d vs ${inj}`) : ''}${btn('no', 'Dismiss')}</div>` : `<p>${n} hit a foe that is gone.</p>${btn('no', 'Dismiss')}`;
+            h = foe ? `<p>${n} hits <strong>${escapeHtml(foe.name)}</strong> with ${escapeHtml(r.d.w)}.${inj ? ` <strong class="text-crimson">Piercing Blow</strong>, Injury ${inj}.` : ''}${Number(r.d.fend) ? ` Fend Off: +${Number(r.d.fend)} Parry this round.` : ''}${r.d.thrust ? ' Shield Thrust.' : ''}</p>${r.armour === 'ask' ? `<div class="rounded border border-bronze/60 bg-bronze/10 p-2 space-y-1.5"><p>Roll its armour: <strong>${diceWords(foe.armour || 0)}</strong>. Needs <strong>${inj}</strong> or more.${isWearyHero(foe) || foe.r?.weary ? ' <strong class="text-crimson">Weary: 1, 2 and 3 count as 0.</strong>' : ''} An Eye always holds.</p><div class="flex gap-1.5">${btn('held', 'It held')}${btn('failed', 'It failed')}</div></div>` : r.armour ? `<p class="font-bold ${r.armour === 'held' ? 'text-forest' : 'text-crimson'}">${r.armour === 'held' ? 'Its armour held.' : r.armour === 'cut' ? 'Wounded.' : 'Its armour failed.'}</p>` : ''}
+              <div class="flex flex-wrap items-center gap-1.5"><label>Damage <input data-dmg type="number" min="0" max="200" value="${dmg}" class="w-14 rounded border border-bronze/60 px-1 py-1 text-center font-bold" /></label>${btn('dmg', 'Accept', go)}${inj && !r.armour ? btn('armour', `Armour ${foe.armour || 0}d vs ${inj}`) : ''}${r.armour === 'failed' ? btn('cut', 'Wound it', 'bg-crimson text-white') : ''}${btn('no', 'Dismiss')}</div>` : `<p>${n} hit a foe that is gone.</p>${btn('no', 'Dismiss')}`;
           }
           if (r.k === 'wask') h = `<p>${n} wants to whisper to <strong>${escapeHtml(r.d.to)}</strong>.</p><div class="flex flex-wrap items-center gap-1.5">
               <select data-wskill aria-label="Skill" class="rounded border border-bronze/60 bg-white px-1 py-1">${['stealth', 'riddle', ...Object.keys(HERO_SKILLS).filter(k => !['stealth', 'riddle'].includes(k))].map(k => `<option value="${k}">${HERO_SKILLS[k]}</option>`).join('')}</select>
@@ -3171,8 +3249,14 @@
       reqBox.addEventListener('click', e => {
         const b = e.target.closest('[data-req]'); if (!b) return;
         const card = b.closest('[data-i]'), r = liveReq[+card.dataset.i], a = b.dataset.req; if (!r) return;
-        if (a === 'dmg') { const foe = state.combatants.find(c => c.id === r.d.foe), n = parseInt(card.querySelector('[data-dmg]').value, 10) || 0; if (foe) dealDamage(foe, n); }
-        if (a === 'armour') { const foe = state.combatants.find(c => c.id === r.d.foe); performRoll(Number(r.d.i), foe.armour || 0, `${foe.name}: Protection against Injury ${r.d.i}`, { weary: isWearyHero(foe), miserable: false, foe: true }); showToast('Success: the armour holds. Failure: mark a Wound.'); return; }
+        if (a === 'dmg') { const foe = state.combatants.find(c => c.id === r.d.foe), n = parseInt(card.querySelector('[data-dmg]').value, 10) || 0; if (foe) {
+          const fend = Math.max(0, Math.min(9, Number(r.d.fend) || 0)), mine = state.combatants.find(c => c.heroId === r.hero?.id); if (fend && mine) during(mine).parry = (during(mine).parry || 0) + fend;
+          if (r.d.thrust) { if (Number(r.hero?.strength) > (foe.level || 0)) during(foe).lose = 1; else showToast(`${foe.name} is too strong for a Shield Thrust.`, 'error'); }
+          if (foe.endurance > 0 || !r.armour) dealDamage(foe, n); else { saveState(); renderCombat(); }
+        } }
+        if (a === 'held' || a === 'failed') { r.d.d = parseInt(card.querySelector('[data-dmg]').value, 10) || 0; r.armour = a; renderReq(); return; }
+        if (a === 'cut') { const foe = state.combatants.find(c => c.id === r.d.foe); r.d.d = parseInt(card.querySelector('[data-dmg]').value, 10) || 0; if (foe) woundFoe(foe); r.armour = 'cut'; renderReq(); return; }
+        if (a === 'armour') { const foe = state.combatants.find(c => c.id === r.d.foe); r.d.d = parseInt(card.querySelector('[data-dmg]').value, 10) || 0; r.armour = usesReal(foe) ? 'ask' : performRoll(Number(r.d.i), foe.armour || 0, `${foe.name}: Protection against Injury ${r.d.i}`, { weary: isWearyHero(foe) || !!foe.r?.weary, miserable: false, foe: true }) ? 'held' : 'failed'; renderReq(); return; }
         const phone = live && liveHeroes[r.hero?.liveId] ? r.hero : null;
         if (a === 'backup') exportCampaign();
         if (a === 'fellyes') { const n = Math.max(1, Math.min(9, Number(r.d.n) || 1)), f = fellowship(); if (n > f.left) return; state.fellow.spent = f.max - f.left + n; saveState(); renderCompany(); if (r.d.hope && phone) tell(phone, 'fx', { why: 'Fellowship lifts your heart', hope: n }); }
@@ -3252,7 +3336,7 @@
       $id('round-ask').addEventListener('click', () => nextStep('volley'));
       $id('round-skip').addEventListener('click', () => nextStep('skip'));
       $id('round-stop').addEventListener('click', () => {
-        if (live) { live.fight = 0; saveLive(); } state.fight = false; state.round = 1; state.phase = 'Opening Volley';
+        if (live) { live.fight = 0; saveLive(); } state.fight = false; state.round = 1; state.phase = 'Opening Volley'; newRound(true);
         state.combatants.forEach(c => { if (c.side !== 'Hero') c.shown = false; if (c.stance !== 'Volley') c.back = c.side === 'Hero' ? 'Open' : c.stance; c.stance = 'Volley'; });
         saveState(); renderCombat(); renderRound(); liveTable(); showToast(live ? 'Fight over. Foes are hidden from players.' : 'Fight over.');
       });
