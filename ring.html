@@ -736,7 +736,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       sect("attack") + live("attack") + sect("combat task") + live("task") + sect("when you are hit") + '<div class="card">' + cell("Endurance lost", ctr("hit", "Endurance lost")) + live("hurt") + '</div>' +
       more("What Tengwar can buy", live("teng")) +
       more("Order of a round", '<p>1. Everyone picks a stance. 2. Foes and heroes are paired up. 3. Heroes act, Forward first. 4. Foes act.</p><p>Each turn: one main action (attack, combat task, recover from knockback) and one quick one (draw a weapon, drop a shield).</p><p><b>At most on one hero:</b> 3 foes of human size, or 2 large ones.</p><p><b>Escape:</b> from Rearward, just go on your turn. From Defensive, make an attack roll: on a success you get away instead of doing damage.</p><p class="note">Pages 95\u2013100.</p>') +
-      act("fightover", "Fight over: clear this page", "actbtn solo");
+      soloNote() + act("fightover", "Fight over: clear this page", "actbtn solo");
   }
   function ranged(g) { return g.p === "bows"; }
   function thrown(g) { return /thrown/i.test(g.t) || /^(short )?spear$/i.test(g.n.trim()); }
@@ -795,10 +795,12 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     var f = LV && lvTab && lvTab.fp; if (!f) return "";
     return '<p class="note">The Company shares <b>' + num(f.l, 99) + ' of ' + num(f.m, 99) + '</b> Fellowship points. They come back at the end of each session.</p><button type="button" class="actbtn sm" data-lv="fell"' + (num(f.l, 99) ? "" : " disabled") + '>Spend Fellowship</button>';
   };
+  /* why a player sees buttons the Loremaster would normally look after */
+  function soloNote() { return Live.ready ? '<div class="card solo"><p class="note"><b>You\u2019re not in a live session.</b> So this page lets you run things yourself. Once you join, your Loremaster looks after this.</p><button type="button" class="actbtn sm" data-tab="company">Join a session</button></div>' : ""; }
   function lvFel() { return LV && lvTab ? lvTab.fel || null : null; }
   LIVE.ftop = function () {
     if (LV) { var F = lvFel(); return '<div class="card">' + (F ? '<p><b>' + (F.y ? "The Yule Fellowship Phase is open." : "The Fellowship Phase is open.") + '</b> ' + (F.y ? "The year ends: a full winter's rest at home." : "A week to a season in a safe haven.") + '</p><p class="note">Your Loremaster closes it when everyone is done.</p>' : '<p><b>Not open yet.</b> Your Loremaster starts the Fellowship Phase.</p>') + '<p class="note">Your Loremaster also gives out Skill and Adventure points.</p></div>'; }
-    return '<div class="card">' + act("session", "End of session: +3 Skill, +3 Adventure") + '<p class="note">Which phase is this?</p>' + seg("yule", [[0, "Ordinary"], [1, "Yule"]]) + '<p class="note">' + (state.yule ? "The year ends: a full winter's rest at home." : "A week to a season in a safe haven.") + '</p></div>';
+    return soloNote() + '<div class="card">' + act("session", "End of session: +3 Skill, +3 Adventure") + '<p class="note">Which phase is this?</p>' + seg("yule", [[0, "Ordinary"], [1, "Yule"]]) + '<p class="note">' + (state.yule ? "The year ends: a full winter's rest at home." : "A week to a season in a safe haven.") + '</p></div>';
   };
   function hopeBack() { return state.culture === "Rangers of the North" ? Math.ceil(state.heart / 2) : state.yule ? 99 : state.heart; }
   LIVE.frec = function () {
@@ -1108,7 +1110,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (!D.cult) D.step = 0; D.step = Math.max(0, Math.min(STEPS.length - 1, D.step));
     var st = STEPS[D.step], why = st[2](), last = D.step === STEPS.length - 1;
     el.innerHTML = '<div class="panel">' + sect("create a hero") + '<div class="prog" aria-label="Step ' + (D.step + 1) + ' of ' + STEPS.length + '">' + STEPS.map(function (x, i) { return '<i' + (i <= D.step ? ' class="on"' : "") + '></i>'; }).join("") + '</div>' + savedLine() + '<div class="card"><p class="bigname">' + (D.step + 1) + ". " + st[0] + '</p>' + helpBar() + st[1]() + '</div><p class="note" id="mk-why">' + why + '</p><div class="btnrow">' +
-      (D.step ? act("mkback", "Back") : act("mkcancel", "Fill in the sheet myself")) + (last ? act("mkdone", "Make this hero", "dangerbtn") : act("mknext", "Next", "dangerbtn", !!why)) + '</div></div>';
+      (D.step ? act("mkback", "Back") : act("mkcancel", "Fill in the sheet myself")) + (last ? act("mkdone", "Make this hero", "dangerbtn") : act("mknext", "Next", "dangerbtn", !!why)) + '</div>' + (D.cult ? '<button type="button" class="actbtn" id="mk-again">Start again from step 1</button>' : "") + '</div>';
   }
   /* a few names per people, so nobody has to leave the page to find one */
   var NAMES = {
@@ -1683,14 +1685,16 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       return p;
     } catch (e) { return null; }
   }
-  function stash() { try { localStorage.setItem(LS_PREV, JSON.stringify({ t: Date.now(), state: state, photo: photo })); return true; } catch (e) { return false; } }
+  function stash() { if (!hasData()) return true; /* never let an empty sheet replace the kept hero */ try { localStorage.setItem(LS_PREV, JSON.stringify({ t: Date.now(), state: state, photo: photo })); return true; } catch (e) { return false; } }
   function ago(t) {
     var m = Math.round((Date.now() - t) / 60000);
     if (m < 1) return "just now"; if (m < 60) return m + (m === 1 ? " minute ago" : " minutes ago");
     var h = Math.round(m / 60); if (h < 24) return h + (h === 1 ? " hour ago" : " hours ago");
     var d = Math.round(h / 24); return d + (d === 1 ? " day ago" : " days ago");
   }
-  function hasData() { return JSON.stringify(state) !== JSON.stringify(blank()) || !!photo; }
+  /* numbers a live session fills in by itself don't make it somebody's hero */
+  var NOTMINE = ["ap", "sp", "fp", "fpb", "stance", "pick", "engaged", "foeParry", "fmod", "hit", "yule", "cGoal", "cSucc", "cAtt", "cMood", "fscore"];
+  function hasData() { var a = Object.assign({}, state), b = blank(); NOTMINE.forEach(function (k) { delete a[k]; delete b[k]; }); return JSON.stringify(a) !== JSON.stringify(b) || !!photo; }
   function paintBackup() {
     var note = document.getElementById("bk-note"), t = 0;
     try { t = parseInt(localStorage.getItem(LS_BK) || "0", 10) || 0; } catch (e) {}
@@ -1773,6 +1777,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       try { localStorage.setItem(LS_PREV, JSON.stringify(cur)); } catch (err) { toast("Not enough room to swap. Save a backup file first.", true); return; }
       applyState(prev.state, prev.photo); toast("Earlier hero restored");
     })();
+    else if (t.closest("#mk-again")) (async function () { if (await confirmSheet({ q: "Start again from step 1?", sub: "This clears the choices you've made for this new hero" + (state.name.trim() ? ". " + state.name.trim() + " isn't touched." : "."), yes: "Start again", no: "Keep going" })) { var he = D.help; D = newDraft(); D.help = he; keepDraft(); paintCreate(); window.scrollTo(0, 0); } })();
     else if (t.closest("#carry-bin")) (async function () { if (await confirmSheet({ q: "Throw away the half-made hero?", sub: "The choices you've made so far can't be brought back.", yes: "Throw away", no: "Keep it" })) { D = newDraft(); keepDraft(); } })();
     else if (t.closest("#reset-open")) (async function () {
       var ok = await confirmSheet({ q: "Start a new hero?", sub: "This clears the whole sheet and the photo. You can swap the old hero back for the next 30 days.", yes: "Clear the sheet", no: "Keep this hero" });
