@@ -192,8 +192,10 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
 .felonly { display: contents; } .nofel .felonly, .islive .solo { display: none; } .islive [data-step="sp"], .islive [data-step="ap"], .islive [data-step="fp"], .islive [data-step="fscore"] { visibility: hidden; }
 .hitb { width: 100%; margin: 2px 0 8px; } #lvh .two { margin-top: 10px; } #lvh .fld > span { display: block; margin-bottom: 4px; }
 .letter { padding: 12px 14px; background: var(--field); border-left: 4px solid var(--red); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 19px; }
-#lvw { min-height: 34px; padding: 2px 12px 4px; border: 1.5px solid var(--red); border-radius: 99px; background: var(--field); font: 400 15px/1 var(--display); color: var(--red2); flex: none; }
+.hbtn { min-height: 34px; padding: 2px 12px 4px; border: 1.5px solid var(--red); border-radius: 99px; background: var(--field); font: 400 15px/1 var(--display); color: var(--red2); flex: none; }
 .wh { display: flex; align-items: center; flex-wrap: wrap; gap: 0 9px; cursor: pointer; } .wh input { width: 20px; height: 20px; accent-color: var(--red); } .wh span { flex-basis: 100%; } #lvh { max-height: 88vh; max-height: 88dvh; overflow: auto; } #lvh .roll { border: 0; }
+.qm { width: 34px; padding: 0 0 2px; font-size: 19px; } #refp .card { padding: 4px 14px; margin: 0; min-height: 0; flex: none; } #refp .card[open] { padding-bottom: 10px; }
+#refp { z-index: 71; max-height: 88vh; max-height: 88dvh; overflow: auto; } #refp-bg { z-index: 70; } #refp ul, #refp ol { margin: 0; padding-left: 20px; } #refp li { margin: 5px 0; } #refp details p { margin: 6px 0; } #refp summary { min-height: 36px; }
 #lvh { z-index: 81; } #lvh-bg { z-index: 80; }
 .linkbtn { display: grid; place-items: center; text-decoration: none; }
 .tab { font-size: 13px; }
@@ -266,7 +268,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
 <noscript><p style="padding:16px">This sheet needs JavaScript to run.</p></noscript>
 
 <header id="top">
-  <div class="hrow1"><div class="hname" id="hname"></div><button type="button" id="lvw" data-lv="wnew" hidden>whisper</button><span id="lvdot" role="img" hidden></span></div>
+  <div class="hrow1"><div class="hname" id="hname"></div><button type="button" id="refb" class="hbtn qm" data-ref="open" aria-label="Quick reference for the rules" title="Rules">?</button><button type="button" id="lvw" class="hbtn" data-lv="wnew" hidden>whisper</button><span id="lvdot" role="img" hidden></span></div>
   <div class="badges" id="badges"></div>
   <div class="hrow2">
     <div class="res"><button type="button" class="step" data-step="endCur" data-d="-1" aria-label="Lose 1 Endurance">−</button>
@@ -296,9 +298,12 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
 </div>
 <div class="bg" id="lvh-bg" hidden></div>
 <div class="sheet" id="lvh" role="alertdialog" aria-modal="true" aria-label="From your Loremaster" hidden></div>
+<div class="bg" id="refp-bg" data-ref="close" hidden></div>
+<div class="sheet" id="refp" role="dialog" aria-modal="true" aria-label="Quick reference" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div id="printarea" aria-hidden="true"></div>
 
+<script src="quick-ref.js"></script>
 <script src="live-config.js"></script>
 <script src="live.js"></script>
 <script>
@@ -727,10 +732,11 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   }
   function ranged(g) { return g.p === "bows"; }
   function thrown(g) { return /thrown/i.test(g.t) || /^(short )?spear$/i.test(g.n.trim()); }
-  LIVE.stance = function () { return condLine() + '<div class="card">' + seg("stance", STANCES.map(function (s) { return [s, s]; })) + '<p class="note">' + (STXT[state.stance] || "Pick your stance for this round.") + '</p></div>'; };
+  function inVolley() { return !!(LV && lvTab && lvTab.fight && lvTab.fight.v); }
+  LIVE.stance = function () { if (inVolley()) return condLine() + '<div class="card"><p><b>Opening volleys.</b></p><p class="note">Shoot a bow or throw a spear if you have one. You pick a stance when the two sides meet.</p></div>'; return condLine() + '<div class="card">' + seg("stance", STANCES.map(function (s) { return [s, s]; })) + '<p class="note">' + (STXT[state.stance] || "Pick your stance for this round.") + '</p></div>'; };
   function hitBtn(i) { var f = lvPicked(); return f ? '<button type="button" class="actbtn sm hitb" data-lv="hitfoe:' + i + '">I hit ' + escH(f.n) + '</button>' : ""; }
   LIVE.attack = function () {
-    var st = state.stance, mod = state.fmod + (st === "Forward" ? 1 : st === "Defensive" ? -state.engaged : 0), t = tn("str"), T = t == null ? null : t + state.foeParry, best = Math.max.apply(0, PROFS.map(function (p) { return state.prof[p[0]]; }));
+    var st = inVolley() ? "Rearward" : state.stance, mod = state.fmod + (st === "Forward" ? 1 : st === "Defensive" ? -state.engaged : 0), t = tn("str"), T = t == null ? null : t + state.foeParry, best = Math.max.apply(0, PROFS.map(function (p) { return state.prof[p[0]]; }));
     var list = state.gear.filter(function (g) { return g.n.trim(); }), out = "", hid = 0;
     list.forEach(function (g) {
       var brawl = g.p === "brawl" || !g.p, far = ranged(g) || thrown(g);
@@ -742,6 +748,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   };
   LIVE.task = function () {
     var bt = '<div class="card">' + skillRoll("battle", { note: "Use the battlefield" }) + '<p class="note">Instead of attacking, if the Loremaster agrees: gain an advantage, remove a complication, or give a foe one, for the next attack. Each Tengwar helps one more hero.</p></div>';
+    if (inVolley()) return '<div class="card"><p class="note">Combat tasks start in round 1.</p></div>';
     if (!state.stance) return '<div class="card"><p class="note">Each stance has its own task. Pick a stance first.</p></div>' + bt;
     var x = TASK[state.stance]; return '<div class="card">' + skillRoll(x[0], { hot: true, note: x[1] }) + '<p class="note">' + x[2] + ' This uses your main action.</p></div>' + bt;
   };
@@ -1243,12 +1250,26 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   /* messages that act at once instead of asking something */
   var INSTANT = {
     wok: function (d) { lvWhisperGo(d.w, "ok"); }, wno: function (d) { lvWhisperGo(d.w, "no"); },
+    ref: function (d) { if (refOn()) openRef(String(d.id)); },
     fno: function () { toast("Your Loremaster says not now. No Fellowship spent.", true); },
     pos: function (d) {
-      if (STANCES.indexOf(d.s) < 0) return; state.stance = d.s; lvQ = lvQ.filter(function (q) { return q.k !== "stance"; });
+      if (STANCES.indexOf(d.s) < 0) return; state.stance = d.s; lvQ = lvQ.filter(function (q) { return q.k !== "stance" && q.k !== "volley"; });
       if (lvTab && lvTab.fight) { LV.fk = lvTab.fight.key; lvSave(); } paint(); lsSave(); lvPush(true); toast("Your Loremaster moved you to " + d.s + ".");
     }
   };
+  /* the quick reference. In a session, the Loremaster decides what it shows */
+  function refRule() { return LV && lvTab && lvTab.ref && typeof lvTab.ref === "object" ? lvTab.ref : { on: true, off: [] }; }
+  function refList() { var off = refRule().off || []; return QUICK_REF.filter(function (q) { return off.indexOf(q.id) < 0; }); }
+  function refOn() { return refRule().on !== false && refList().length > 0; }
+  var refFrom = null;
+  function openRef(id) {
+    var l = refList(), p = document.getElementById("refp"); if (id && !l.some(function (q) { return q.id === id; })) l = l.concat(QUICK_REF.filter(function (q) { return q.id === id; })); // shown on purpose
+    p.innerHTML = '<p class="q">Quick reference</p>' + l.map(function (q) { return '<details class="card more" data-rid="' + q.id + '"' + (q.id === id ? " open" : "") + '><summary>' + q.t + '</summary>' + q.b + '</details>'; }).join("") + '<button type="button" class="dangerbtn" data-ref="close">Close</button>';
+    refFrom = document.activeElement; p.hidden = false; document.getElementById("refp-bg").hidden = false; p.scrollTop = 0; var d = id && p.querySelector('[data-rid="' + id + '"]'); (d ? d.querySelector("summary") : p.querySelector("button")).focus({ preventScroll: true }); if (d) d.scrollIntoView({ block: "nearest" });
+  }
+  function closeRef() { var p = document.getElementById("refp"); if (p.hidden) return; p.hidden = true; document.getElementById("refp-bg").hidden = true; if (refFrom && refFrom.focus) refFrom.focus(); }
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-ref]"); if (b) { if (b.getAttribute("data-ref") === "open") openRef(); else closeRef(); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeRef(); });
   function lab(x) { return x.n + (x.p ? " (" + x.p + ")" : ""); }
   function lvPush(now) {
     clearTimeout(lvT); if (!LV) return;
@@ -1284,7 +1305,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   function paintLiveBox() {
     Live.keepAwake(!!LV && lvAw); var R = document.documentElement; R.classList.toggle("islive", !!LV); R.toggleAttribute("data-council", !!LV); R.classList.toggle("nofel", !!LV && !lvFel());
     each('[data-n="sp"], [data-n="ap"], [data-n="fp"], [data-n="fscore"]', function (el) { el.readOnly = !!LV; });
-    var dot = document.getElementById("lvdot"), w = document.getElementById("lvw"); dot.hidden = w.hidden = !LV; dot.className = lvState === "live" ? "on" : ""; dot.title = lvState === "live" ? "Live with your Loremaster" : "Reconnecting"; dot.setAttribute("aria-label", dot.title);
+    var dot = document.getElementById("lvdot"), w = document.getElementById("lvw"); document.getElementById("refb").hidden = !refOn(); dot.hidden = w.hidden = !LV; dot.className = lvState === "live" ? "on" : ""; dot.title = lvState === "live" ? "Live with your Loremaster" : "Reconnecting"; dot.setAttribute("aria-label", dot.title);
     var el = document.getElementById("lvbox"); if (!el) return;
     if (!Live.ready) { el.innerHTML = '<p class="note">Your group hasn\'t set up the live link, so send your hero by hand.</p>'; return; }
     el.innerHTML = LV ? '<p><b>' + LV.room + '</b> \u00b7 ' + (lvState === "live" ? "connected" : lvState === "rules" ? "not allowed: tell your Loremaster" : "reconnecting\u2026") + '</p><p>' + (lvMe ? 'You are <b>' + escH(lvMe) + '</b>.' : 'You haven\'t given your own name.') + '</p><button type="button" class="actbtn" data-lv="setme">' + (lvMe ? "Change my name" : "Add my name") + '</button><p class="note">Your Loremaster sees your hero as it changes, but not your photo or session notes. Anything they send pops up here by itself.</p>' + (Live.canStayAwake ? '<button type="button" class="actbtn" data-lv="awake" aria-pressed="' + lvAw + '">Keep my screen on: ' + (lvAw ? "yes" : "no") + '</button>' : "") + '<button type="button" class="actbtn" data-lv="leave">Leave the live session</button>'
@@ -1299,11 +1320,15 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (!t.foes.some(function (f) { return f.i === lvFoe; })) lvFoe = "";
     var mine = t.foes.filter(function (f) { return f.o === LV.id && f.h !== "Down"; });
     if (!lvFoe && mine.length === 1) lvFoe = mine[0].i;
+    if (!refOn()) closeRef();
     if (t.fight) {
       state.engaged = Math.min(3, mine.length);
-      if (LV.fk !== t.fight.key && !lvQ.some(function (q) { return q.k === "stance"; }) && !(lvNow && lvNow.k === "stance")) lvQ.unshift({ k: "stance" });
+      var ask = t.fight.v ? "volley" : "stance", stale = function (q) { return (q.k === "stance" || q.k === "volley") && (q.k !== ask || q.key !== t.fight.key); };
+      lvQ = lvQ.filter(function (q) { return !stale(q); }); if (lvNow && stale(lvNow)) { lvNow = null; lvBox(false); }
+      if (LV.fk !== t.fight.key && !lvQ.some(function (q) { return q.k === ask; }) && !(lvNow && lvNow.k === ask)) lvQ.unshift({ k: ask, key: t.fight.key });
+      if (t.fight.v) state.stance = "";
     } else {
-      lvQ = lvQ.filter(function (q) { return q.k !== "stance"; }); if (lvNow && lvNow.k === "stance") { lvNow = null; lvBox(false); }
+      lvQ = lvQ.filter(function (q) { return q.k !== "stance" && q.k !== "volley"; }); if (lvNow && (lvNow.k === "stance" || lvNow.k === "volley")) { lvNow = null; lvBox(false); }
       if (LV.fk) { LV.fk = 0; lvSave(); state.stance = ""; state.engaged = state.foeParry = state.fmod = state.hit = 0; touch(); }
     }
     if (t.fp) { state.fp = num(t.fp.l, 99); state.fscore = num(t.fp.m, 99); }
@@ -1329,7 +1354,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       var h = all[id]; if (lvDone[id] || lvQ.some(function (x) { return x.id === id; }) || (lvNow && lvNow.id === id)) return;
       var d = null; try { d = JSON.parse(h.j); } catch (e) {}
       if (!d || !(KINDS[h.k] || INSTANT[h.k]) || Date.now() - h.t > (h.k === "hit" ? 6 : 72) * 36e5) { lvClear(id); return; }
-      if (h.k === "pos") { if (lvNow && lvNow.k === "stance") { lvNow = null; lvBox(false); } INSTANT.pos(d); lvClear(id); return; }
+      if (h.k === "pos") { if (lvNow && (lvNow.k === "stance" || lvNow.k === "volley")) { lvNow = null; lvBox(false); } INSTANT.pos(d); lvClear(id); return; }
       lvQ.push({ id: id, k: h.k, d: d });
     });
     lvNext();
@@ -1363,6 +1388,10 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       var kb = Math.ceil(h.d / 2);
       if (n.step === "hit") return q_("You are hit!", escH(h.f)) + '<p>You lose <b>' + h.d + '</b> Endurance' + (h.i ? ", and it is a <b>Piercing Blow</b>" : "") + '.</p>' + b_("take", "Take it (" + Math.max(0, state.endCur - h.d) + " left)", "dangerbtn") + b_("knock", "Be knocked back: lose " + kb + " (" + Math.max(0, state.endCur - kb) + " left)") + '<p class="sub">Knocked back: once a round, and you spend your next main action recovering.</p>' + b_("ignore", "Ignore this hit");
       return q_("Piercing Blow!", escH(h.f)) + '<p>Roll Protection: <b>' + (protTotal() ? protTotal() + "d + Feat" : "Feat die only") + '</b> against <b>' + h.i + '</b>' + (has(state, "Close-fitting") ? ", adding 2 for Close-fitting" : "") + '.</p>' + (weary() ? '<p class="sub">Weary: 1\u20133 count as 0. If this hit made you Weary, that starts after this roll.</p>' : "") + b_("safe", "My armour held") + b_("wounded", state.wounded ? "It didn't: a second Wound" : "It didn't: I'm Wounded", "dangerbtn");
+    },
+    volley: function () {
+      var far = state.gear.filter(function (g) { return g.n.trim() && (ranged(g) || thrown(g)); }).map(function (g) { return g.n; }), sh = /-?\d+/.exec(String((state.shield || {}).p || ""));
+      return q_("Opening volleys", "The fight starts at a distance, before anyone picks a stance.") + '<p>' + (far.length ? "You can shoot or throw now with your <b>" + escH(far.join(", ")) + "</b>." : "You have no bow or spear to use, so keep your head down.") + '</p>' + (sh && +sh[0] ? '<p class="sub">Your shield counts double against volleys: Parry ' + (parryTotal() + +sh[0]) + ' for now.</p>' : "") + (far.length ? b_("volley:go", "Take a shot", "dangerbtn") + b_("volley:no", "I won't shoot") : b_("volley:no", "OK", "dangerbtn"));
     },
     stance: function () { return q_("Round " + num(lvTab.fight.round, 999) + ": pick your stance") + STANCES.map(function (s) { return '<button type="button" class="opt" data-lv="stance:' + s + '" aria-pressed="' + (state.stance === s) + '"><b>' + s + '</b><span>' + STXT[s].split(". If you")[0] + '</span></button>'; }).join(""); },
     fx: function (d) {
@@ -1415,6 +1444,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (a === "safe") return lvFinish();
     if (a === "wounded") return lvFinish(lvWound(), true);
     if (a === "stance") { state.stance = v; LV.fk = lvTab.fight ? lvTab.fight.key : 0; lvSave(); paint(); lsSave(); lvPush(true); lvNow = null; lvBox(false); showTab("combat"); setTimeout(lvNext, 250); return; }
+    if (a === "volley") { LV.fk = d.key || n.key; lvSave(); lsSave(); lvPush(true); lvNow = null; lvBox(false); if (v === "go") showTab("combat"); setTimeout(lvNext, 250); return; }
     if (a === "fx") {
       var msg = ""; undoable("Done.", function () {
         if (d.rest && REST[d.rest]) ACTS[d.rest][1]();

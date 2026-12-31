@@ -19,6 +19,10 @@ With the live link on, the Loremaster can show chosen foes, ask for stances each
 
 Heroes are matched by name. Importing one again updates it. Several can be pasted at once, and backup files work too. This is a snapshot, so changes made by the Loremaster do not go back to the player's phone.
 
+## Rules reminders
+
+`quick-ref.js` holds the players' quick reference. The Loremaster picks what it shows during a session, on the **Guide** tab.
+
 ## Planning
 
 The **Campaign** tab holds the big picture, a page per session, people, places, loose threads and ready-made fights. Players never see it, apart from a recap or secret you choose to send.

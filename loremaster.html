@@ -282,6 +282,7 @@
                 <option value="council">Councils</option>
                 <option value="creation">Creation &amp; Qualities</option>
                 <option value="shadow">Shadow &amp; Madness</option>
+                <option value="lm">Risk, Harm &amp; Treasure</option>
               </select>
             </div>
           </div>
@@ -297,6 +298,7 @@
             <button type="button" data-pill="council" class="guide-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-parchmentDark text-ink hover:bg-bronze/30">Councils</button>
             <button type="button" data-pill="creation" class="guide-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-parchmentDark text-ink hover:bg-bronze/30">Creation &amp; Mounts</button>
             <button type="button" data-pill="shadow" class="guide-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-parchmentDark text-ink hover:bg-bronze/30">Shadow</button>
+            <button type="button" data-pill="lm" class="guide-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-parchmentDark text-ink hover:bg-bronze/30">Risk, Harm &amp; Treasure</button>
           </div>
         </div>
 
@@ -355,6 +357,12 @@
           </div>
         </div>
 
+        <details id="ref-box" class="parchment-card rounded-lg p-4 text-xs"><summary class="cursor-pointer font-serif font-bold text-base text-forest">Players' quick reference</summary>
+          <p class="text-inkMuted mt-1">A <strong>?</strong> button at the top of each player's sheet opens short reminders, in place of reaching for the book. During a session you choose what it shows.</p>
+          <label class="flex items-center gap-2 font-bold text-sm mt-3"><input id="ref-on" type="checkbox" class="accent-forest w-4 h-4" /> Players can use it</label>
+          <div id="ref-topics" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 mt-3"></div>
+        </details>
+
         <div id="guide-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
@@ -376,14 +384,10 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <select id="combat-phase" class="rounded border border-bronze/60 bg-white px-2.5 py-1.5 text-sm font-semibold text-forest">
-              <option value="Opening Volley">Opening Volley (Ranged)</option>
-              <option value="Close Combat" selected>Close Combat</option>
-            </select>
             <button id="clear-adversaries-btn" class="px-3 py-1.5 rounded border border-crimson/50 text-crimson text-xs font-semibold hover:bg-crimson hover:text-white transition">
               Clear Foes
             </button>
-            <span id="round-live" class="hidden flex flex-wrap items-center gap-2 text-xs"><button id="round-ask" type="button" class="px-3 py-1.5 rounded bg-bronze text-forest font-bold"></button><button id="round-stop" type="button" class="px-3 py-1.5 rounded border border-bronze bg-white text-forest font-semibold">Fight over</button><span id="round-wait" class="text-inkMuted" aria-live="polite"></span></span>
+            <span id="round-live" class="flex flex-wrap items-center gap-2 text-xs"><button id="round-ask" type="button" class="px-3 py-1.5 rounded bg-bronze text-forest font-bold"></button><button id="round-skip" type="button" class="px-3 py-1.5 rounded border border-bronze bg-white text-forest font-bold">Start, no volleys</button><button id="round-stop" type="button" class="px-3 py-1.5 rounded border border-bronze bg-white text-forest font-semibold">Fight over</button><span id="round-wait" class="text-inkMuted" aria-live="polite"></span></span>
             <button id="party-to-combat" type="button" class="px-3 py-1.5 rounded bg-forest text-parchment text-xs font-semibold hover:bg-forestLight">Add all heroes</button>
           </div>
         </div>
@@ -391,10 +395,10 @@
         <!-- Add Combatant / Preset Bar -->
         <div class="parchment-card rounded-lg p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="font-serif font-bold text-sm text-forest">Add Combatant or Adversary Preset</h3>
+            <h3 class="font-serif font-bold text-sm text-forest">Add foes</h3>
             <div class="flex flex-wrap items-center gap-1.5">
               <select id="preset-select" class="rounded border border-bronze/60 bg-white px-2 py-1 text-xs font-semibold text-forest">
-                <option value="">-- More Adversaries --</option>
+                <option value="">Choose a foe…</option>
                 <optgroup label="Orcs">
                   <option value="orc">Orc Soldier (Level 3, End 12, Hate 3)</option>
                   <option value="orc_guard">Orc Guard (Level 4, End 16, Hate 4)</option>
@@ -435,7 +439,7 @@
                   <option value="atterncop">Attercop (Level 6, End 26, Hate 6)</option>
                 </optgroup>
               </select>
-              <button type="button" id="add-selected-preset-btn" class="px-2.5 py-1 rounded bg-crimson text-white text-xs font-semibold hover:bg-crimson/90 transition">+ Add Preset</button>
+              <button type="button" id="add-selected-preset-btn" class="px-2.5 py-1 rounded bg-crimson text-white text-xs font-semibold hover:bg-crimson/90 transition">Add</button>
               <button type="button" data-preset="orc" class="preset-btn px-2 py-1 rounded bg-crimson/10 border border-crimson/40 text-crimson text-xs font-semibold hover:bg-crimson hover:text-white transition">+ Orc</button>
               <button type="button" data-preset="goblin" class="preset-btn px-2 py-1 rounded bg-crimson/10 border border-crimson/40 text-crimson text-xs font-semibold hover:bg-crimson hover:text-white transition">+ Goblin</button>
               <button type="button" data-preset="troll" class="preset-btn px-2 py-1 rounded bg-crimson/10 border border-crimson/40 text-crimson text-xs font-semibold hover:bg-crimson hover:text-white transition">+ Troll</button>
@@ -443,22 +447,50 @@
             </div>
           </div>
 
-          <form id="add-combatant-form" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2 text-xs">
-            <input name="name" required placeholder="Name" class="col-span-2 rounded border border-bronze/60 bg-white px-2.5 py-1.5" />
-            <select name="side" class="rounded border border-bronze/60 bg-white px-2 py-1.5">
-              <option value="Hero">Hero</option>
-              <option value="Adversary">Adversary</option>
-            </select>
-            <select name="stance" class="rounded border border-bronze/60 bg-white px-2 py-1.5">
-              <option value="Forward">Forward (+1d)</option>
-              <option value="Open" selected>Open</option>
-              <option value="Defensive">Defensive</option>
-              <option value="Rearward">Rearward</option>
-            </select>
-            <input name="endurance" type="number" min="1" value="20" placeholder="Max End" title="Max Endurance" class="rounded border border-bronze/60 bg-white px-2 py-1.5" />
-            <input name="load" type="number" min="0" value="8" placeholder="Load" title="Load (Weary if End <= Load)" class="rounded border border-bronze/60 bg-white px-2 py-1.5" />
-            <button type="submit" class="rounded bg-forest hover:bg-forestLight text-parchment font-bold py-1.5 transition">Add</button>
-          </form>
+          <p class="text-xs text-inkMuted">Your players' heroes come from the Party tab: press <strong>Add all heroes</strong> above.</p>
+          <details id="own-box" class="border-t border-bronze/40 pt-3 text-xs"><summary class="cursor-pointer font-bold text-forest text-sm">Make your own foe or ally</summary>
+            <div class="flex gap-1.5 mt-3" role="group" aria-label="What to make"><button type="button" data-own="foe" class="px-3 py-1.5 rounded border font-bold">A foe</button><button type="button" data-own="ally" class="px-3 py-1.5 rounded border font-bold">An ally on the heroes' side</button></div>
+            <datalist id="own-weapons"></datalist>
+            <form id="own-foe" class="space-y-3 mt-3">
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                <label class="font-semibold text-inkMuted col-span-2 md:col-span-1">Start from<select name="from" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal"></select></label>
+                <label class="font-semibold text-inkMuted col-span-2 md:col-span-1">Name<input name="name" required maxlength="60" placeholder="Grimbold the Cruel" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
+                <label class="font-semibold text-inkMuted">Size<select name="large" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal"><option value="">Human-sized or smaller</option><option value="1">Large, like a Troll</option></select></label>
+                <label class="font-semibold text-inkMuted">Level (how dangerous)<input name="level" type="number" min="1" max="12" value="3" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
+              </div>
+              <p><button type="button" id="own-typical" class="px-2.5 py-1.5 rounded border border-bronze bg-white text-forest font-bold">Fill in typical numbers for this level</button> <span class="text-inkMuted">A rough guide, based on the book's foes. Change anything.</span></p>
+              <div class="grid grid-cols-3 md:grid-cols-6 gap-2">
+                <label class="font-semibold text-inkMuted">Endurance<input name="endurance" type="number" min="1" max="400" value="12" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
+                <label class="font-semibold text-inkMuted">Might<input name="might" type="number" min="1" max="4" value="1" title="Attacks each round, and Wounds needed to kill it" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
+                <label class="font-semibold text-inkMuted">Fights with<select name="resolveLabel" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal"><option value="Hate">Hate</option><option value="Resolve">Resolve</option></select></label>
+                <label class="font-semibold text-inkMuted">How much<input name="resolve" type="number" min="0" max="20" value="3" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
+                <label class="font-semibold text-inkMuted">Parry bonus<input name="parry" type="number" min="0" max="8" value="0" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
+                <label class="font-semibold text-inkMuted">Armour dice<input name="armour" type="number" min="0" max="8" value="2" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
+              </div>
+              <fieldset><legend class="font-bold text-forest mb-1">Attacks <span class="font-normal text-inkMuted">Pick a weapon from the list and it fills in the rest.</span></legend><div id="own-attacks" class="space-y-2"></div><button type="button" id="own-more" class="mt-2 px-2.5 py-1.5 rounded border border-bronze bg-white text-forest font-bold">Add another attack</button></fieldset>
+              <div><label class="block font-semibold text-inkMuted">Fell Abilities and notes<input name="notes" maxlength="300" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label><div id="own-chips" class="flex flex-wrap gap-1 mt-1.5"></div></div>
+              <div class="flex flex-wrap items-center gap-3"><label class="flex items-center gap-1.5 font-semibold">How many <input name="n" type="number" min="1" max="12" value="1" class="w-16 rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-center" /></label><label class="flex items-center gap-1.5 font-semibold"><input name="keep" type="checkbox" class="accent-forest w-4 h-4" /> Save in My foes for next time</label><button class="px-4 py-2 rounded bg-crimson text-white font-bold">Add to the fight</button><button type="button" id="own-forget" class="hidden px-2.5 py-1.5 rounded border border-crimson/60 text-crimson font-bold">Delete from My foes</button></div>
+            </form>
+            <form id="own-ally" class="space-y-3 mt-3 hidden">
+              <p class="text-inkMuted">For a friend you play yourself, such as a Ranger who joins them for one fight.</p>
+              <div class="grid grid-cols-3 md:grid-cols-6 gap-2">
+                <label class="font-semibold text-inkMuted col-span-3 md:col-span-2">Name<input name="name" required maxlength="60" placeholder="Halbarad" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
+                <label class="font-semibold text-inkMuted">Endurance<input name="endurance" type="number" min="1" max="200" value="24" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
+                <label class="font-semibold text-inkMuted">Load<input name="load" type="number" min="0" max="60" value="8" title="Weary at this Endurance or less" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
+                <label class="font-semibold text-inkMuted">Hope<input name="resolve" type="number" min="0" max="30" value="10" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
+                <label class="font-semibold text-inkMuted">Parry<input name="parry" type="number" min="0" max="30" value="15" title="What foes must roll to hit" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
+              </div>
+              <div class="grid grid-cols-3 md:grid-cols-6 gap-2">
+                <label class="font-semibold text-inkMuted">Armour dice<input name="armour" type="number" min="0" max="8" value="2" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
+                <label class="font-semibold text-inkMuted">Strength TN<input name="tn" type="number" min="8" max="20" value="14" title="What they must roll to hit, before the foe's Parry" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
+                <label class="font-semibold text-inkMuted">Weapon<input name="weapon" maxlength="40" value="Sword" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
+                <label class="font-semibold text-inkMuted">Dice<input name="dice" type="number" min="0" max="6" value="3" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
+                <label class="font-semibold text-inkMuted">Damage<input name="damage" type="number" min="0" max="20" value="4" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
+                <label class="font-semibold text-inkMuted">Injury<input name="injury" type="number" min="0" max="24" value="16" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
+              </div>
+              <button class="px-4 py-2 rounded bg-forest text-parchment font-bold">Add to the fight</button>
+            </form>
+          </details>
         </div>
 
         <!-- Interactive Combat Stance Ring -->
@@ -466,7 +498,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="font-serif font-bold text-base text-forest">Combat Stance Ring</h3>
-              <p class="text-xs text-inkMuted">Drag a token to a stance. Drag a foe onto a hero to pair them up. You can also tap a token, then tap a stance.</p>
+              <p class="text-xs text-inkMuted">Everyone starts at a distance, at the sides, until the opening volleys are done. Drag a token to a stance. Drag a foe onto a hero to pair them up. You can also tap a token, then tap a stance.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <span class="px-2.5 py-1 rounded bg-parchmentDark border border-bronze/40">
@@ -737,6 +769,7 @@
 
   <script src="map-data.js"></script>
   <script src="live-config.js"></script>
+  <script src="quick-ref.js"></script>
   <script src="live.js"></script>
   <!-- ==================== JAVASCRIPT ==================== -->
   <script>
@@ -830,9 +863,9 @@
         // Combat Quick Reference
         {
           cat: 'combat',
-          title: 'Combat Order, Volleys & Fleeing',
+          title: 'Stances & Fleeing',
           badge: 'Combat Tasks',
-          body: `1. <strong>Opening Volleys</strong> (ranged). 2. Choose stances: <strong>Forward</strong> (your attacks gain 1d; so do close attacks on you), <strong>Open</strong> (no change), <strong>Defensive</strong> (close attacks on you lose 1d; yours lose 1d per foe engaging you), <strong>Rearward</strong> (ranged only; needs 2 close-combat allies per Rearward hero, and foes no more than twice the Company; more heroes can stand back if you outnumber human-sized foes 2 to 1, or large ones 4 to 1).<br>
+          body: `<strong>Forward</strong> (your attacks gain 1d; so do close attacks on you), <strong>Open</strong> (no change), <strong>Defensive</strong> (close attacks on you lose 1d; yours lose 1d per foe engaging you), <strong>Rearward</strong> (ranged only; needs 2 close-combat allies per Rearward hero, and foes no more than twice the Company; more heroes can stand back if you outnumber human-sized foes 2 to 1, or large ones 4 to 1).<br>
           <strong>Fleeing:</strong> From Rearward, leave on your turn with no roll. From Defensive, make an attack roll: on a success you escape instead of dealing damage.`
         },
         {
@@ -938,6 +971,48 @@
           badge: 'Creation & Mounts',
           body: `<strong>Craftsmanship / Bane / Enchanted:</strong> Famous items gain +1d6, Bane vs a chosen foe (e.g. Orcs), or Magical Success spends.<br>
           <strong>Standard of Living:</strong> by Treasure: <em>Frugal</em> 0, <em>Common</em> 30, <em>Prosperous</em> 90, <em>Rich</em> 180, <em>Very Rich</em> 300+.`
+        },
+
+        // Loremaster's tables
+        {
+          cat: 'combat', title: 'Opening Volleys & Ambushes', badge: 'Combat Tasks',
+          body: `<ul class="list-disc pl-4 space-y-1 text-xs"><li><strong>Before round 1</strong> everyone normally gets one volley with a bow or a thrown spear. Allow two or more over a long distance, or none if they meet face to face.</li><li><strong>Heroes shoot first,</strong> unless the situation favours the foes.</li><li><strong>Shields</strong> count double against a volley you can see coming.</li><li><strong>Heroes ambushed:</strong> each rolls Awareness (or Battle, or Hunting in the wild). Failures get no volley and no action in round 1.</li><li><strong>Heroes ambushing:</strong> everyone must pass Stealth (or Battle, or Hunting). Surprised foes get no volley and lose 1d in round 1.</li></ul><p class="mt-1 text-xs text-inkMuted">p. 94–95, with errata</p>`
+        },
+        {
+          cat: 'combat', title: 'Who Fights Whom', badge: 'Combat Tasks',
+          body: `<ul class="list-disc pl-4 space-y-1 text-xs"><li><strong>More foes than heroes:</strong> you pair them. One foe for each hero up close first. Each foe left over joins in or stands back to shoot.</li><li><strong>Equal, or more heroes:</strong> the players choose who they face. You place any foes left over.</li><li><strong>On one hero:</strong> at most 3 human-sized foes, or 2 large ones.</li><li><strong>On one foe:</strong> at most 3 heroes, or 6 if it is large.</li><li>Heroes in <strong>Rearward</strong> can't be engaged, only shot at.</li><li>Pairs can change every round.</li></ul><p class="mt-1 text-xs text-inkMuted">p. 96–97, with errata</p>`
+        },
+        {
+          cat: 'lm', title: 'When a Roll Fails', badge: 'Risk & Harm',
+          body: `Choose the risk <strong>before</strong> they roll, and warn them if it is above standard.<table class="w-full my-2 text-xs border-collapse"><thead><tr class="border-b border-bronze/40 text-left text-inkMuted"><th class="py-1 pr-2">Risk</th><th class="py-1 pr-2">On a failure</th><th class="py-1 pr-2">For example</th></tr></thead><tbody class="divide-y divide-bronze/20"><tr><td class="py-1 pr-2 font-semibold">Standard</td><td class="py-1 pr-2">They fail, or you offer success with a snag</td><td class="py-1 pr-2">Climbing a tall tree</td></tr><tr><td class="py-1 pr-2 font-semibold">Hazardous</td><td class="py-1 pr-2">They fail, and something else goes wrong</td><td class="py-1 pr-2">Swimming a fast river</td></tr><tr><td class="py-1 pr-2 font-semibold">Foolish</td><td class="py-1 pr-2">Disaster, and no way to stop it</td><td class="py-1 pr-2">Picking a Troll's pocket</td></tr></tbody></table><p class="mt-1 text-xs text-inkMuted">p. 130–131</p>`
+        },
+        {
+          cat: 'lm', title: 'Long Tasks (Skill Endeavours)', badge: 'Risk & Harm',
+          body: `For a job that needs several rolls, such as following tracks or digging out a cave-in. Everyone can help with any skill that fits.<br><strong>Successes needed:</strong> 3 simple, 6 laborious, 9 daunting. Each Tengwar counts as one more.<br><strong>Rolls allowed, if time matters:</strong> 3 not enough time, 4 short, 5 enough, 6 or more plenty.<br>The council tracker above works for this too.<p class="mt-1 text-xs text-inkMuted">p. 131–133, with errata</p>`
+        },
+        {
+          cat: 'lm', title: 'Falling, Fire, Cold & Other Harm', badge: 'Risk & Harm',
+          body: `Roll a Feat die for how much Endurance they lose: the number shown. <strong>ᚠ</strong> no harm. <strong>Eye</strong> down to 0. Moderate harm is Favoured, grievous is Ill-favoured.<table class="w-full my-2 text-xs border-collapse"><thead><tr class="border-b border-bronze/40 text-left text-inkMuted"><th class="py-1 pr-2">Source</th><th class="py-1 pr-2">Moderate</th><th class="py-1 pr-2">Severe</th><th class="py-1 pr-2">Grievous</th><th class="py-1 pr-2">Roll every</th></tr></thead><tbody class="divide-y divide-bronze/20"><tr><td class="py-1 pr-2 font-semibold">Cold</td><td class="py-1 pr-2">Chilling wind</td><td class="py-1 pr-2">Deep snow</td><td class="py-1 pr-2">Icy water</td><td class="py-1 pr-2">Half hour</td></tr><tr><td class="py-1 pr-2 font-semibold">Falling</td><td class="py-1 pr-2">10 feet, or soft</td><td class="py-1 pr-2">20 feet, or hard</td><td class="py-1 pr-2">Great height</td><td class="py-1 pr-2">Once</td></tr><tr><td class="py-1 pr-2 font-semibold">Fire</td><td class="py-1 pr-2">Torch</td><td class="py-1 pr-2">House fire</td><td class="py-1 pr-2">Pyre, Dragon</td><td class="py-1 pr-2">Round</td></tr><tr><td class="py-1 pr-2 font-semibold">Suffocation</td><td class="py-1 pr-2">Fumes</td><td class="py-1 pr-2">Drowning</td><td class="py-1 pr-2">Strangling</td><td class="py-1 pr-2">Round</td></tr><tr><td class="py-1 pr-2 font-semibold">Poison</td><td class="py-1 pr-2">Bad food</td><td class="py-1 pr-2">Snake-bite</td><td class="py-1 pr-2">Spider</td><td class="py-1 pr-2">Day</td></tr></tbody></table>At 0 Endurance: a fall or fire leaves them Wounded; cold, suffocation or poison leaves them Dying.<div class="flex flex-wrap gap-1.5 mt-2"><button type="button" data-gr="hurt.1" class="px-2.5 py-1.5 rounded bg-forest text-parchment text-xs font-bold">Roll moderate</button><button type="button" data-gr="hurt.0" class="px-2.5 py-1.5 rounded bg-forest text-parchment text-xs font-bold">Roll severe</button><button type="button" data-gr="hurt.-1" class="px-2.5 py-1.5 rounded bg-forest text-parchment text-xs font-bold">Roll grievous</button></div><p data-out class="mt-2 font-bold" aria-live="polite"></p><p class="mt-1 text-xs text-inkMuted">p. 133–134</p>`
+        },
+        {
+          cat: 'lm', title: 'Poison', badge: 'Risk & Harm',
+          body: `<ul class="list-disc pl-4 space-y-1 text-xs"><li>A poisoned hero can't rest, and rolls for harm at the end of each day.</li><li>A <strong>ᚠ</strong> on that roll ends the poison.</li><li>So does a <strong>Healing</strong> roll at the start of a day. Lose 1d if the poison is severe, 2d if grievous.</li></ul><p class="mt-1 text-xs text-inkMuted">p. 134</p>`
+        },
+        {
+          cat: 'shadow', title: 'How Much Shadow?', badge: 'Shadow',
+          body: `<table class="w-full my-2 text-xs border-collapse"><thead><tr class="border-b border-bronze/40 text-left text-inkMuted"><th class="py-1 pr-2">Points</th><th class="py-1 pr-2">Dread (Valour test)</th><th class="py-1 pr-2">Misdeed (no test)</th></tr></thead><tbody class="divide-y divide-bronze/20"><tr><td class="py-1 pr-2 font-semibold">1</td><td class="py-1 pr-2">A tragic accident or death</td><td class="py-1 pr-2">Threats, malicious lies</td></tr><tr><td class="py-1 pr-2 font-semibold">2</td><td class="py-1 pr-2">A gruesome killing, Orc-work</td><td class="py-1 pr-2">Manipulation, abuse of power</td></tr><tr><td class="py-1 pr-2 font-semibold">3</td><td class="py-1 pr-2">Torture, a haunting</td><td class="py-1 pr-2">Theft, cowardice, breaking an oath</td></tr><tr><td class="py-1 pr-2 font-semibold">4</td><td class="py-1 pr-2">The Enemy's power, felt directly</td><td class="py-1 pr-2">Torture, killing the helpless</td></tr><tr><td class="py-1 pr-2 font-semibold">5</td><td class="py-1 pr-2">–</td><td class="py-1 pr-2">Murder, serving the Enemy</td></tr></tbody></table><strong>Greed</strong> comes from tainted treasure: see Treasure Hoards.<br>Warn players before a Misdeed. If they did it without knowing and try to put it right, allow a Wisdom test.<br><strong>Foes with Resolve</strong> can surrender. Killing them may be a Misdeed. Foes with Hate never will.<p class="mt-1 text-xs text-inkMuted">p. 138–139, 143</p>`
+        },
+        {
+          cat: 'shadow', title: 'Playing a Bout of Madness', badge: 'Shadow',
+          body: `The player chooses how their hero loses control for a moment, to suit what pushed them over the edge or their Shadow Path:<ul class="list-disc pl-4 mt-1 space-y-1 text-xs"><li><strong>Betrayal:</strong> they fail in a duty or break their word</li><li><strong>Fear:</strong> they run, thinking only of themselves</li><li><strong>Lust:</strong> they try to take something that isn't theirs</li><li><strong>Rage:</strong> they lash out at the nearest person</li></ul>It has to happen before the adventure ends, or the hero is lost.<p class="mt-1 text-xs text-inkMuted">p. 139</p>`
+        },
+        {
+          cat: 'lm', title: 'Treasure Hoards', badge: 'Treasure',
+          body: `At most one lesser and one greater hoard in an adventure, or a single marvellous one.<table class="w-full my-2 text-xs border-collapse"><thead><tr class="border-b border-bronze/40 text-left text-inkMuted"><th class="py-1 pr-2">Hoard</th><th class="py-1 pr-2">For example</th><th class="py-1 pr-2">Treasure for each hero</th><th class="py-1 pr-2">Feat dice for magic</th></tr></thead><tbody class="divide-y divide-bronze/20"><tr><td class="py-1 pr-2 font-semibold">Lesser</td><td class="py-1 pr-2">Troll's loot, bandits</td><td class="py-1 pr-2">1d6</td><td class="py-1 pr-2">2</td></tr><tr><td class="py-1 pr-2 font-semibold">Greater</td><td class="py-1 pr-2">Old or Dwarf-hoard</td><td class="py-1 pr-2">2d6</td><td class="py-1 pr-2">4</td></tr><tr><td class="py-1 pr-2 font-semibold">Marvellous</td><td class="py-1 pr-2">Dragon-hoard</td><td class="py-1 pr-2">3d6</td><td class="py-1 pr-2">6</td></tr></tbody></table>Each <strong>ᚠ</strong> or <strong>Eye</strong> finds something magical. Roll a d6: <strong>1–3</strong> Marvellous Artefact, <strong>4–5</strong> Wondrous Item, <strong>6</strong> Famous Weapon or Armour. If it was an Eye, whoever takes it also gains 1, 2 or 3 Shadow (Greed) in that order.<br>Every point of Treasure carried adds 1 Load.<div class="flex flex-wrap gap-1.5 mt-2"><button type="button" data-gr="hoard.1" class="px-2.5 py-1.5 rounded bg-forest text-parchment text-xs font-bold">Roll lesser</button><button type="button" data-gr="hoard.2" class="px-2.5 py-1.5 rounded bg-forest text-parchment text-xs font-bold">Roll greater</button><button type="button" data-gr="hoard.3" class="px-2.5 py-1.5 rounded bg-forest text-parchment text-xs font-bold">Roll marvellous</button></div><p data-out class="mt-2 font-bold whitespace-pre-line" aria-live="polite"></p><p class="mt-1 text-xs text-inkMuted">p. 158–159</p>`
+        },
+        {
+          cat: 'hope', title: 'Singing Songs', badge: 'Hope & Support',
+          body: `If the Company has a song that fits (written with the <strong>Write a Song</strong> undertaking), heroes can make a <strong>Song</strong> roll. Those who succeed ignore being Weary for the whole journey, council or fight. In a fight it is a secondary action. Each song works once per adventure, whether or not the roll succeeds.<p class="mt-1 text-xs text-inkMuted">p. 123</p>`
         }
       ];
 
@@ -1049,13 +1124,13 @@
       const DEFAULT_STATE = {
         saveVersion: SAVE_VERSION,
         round: 1,
-        phase: 'Close Combat',
+        phase: 'Opening Volley', fight: false, myFoes: {}, ref: { on: true, off: [] },
         council: { successes: 0, goal: 6, attempts: 4, introNote: '' },
         fellow: { spent: 0, bonus: 0 }, camp: { big: { name: '', threat: '', doom: '', base: '', patron: '', when: '' }, sessions: [], people: [], places: [], threads: [], cur: '' },
         eye: { on: true, add: 0, famous: 0, region: 'auto', wizard: false, discreet: false, renown: false, hunted: false },
         combatants: [
-          { id: 'c1', name: 'Aldor the Ranger', side: 'Hero', stance: 'Open', endurance: 24, maxEndurance: 24, load: 10, resolve: 12, parry: 16, wounded: false, notes: 'Inspired: Bold' },
-          { id: 'c2', ...structuredClone(ADVERSARY_PRESETS.orc) }
+          { id: 'c1', name: 'Aldor the Ranger', side: 'Hero', stance: 'Volley', back: 'Open', endurance: 24, maxEndurance: 24, load: 10, resolve: 12, parry: 16, wounded: false, notes: 'Inspired: Bold' },
+          { id: 'c2', ...structuredClone(ADVERSARY_PRESETS.orc), stance: 'Volley', back: 'Open' }
         ],
         hexes: createDefaultHexes(),
         path: ['1,3', '2,3', '3,3', '4,3'],
@@ -1074,7 +1149,13 @@
       const campId = p => p + Math.random().toString(36).slice(2, 9);
       const newSession = (n, open = '', carry = []) => ({ id: campId('s'), n, title: '', date: '', done: false, open, scenes: [], secrets: carry, who: [], hero: '', moment: '', fights: [], recap: '', promises: '', next: '' });
       const blankCamp = () => ({ big: { name: '', threat: '', doom: '', base: '', patron: '', when: '' }, sessions: [], people: [], places: [], threads: [], cur: '' });
-      function cleanCamp(c) {
+      const foeOf = k => Object.hasOwn(ADVERSARY_PRESETS, k) ? ADVERSARY_PRESETS[k] : Object.hasOwn(state.myFoes, k) ? state.myFoes[k] : null;
+      function cleanFoe(p) {
+        const n = (v, lo, hi, d) => { const x = parseInt(v, 10); return Number.isFinite(x) ? Math.max(lo, Math.min(hi, x)) : d; }, t = (v, m) => String(v ?? '').slice(0, m), e = n(p.endurance, 1, 400, 12);
+        return { name: t(p.name, 60) || 'Unnamed foe', side: 'Adversary', stance: 'Open', large: !!p.large, level: n(p.level, 1, 12, 3), endurance: e, maxEndurance: e, might: n(p.might, 1, 4, 1), resolve: n(p.resolve, 0, 20, 3), resolveLabel: p.resolveLabel === 'Resolve' ? 'Resolve' : 'Hate', parry: n(p.parry, 0, 8, 0), armour: n(p.armour, 0, 8, 0), load: 0, wounded: false, notes: t(p.notes, 300),
+          attacks: (Array.isArray(p.attacks) ? p.attacks : []).filter(a => Array.isArray(a) && String(a[0] ?? '').trim()).slice(0, 6).map(a => [t(a[0], 40), n(a[1], 0, 8, 2), n(a[2], 0, 20, 3), n(a[3], 0, 24, 14), ['Pierce', 'Break Shield', 'Seize'].includes(a[4]) ? a[4] : '']) };
+      }
+      function cleanCamp(c, mine = state.myFoes) {
         const o = blankCamp(); if (!c || typeof c !== 'object') return o;
         const t = v => typeof v === 'string' ? v : v === undefined || v === null || typeof v === 'object' ? '' : String(v), list = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [], id = (v, p) => /^[\w-]{1,40}$/.test(v) ? v : campId(p);
         const ticks = v => list(v).slice(0, 60).map(x => ({ t: t(x.t), done: !!x.done }));
@@ -1083,7 +1164,7 @@
         o.places = list(c.places).map(p => ({ id: id(p.id, 'l'), name: t(p.name), note: t(p.note) }));
         o.threads = list(c.threads).map(p => ({ id: id(p.id, 't'), t: t(p.t), state: ['open', 'hot', 'done'].includes(p.state) ? p.state : 'open' }));
         o.sessions = list(c.sessions).map((s, i) => ({ ...newSession(Number(s.n) || i + 1), id: id(s.id, 's'), title: t(s.title), date: /^\d{4}-\d\d-\d\d$/.test(s.date) ? s.date : '', done: !!s.done, open: t(s.open), scenes: ticks(s.scenes), secrets: ticks(s.secrets), who: (Array.isArray(s.who) ? s.who : []).filter(x => o.people.some(p => p.id === x)), hero: t(s.hero), moment: t(s.moment), recap: t(s.recap), promises: t(s.promises), next: t(s.next),
-          fights: list(s.fights).map(f => ({ name: t(f.name), foes: list(f.foes).filter(x => Object.hasOwn(ADVERSARY_PRESETS, x.key)).map(x => ({ key: x.key, n: Math.max(1, Math.min(12, Number(x.n) || 1)) })) })) }));
+          fights: list(s.fights).map(f => ({ name: t(f.name), foes: list(f.foes).filter(x => Object.hasOwn(ADVERSARY_PRESETS, x.key) || Object.hasOwn(mine, x.key)).map(x => ({ key: x.key, n: Math.max(1, Math.min(12, Number(x.n) || 1)) })) })) }));
         o.cur = o.sessions.some(s => s.id === c.cur) ? c.cur : o.sessions.at(-1)?.id || '';
         return o;
       }
@@ -1103,7 +1184,7 @@
         merged.party = objects(parsed.party, base.party).map(h => { let raw = ''; try { if (typeof h.raw === 'string' && typeof JSON.parse(h.raw) === 'object') raw = h.raw; } catch {} return { ...h, raw, player: text(h.player), lmNote: text(h.lmNote), mine: !!h.mine, id: safeId(h.id, 'h_'), name: text(h.name) }; });
         merged.combatants = objects(parsed.combatants, base.combatants).map(c => ({
           ...c, id: safeId(c.id, 'c_'), name: text(c.name), notes: text(c.notes), side: c.side === 'Hero' ? 'Hero' : 'Adversary',
-          stance: ['Forward', 'Open', 'Defensive', 'Rearward'].includes(c.stance) ? c.stance : 'Open', wounded: !!c.wounded,
+          stance: ['Volley', 'Forward', 'Open', 'Defensive', 'Rearward'].includes(c.stance) ? c.stance : 'Open', back: ['Forward', 'Open', 'Defensive', 'Rearward'].includes(c.back) ? c.back : 'Open', shield: num(c.shield), tn: num(c.tn, 14), wounded: !!c.wounded,
           endurance: num(c.endurance), maxEndurance: num(c.maxEndurance, 1), load: num(c.load), resolve: num(c.resolve), shadow: num(c.shadow), shown: !!c.shown, alias: text(c.alias),
           parry: c.side !== 'Hero' && c.might === undefined && num(c.parry) >= 10 ? 0 : num(c.parry), // foes in old saves had 12-15; it is a modifier
           level: num(c.level), might: num(c.might, 1), armour: num(c.armour), resolveLabel: c.resolveLabel === 'Resolve' ? 'Resolve' : 'Hate',
@@ -1130,7 +1211,10 @@
         merged.fellow = { spent: Math.max(0, num(parsed.fellow?.spent)), bonus: Math.max(-9, Math.min(9, num(parsed.fellow?.bonus))) };
         const eye = parsed.eye && typeof parsed.eye === 'object' ? parsed.eye : {}; merged.eye = { on: eye.on !== false, add: num(eye.add), famous: Math.max(0, num(eye.famous)), region: ['auto', 'b', 'w', 'd'].includes(eye.region) ? eye.region : 'auto' };
         for (const k of ['wizard', 'discreet', 'renown', 'hunted']) merged.eye[k] = !!eye[k];
-        merged.camp = cleanCamp(parsed.camp);
+        merged.fight = !!parsed.fight; merged.phase = parsed.phase === 'Opening Volley' ? 'Opening Volley' : 'Close Combat';
+        merged.myFoes = {}; for (const [k, p] of Object.entries(parsed.myFoes && typeof parsed.myFoes === 'object' ? parsed.myFoes : {})) if (/^my_\w{1,20}$/.test(k) && p && typeof p === 'object') merged.myFoes[k] = cleanFoe(p);
+        merged.ref = { on: parsed.ref?.on !== false, off: (Array.isArray(parsed.ref?.off) ? parsed.ref.off : []).filter(x => QUICK_REF.some(q => q.id === x)) };
+        merged.camp = cleanCamp(parsed.camp, merged.myFoes);
         merged.round = Math.max(1, num(parsed.round, 1));
         merged.notes = text(parsed.notes);
         merged.mapOverlay = { ...base.mapOverlay };
@@ -1348,6 +1432,15 @@
       }
 
       document.getElementById('guide-search').addEventListener('input', renderGuide);
+      // The two tables that are quicker to roll here than to read
+      document.getElementById('guide-cards').addEventListener('click', e => {
+        const b = e.target.closest('[data-gr]'); if (!b) return; const [k, v] = b.dataset.gr.split('.'), out = b.closest('article').querySelector('[data-out]'), d6 = () => 1 + Math.floor(Math.random() * 6), feat = () => { const f = rollD12(); return f === 11 ? 0 : f === 12 ? 11 : f; }; // 0 the Eye, 11 the rune
+        if (k === 'hurt') { const a = feat(), z = feat(), f = v === '1' ? Math.max(a, z) : v === '-1' ? Math.min(a, z) : a; out.textContent = f === 11 ? 'ᚠ: not a scratch.' : f === 0 ? 'Eye: down to 0 Endurance.' : `Loses ${f} Endurance.`; }
+        if (k === 'hoard') {
+          const n = Math.max(1, state.party.length), dice = Array.from({ length: +v }, d6), sum = dice.reduce((x, y) => x + y, 0), finds = Array.from({ length: v * 2 }, feat).filter(f => f === 0 || f === 11).map(f => { const r = d6(), i = r <= 3 ? 1 : r <= 5 ? 2 : 3; return `${['', 'Marvellous Artefact', 'Wondrous Item', 'Famous Weapon or Armour'][i]}${f === 0 ? `, tainted: ${i} Shadow (Greed) to whoever takes it` : ''}`; });
+          out.textContent = `${sum * n} Treasure: ${sum} for each of ${n} hero${n === 1 ? '' : 'es'}.\n${finds.length ? finds.join('\n') : 'Nothing magical.'}`;
+        }
+      });
       document.getElementById('guide-filter').addEventListener('change', e => {
         syncGuideFilterUI(e.target.value);
         renderGuide();
@@ -1393,18 +1486,38 @@
       let selectedRingTokenId = null;
 
 
+      // A fight begins at a distance, with bows and thrown spears, before anyone picks a stance (p. 94)
+      const CLOSE = ['Forward', 'Open', 'Defensive'], isVolley = () => state.phase === 'Opening Volley', stanceName = s => s === 'Volley' ? 'Opening volleys' : s;
+      const isLarge = c => c.large ?? /troll|olog/i.test(c.name), isRanged = name => /bow|spear|javelin|sling|dart/i.test(name);
+      const shooting = () => fighting() && isVolley(), fighting = () => live ? !!live.fight : !!state.fight, combatId = () => 'c_' + Date.now() + Math.random().toString(36).slice(2, 7);
+      const arrive = c => { if (!fighting() || isVolley()) { c.back = c.stance === 'Volley' ? 'Open' : c.stance; c.stance = 'Volley'; } return c; };
+      function addFoes(p, n = 1) { for (let i = 1; i <= n; i++) { const c = { ...structuredClone(p), id: combatId() }; if (n > 1) c.name += ` ${i}`; state.combatants.push(arrive(c)); } }
+      function nextStep(how) {
+        if (!fighting()) {
+          liveParty().forEach(h => { if (!state.combatants.some(c => c.heroId === h.id)) sendToCombat(h); });
+          state.round = 1; state.phase = how === 'volley' ? 'Opening Volley' : 'Close Combat';
+        } else if (isVolley()) { state.phase = 'Close Combat'; state.round = 1; } else state.round++;
+        state.combatants.forEach(c => {
+          if (isVolley()) { if (c.stance !== 'Volley') c.back = c.stance; c.stance = 'Volley'; }
+          else if (c.stance === 'Volley') c.stance = c.back || 'Open';
+        });
+        if (!isVolley() && state.round === 1) state.combatants.forEach(followHero);
+        state.fight = true; if (live) { live.fight = Date.now(); saveLive(); }
+        saveState(); renderCombat(); liveTable();
+      }
+
       // Stances, wherever they are changed. A connected player's phone is told too.
       function setStance(c, stance) {
         if (!c || c.stance === stance) return; c.stance = stance; followHero(c);
-        const h = c.side === 'Hero' && liveOf(c); if (h) { h.stance = stance; tell(h, 'pos', { s: stance }); }
+        const h = c.side === 'Hero' && liveOf(c); if (h && stance !== 'Volley') { h.stance = stance; tell(h, 'pos', { s: stance }); }
         saveState(); renderCombat();
       }
       // Foes in a melee move with the hero they are fighting.
-      function followHero(c) { if (c.side === 'Hero' && c.stance !== 'Rearward') state.combatants.forEach(f => { if (f.side !== 'Hero' && f.targetId === c.id && f.stance !== 'Rearward') f.stance = c.stance; }); }
+      function followHero(c) { if (c.side === 'Hero' && CLOSE.includes(c.stance)) state.combatants.forEach(f => { if (f.side !== 'Hero' && f.targetId === c.id && f.stance !== 'Rearward') f.stance = c.stance; }); }
       function engage(foe, hero) {
-        foe.targetId = hero.id; if (hero.stance !== 'Rearward') foe.stance = hero.stance; saveState(); renderCombat();
-        const n = state.combatants.filter(f => f.side !== 'Hero' && f.targetId === hero.id && f.endurance > 0).length;
-        showToast(n > 3 ? `${foe.name} is on ${hero.name}, but that makes ${n}. At most 3 foes (or 2 large ones) can fight one hero.` : `${foe.name} is fighting ${hero.name}.`, n > 3 ? 'error' : 'info');
+        foe.targetId = hero.id; if (CLOSE.includes(hero.stance) && !(isVolley() && foe.stance === 'Volley')) foe.stance = hero.stance; saveState(); renderCombat();
+        const on = state.combatants.filter(f => f.side !== 'Hero' && f.targetId === hero.id && f.endurance > 0), n = on.length, tooMany = on.reduce((t, f) => t + (isLarge(f) ? 1.5 : 1), 0) > 3; // three human-sized, or two large
+        showToast(tooMany ? `${foe.name} is on ${hero.name}, but that makes ${n}. At most 3 foes (or 2 large ones) can fight one hero.` : `${foe.name} is ${hero.stance === 'Volley' ? 'aiming at' : 'fighting'} ${hero.name}.`, tooMany ? 'error' : 'info');
       }
       // Drag a token to a stance, or onto somebody on the other side to pair them up.
       let ringDrag = null, ringStale = false;
@@ -1427,7 +1540,7 @@
           const d = ringDrag; const u = d.on && ev.type === 'pointerup' ? ringUnder(svg, ev) : null; ringDrag = null; if (!d.on && !ringStale) return; // a plain tap: the click handler selects it
           ringStale = false; const c = state.combatants.find(x => x.id === d.id), t = u?.dataset.id && state.combatants.find(x => x.id === u.dataset.id);
           if (d.on) { selectedRingTokenId = null; ringSkip = Date.now(); }
-          if (c && t) c.side === 'Hero' ? engage(t, c) : engage(c, t); else if (c && u) { if (c.stance !== u.dataset.stance) { setStance(c, u.dataset.stance); showToast(`${c.name}: ${c.stance}`); } else renderCombatRing(); } else renderCombatRing();
+          if (c && t) c.side === 'Hero' ? engage(t, c) : engage(c, t); else if (c && u) { if (c.stance !== u.dataset.stance) { setStance(c, u.dataset.stance); showToast(`${c.name}: ${stanceName(c.stance)}`); } else renderCombatRing(); } else renderCombatRing();
         };
         window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
       }
@@ -1442,7 +1555,7 @@
         const foes = state.combatants.filter(c => c.side === 'Adversary');
 
         // Rearward rule check
-        const closeHeroes = heroes.filter(h => h.stance !== 'Rearward').length;
+        const closeHeroes = heroes.filter(h => CLOSE.includes(h.stance)).length;
         const rearHeroes = heroes.filter(h => h.stance === 'Rearward').length;
         const warnEl = document.getElementById('ring-rearward-warning');
         const maxRearByAllies = Math.floor(closeHeroes / 2);
@@ -1459,11 +1572,12 @@
         // Update selected token label
         const sel = state.combatants.find(c => c.id === selectedRingTokenId);
         document.getElementById('ring-selected-name').textContent = sel
-          ? `${sel.name} (${sel.side} · ${sel.stance})`
+          ? `${sel.name} (${sel.side} · ${stanceName(sel.stance)})`
           : 'None';
 
         // Center of the combat ring
-        const cx = 300, cy = 210, R = 175;
+        const cx = 300, cy = 210, R = 175, volley = isVolley();
+        const volleySpot = (x, i, n) => { const step = Math.min(38, 280 / Math.max(1, Math.ceil(n / 2))); return [x + 26 + (i % 2) * 44, 96 + Math.floor(i / 2) * step]; }; // two columns, before anyone has closed in
 
         // Interactive wedge zones for The Company (left semicircle)
         const companyWedges = [
@@ -1484,8 +1598,8 @@
         let html = `
           <!-- Outer Ring Background -->
           <circle cx="${cx}" cy="${cy}" r="${R + 18}" fill="#e6dac3" stroke="#8c6d3f" stroke-width="2" stroke-dasharray="6,4" />
-          <text x="58" y="${cy}" text-anchor="middle" font-size="10" font-weight="700" fill="#8c6d3f" transform="rotate(-90 58 ${cy})">OPENING VOLLEY</text>
-          <text x="542" y="${cy}" text-anchor="middle" font-size="10" font-weight="700" fill="#8c6d3f" transform="rotate(90 542 ${cy})">OPENING VOLLEY</text>
+          ${[['Hero', 5], ['Adversary', 499]].map(([side, x]) => `<g class="ring-stance-zone cursor-pointer" data-side="${side}" data-stance="Volley"><rect x="${x}" y="28" width="96" height="364" rx="10" fill="${volley ? '#f3dfb0' : '#efe7d6'}" stroke="${side === 'Hero' ? '#b08d57' : '#8b2626'}" stroke-width="${volley ? 2.5 : 1.5}" ${volley ? '' : 'stroke-dasharray="5,4"'} />
+            <text x="${x + 48}" y="47" text-anchor="middle" font-family="Cinzel, serif" font-size="10" font-weight="700" fill="#2b2118">OPENING</text><text x="${x + 48}" y="59" text-anchor="middle" font-family="Cinzel, serif" font-size="10" font-weight="700" fill="#2b2118">VOLLEYS</text><text x="${x + 48}" y="72" text-anchor="middle" font-size="8.5" fill="#5e4e3f">${volley ? 'Bows and spears' : 'Before round 1'}</text></g>`).join('')}
 
           <!-- Main Combat Circle -->
           <circle cx="${cx}" cy="${cy}" r="${R}" fill="#faf6ef" stroke="#1e352f" stroke-width="3" />
@@ -1530,11 +1644,10 @@
           heroByStance[h.stance] = heroByStance[h.stance] || [];
           heroByStance[h.stance].push(h);
         });
-        companyWedges.forEach(w => {
+        [...companyWedges, { stance: 'Volley' }].forEach(w => {
           const list = heroByStance[w.stance] || [];
           list.forEach((h, idx) => {
-            const tx = (cx - 132) + idx * Math.min(34, 100 / Math.max(1, list.length - 1));
-            const ty = w.y + 16;
+            const [tx, ty] = w.stance === 'Volley' ? volleySpot(5, idx, list.length) : [(cx - 132) + idx * Math.min(34, 100 / Math.max(1, list.length - 1)), w.y + 16];
             const isSel = h.id === selectedRingTokenId;
             html += `
               <g class="ring-token" data-id="${h.id}"><title>${escapeHtml(h.name)}</title><circle cx="${tx}" cy="${ty}" r="19" fill="transparent" />
@@ -1551,11 +1664,10 @@
           foeByStance[f.stance] = foeByStance[f.stance] || [];
           foeByStance[f.stance].push(f);
         });
-        foeZones.forEach(w => {
+        [...foeZones, { stance: 'Volley' }].forEach(w => {
           const list = foeByStance[w.stance] || [];
           list.forEach((f, idx) => {
-            const tx = (cx + 64) + idx * Math.min(30, 74 / Math.max(1, list.length - 1));
-            const ty = w.y + 11;
+            const [tx, ty] = w.stance === 'Volley' ? volleySpot(499, idx, list.length) : [(cx + 64) + idx * Math.min(30, 74 / Math.max(1, list.length - 1)), w.y + 11];
             const isSel = f.id === selectedRingTokenId;
             html += `
               <g class="ring-token" data-id="${f.id}"><title>${escapeHtml(f.name)}</title><circle cx="${tx}" cy="${ty}" r="19" fill="transparent" />
@@ -1609,8 +1721,7 @@
         showToast(foe.endurance ? `${foe.name}: ${n} off, ${foe.endurance} left.` : /Hideous Toughness/.test(foe.notes) ? `${foe.name} is at 0: Hideous Toughness turns this into a Piercing Blow.` : /Deathless/.test(foe.notes) ? `${foe.name} is at 0: it can spend 1 Hate to come back at full.` : `${foe.name} is out of the fight.`);
       }
       function renderCombat() {
-        document.getElementById('round-display').textContent = state.round;
-        document.getElementById('combat-phase').value = state.phase;
+        document.getElementById('round-display').textContent = isVolley() ? '–' : state.round;
         renderCombatRing(); renderRound();
         const list = document.getElementById('combatants-list');
 
@@ -1619,7 +1730,7 @@
           return;
         }
 
-        const heroes = state.combatants.filter(x => x.side === 'Hero');
+        const heroes = state.combatants.filter(x => x.side === 'Hero'), foesUp = state.combatants.filter(x => x.side !== 'Hero' && x.endurance > 0);
         list.innerHTML = state.combatants.map(c => {
           const isHero = c.side === 'Hero';
           const isWeary = isWearyHero(c), isMiserable = isMiserableHero(c), linked = isHero && !!liveOf(c);
@@ -1637,7 +1748,7 @@
                 </div>
                 <div class="flex items-center gap-2">
                   <select data-id="${c.id}" class="combat-stance rounded border border-bronze/60 bg-white px-2 py-1 text-xs font-semibold">
-                    ${['Forward', 'Open', 'Defensive', 'Rearward'].map(s => `<option value="${s}" ${c.stance === s ? 'selected' : ''}>${s}</option>`).join('')}
+                    ${['Volley', 'Forward', 'Open', 'Defensive', 'Rearward'].map(s => `<option value="${s}" ${c.stance === s ? 'selected' : ''}>${stanceName(s)}</option>`).join('')}
                   </select>
                   <button data-id="${c.id}" class="remove-combatant text-xs text-inkMuted hover:text-crimson font-bold px-1.5" title="Remove">✕</button>
                 </div>
@@ -1689,8 +1800,9 @@
 
               ${!isHero && c.attacks?.length ? `<div class="flex flex-wrap items-center gap-1.5 text-xs">
                 <label class="font-semibold text-inkMuted">Attack <select data-id="${c.id}" class="foe-target rounded border border-bronze/60 bg-white px-1.5 py-1 text-ink" ${heroes.length ? '' : 'disabled'}>${heroes.length > 1 ? '<option value="">Nobody yet</option>' : ''}${heroes.map(h => `<option value="${h.id}" ${foeTarget(c) === h ? 'selected' : ''}>${escapeHtml(h.name)}${playerOf(h) ? ` (${escapeHtml(playerOf(h))})` : ''}</option>`).join('') || '<option>No heroes yet</option>'}</select></label>
-                ${c.attacks.map((a, i) => `<button data-id="${c.id}" data-attack="${i}" class="foe-attack px-2 py-1 rounded bg-crimson text-white text-[11px] font-semibold hover:bg-crimson/90" ${heroes.length ? '' : 'disabled'}>${escapeHtml(a[0])} ${a[1]}d (${a[2]}/${a[3]}${a[4] ? ', ' + escapeHtml(a[4]) : ''})</button>`).join('')}
+                ${c.attacks.map((a, i) => `<button data-id="${c.id}" data-attack="${i}" class="foe-attack px-2 py-1 rounded bg-crimson text-white text-[11px] font-semibold hover:bg-crimson/90 disabled:opacity-40" ${heroes.length && !(shooting() && !isRanged(a[0])) ? '' : 'disabled'} ${shooting() && !isRanged(a[0]) ? 'title="Only bows and thrown weapons during the opening volleys"' : ''}>${escapeHtml(a[0])} ${a[1]}d (${a[2]}/${a[3]}${a[4] ? ', ' + escapeHtml(a[4]) : ''})</button>`).join('')}
               </div>` : ''}
+              ${isHero && !linked && c.attacks?.length ? `<div class="flex flex-wrap items-center gap-1.5 text-xs"><label class="font-semibold text-inkMuted">Attack <select class="ally-target rounded border border-bronze/60 bg-white px-1.5 py-1 text-ink">${foesUp.map(f => `<option value="${f.id}" ${f.targetId === c.id ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('') || '<option value="">No foes yet</option>'}</select></label>${c.attacks.map((a, i) => `<button data-id="${c.id}" data-attack="${i}" class="ally-attack px-2 py-1 rounded bg-forest text-parchment text-[11px] font-semibold disabled:opacity-40" ${foesUp.length ? '' : 'disabled'}>${escapeHtml(a[0])} ${a[1]}d (${a[2]}/${a[3]})</button>`).join('')}</div>` : ''}
               ${!isHero && live ? `<div class="flex flex-wrap items-center gap-2 text-xs"><button data-id="${c.id}" class="foe-show px-2 py-1 rounded border font-semibold ${c.shown ? 'bg-forest text-parchment border-forest' : 'bg-white border-bronze/60 text-ink'}" aria-pressed="${!!c.shown}">${c.shown ? '👁 Players can see it' : 'Hidden from players: show it'}</button>${c.shown ? `<label class="text-inkMuted">as <input data-id="${c.id}" class="foe-alias w-40 rounded border border-bronze/60 bg-white px-2 py-1 text-ink" maxlength="40" value="${escapeHtml(c.alias)}" placeholder="${escapeHtml(c.name)}" /></label>` : ''}</div>` : ''}
               ${c.notes ? `<div class="text-xs text-inkMuted italic">${escapeHtml(c.notes)}</div>` : ''}
             </div>
@@ -1733,7 +1845,13 @@
           const [name, dice, damage, injury] = foe.attacks[b.dataset.attack];
           const mod = { Forward: 1, Defensive: -1 }[hero.stance] || 0;
           const stance = mod ? ` (${hero.stance}: ${mod > 0 ? '+1d' : '−1d'})` : '';
-          performRoll(hero.parry, Math.max(0, dice + mod), `${foe.name}: ${name} vs ${hero.name}${stance}`, { weary: isWearyHero(foe), miserable: false, foe: true, damage, injury, hero, from: `${foe.name}: ${name}`, level: foe.level });
+          const shield = shooting() ? Number(hero.shield) || 0 : 0; // against a volley a shield counts double
+          performRoll(hero.parry + shield, Math.max(0, dice + mod), `${foe.name}: ${name} vs ${hero.name}${stance}${shield ? ` (shield +${shield})` : ''}`, { weary: isWearyHero(foe), miserable: false, foe: true, damage, injury, hero, from: `${foe.name}: ${name}`, level: foe.level });
+        }));
+        list.querySelectorAll('.ally-attack').forEach(b => b.addEventListener('click', () => {
+          const c = state.combatants.find(x => x.id === b.dataset.id), foe = state.combatants.find(x => x.id === b.parentElement.querySelector('.ally-target').value); if (!c || !foe) return;
+          const [name, dice, damage, injury] = c.attacks[b.dataset.attack], mod = c.stance === 'Forward' ? 1 : c.stance === 'Defensive' ? -state.combatants.filter(f => f.side !== 'Hero' && f.targetId === c.id && f.endurance > 0).length : 0;
+          performRoll((c.tn || 14) + (Number(foe.parry) || 0), Math.max(0, dice + mod), `${c.name}: ${name} vs ${foe.name}`, { weary: isWearyHero(c), miserable: isMiserableHero(c), foe: false, damage, injury });
         }));
         list.querySelectorAll('.combat-parry').forEach(p => p.addEventListener('change', () => {
           const item = state.combatants.find(x => x.id === p.dataset.id);
@@ -1772,9 +1890,8 @@
         }));
       }
 
-      document.getElementById('round-inc').addEventListener('click', () => { state.round++; saveState(); renderCombat(); });
+      document.getElementById('round-inc').addEventListener('click', () => { if (isVolley()) nextStep(); else { state.round++; saveState(); renderCombat(); } });
       document.getElementById('round-dec').addEventListener('click', () => { state.round = Math.max(1, state.round - 1); saveState(); renderCombat(); });
-      document.getElementById('combat-phase').addEventListener('change', e => { state.phase = e.target.value; saveState(); });
       document.getElementById('party-to-combat').addEventListener('click', () => {
         if (!state.party.length) { showToast('No heroes in the party yet.', 'error'); return; }
         state.party.forEach(sendToCombat); showToast('Heroes added, with their latest numbers.');
@@ -1786,47 +1903,67 @@
 
       document.querySelectorAll('.preset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          const p = structuredClone(ADVERSARY_PRESETS[btn.dataset.preset]);
-          p.id = 'c_' + Date.now() + Math.random().toString(36).slice(2, 5);
-          state.combatants.push(p);
+          const p = foeOf(btn.dataset.preset); addFoes(p);
           saveState(); renderCombat(); showToast(`Added ${p.name}`);
         });
       });
 
       document.getElementById('add-selected-preset-btn').addEventListener('click', () => {
         const key = document.getElementById('preset-select').value;
-        if (!key || !ADVERSARY_PRESETS[key]) {
+        if (!foeOf(key)) {
           showToast('Choose an adversary from the dropdown first.', 'error');
           return;
         }
-        const p = structuredClone(ADVERSARY_PRESETS[key]);
-        p.id = 'c_' + Date.now() + Math.random().toString(36).slice(2, 5);
-        state.combatants.push(p);
+        const p = foeOf(key); addFoes(p);
         saveState(); renderCombat(); showToast(`Added ${p.name}`);
       });
 
-      document.getElementById('add-combatant-form').addEventListener('submit', e => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        const maxEnd = Math.max(1, parseInt(fd.get('endurance'), 10) || 20);
-        const load = Math.max(0, parseInt(fd.get('load'), 10) || 0);
-        state.combatants.push({
-          id: 'c_' + Date.now() + Math.random().toString(36).slice(2, 5),
-          name: fd.get('name').trim(),
-          side: fd.get('side'),
-          stance: fd.get('stance'),
-          endurance: maxEnd,
-          maxEndurance: maxEnd,
-          load,
-          resolve: fd.get('side') === 'Hero' ? 10 : 1,
-          parry: fd.get('side') === 'Hero' ? 15 : 0,
-          might: 1, level: 0, armour: 0, resolveLabel: 'Hate', attacks: [],
-          wounded: false,
-          notes: ''
-        });
-        e.target.reset();
-        saveState(); renderCombat();
+      // ---- make your own foe or ally
+      const ownFoe = document.getElementById('own-foe'), ownAlly = document.getElementById('own-ally'), ownRows = document.getElementById('own-attacks');
+      const WEAPONS = { Scimitar: [3, 16, ''], Sword: [4, 16, ''], 'Short Sword': [3, 16, ''], Spear: [3, 14, 'Pierce'], Axe: [5, 18, 'Break Shield'], Club: [6, 16, 'Break Shield'], Cudgel: [3, 12, ''], Knife: [2, 14, ''], Bow: [3, 14, 'Pierce'], Bite: [3, 14, 'Pierce'], Claws: [3, 14, 'Seize'], Crush: [6, 12, 'Seize'] };
+      const ABILITIES = ['Craven', 'Hate Sunlight', 'Fear of Fire', 'Great Leap', 'Snake-like Speed', 'Horrible Strength', 'Strike Fear', 'Yell of Triumph', 'Hideous Toughness', 'Thing of Terror', 'Deathless', 'Denizen of the Dark', 'Deadly Wound', 'Orc-poison'];
+      document.getElementById('own-chips').innerHTML = ABILITIES.map(a => `<button type="button" data-ability="${a}" class="px-2 py-1 rounded-full border border-bronze/60 bg-white text-ink">${a}</button>`).join('');
+      function ownRow(a = ['', 3, '', '', '']) {
+        const d = document.createElement('div'); d.className = 'grid grid-cols-4 md:grid-cols-[2fr_1fr_1fr_1fr_1.4fr_auto] gap-2 items-end rounded bg-parchmentDark/50 p-2';
+        const c = 'w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal', l = 'font-semibold text-inkMuted';
+        d.innerHTML = `<label class="${l} col-span-4 md:col-span-1">Weapon<input data-a="0" list="own-weapons" maxlength="40" placeholder="Pick one or type your own" class="${c}" /></label><label class="${l}">Dice<input data-a="1" type="number" min="0" max="8" class="${c}" /></label><label class="${l}">Damage<input data-a="2" type="number" min="0" max="20" class="${c}" /></label><label class="${l}">Injury<input data-a="3" type="number" min="0" max="24" class="${c}" /></label><label class="${l} col-span-3 md:col-span-1">Special<select data-a="4" class="${c}"><option value="">None</option><option>Pierce</option><option>Break Shield</option><option>Seize</option></select></label><button type="button" data-drop aria-label="Remove this attack" class="h-9 w-8 font-bold text-inkMuted hover:text-crimson">✕</button>`;
+        d.querySelectorAll('[data-a]').forEach(i => { i.value = a[i.dataset.a]; }); ownRows.append(d);
+      }
+      const fillOwn = p => { for (const k of ['level', 'endurance', 'might', 'resolve', 'resolveLabel', 'parry', 'armour']) ownFoe.elements[k].value = p[k]; ownFoe.elements.large.value = p.large ? '1' : ''; ownFoe.elements.notes.value = p.notes || ''; ownRows.innerHTML = ''; (p.attacks.length ? p.attacks : [['', 3, '', '', '']]).forEach(ownRow); };
+      function typical(l, large) { // read off the pattern of the book's own foes
+        return { level: l, endurance: large ? Math.max(40, l * 8) : l * 4, might: large ? 2 : 1, resolve: l, resolveLabel: ownFoe.elements.resolveLabel.value, parry: large ? 0 : l >= 5 ? 2 : l >= 3 ? 1 : 0, armour: l <= 2 ? 1 : l <= 4 ? 2 : 3, large, notes: ownFoe.elements.notes.value,
+          attacks: large ? [['Club', 3, 6, 16, 'Break Shield'], ['Crush', 2, 6, 12, 'Seize']] : [['Sword', 3, l >= 6 ? 5 : l >= 4 ? 4 : 3, 16, ''], ['Spear', 2, l >= 6 ? 5 : l >= 4 ? 4 : 3, 14, 'Pierce']] };
+      }
+      function renderFoeLists() {
+        const mine = Object.entries(state.myFoes), group = mine.length ? `<optgroup label="My foes" data-mine>${mine.map(([k, p]) => `<option value="${k}">${escapeHtml(p.name)} (Level ${p.level}, End ${p.endurance})</option>`).join('')}</optgroup>` : '';
+        const pick = document.getElementById('preset-select'); pick.querySelector('[data-mine]')?.remove(); pick.options[0].insertAdjacentHTML('afterend', group);
+        const from = ownFoe.elements.from, was = from.value; from.innerHTML = '<option value="">A blank foe</option>' + [...pick.children].slice(1).map(x => x.outerHTML).join(''); from.value = foeOf(was) ? was : ''; document.getElementById('own-forget').classList.toggle('hidden', !Object.hasOwn(state.myFoes, from.value));
+      }
+      function ownMode(m) { ownFoe.classList.toggle('hidden', m !== 'foe'); ownAlly.classList.toggle('hidden', m !== 'ally'); document.querySelectorAll('[data-own]').forEach(b => { const on = b.dataset.own === m; b.setAttribute('aria-pressed', on); b.classList.toggle('bg-forest', on); b.classList.toggle('text-parchment', on); b.classList.toggle('bg-white', !on); }); }
+      document.getElementById('own-box').addEventListener('click', e => {
+        const t = e.target, m = t.closest('[data-own]'), a = t.closest('[data-ability]'); if (m) ownMode(m.dataset.own);
+        if (a) { const n = ownFoe.elements.notes, list = n.value.split(',').map(x => x.trim()).filter(Boolean); n.value = (list.includes(a.dataset.ability) ? list.filter(x => x !== a.dataset.ability) : [...list, a.dataset.ability]).join(', '); }
+        if (t.closest('[data-drop]')) t.closest('.grid').remove();
+        if (t.id === 'own-more') ownRow(); if (t.id === 'own-typical') fillOwn(typical(Math.max(1, Math.min(12, Number(ownFoe.elements.level.value) || 3)), !!ownFoe.elements.large.value));
+        if (t.id === 'own-forget') { const k = ownFoe.elements.from.value; if (!Object.hasOwn(state.myFoes, k)) return; const n = state.myFoes[k].name; delete state.myFoes[k]; state.camp.sessions.forEach(s => s.fights.forEach(f => { f.foes = f.foes.filter(q => q.key !== k); })); ownFoe.elements.from.value = ''; saveState(); renderFoeLists(); renderCamp(); showToast(`${n} deleted from My foes.`); }
       });
+      ownFoe.addEventListener('change', e => {
+        if (e.target.name === 'from') { const p = foeOf(e.target.value); if (p) { fillOwn(p); ownFoe.elements.name.value = p.name; ownFoe.elements.keep.checked = false; } renderFoeLists(); }
+        if (e.target.dataset.a === '0' && Object.hasOwn(WEAPONS, e.target.value)) { const w = WEAPONS[e.target.value]; e.target.closest('.grid').querySelectorAll('[data-a]').forEach(i => { if (+i.dataset.a >= 2) i.value = w[i.dataset.a - 2]; }); }
+      });
+      ownFoe.addEventListener('submit', e => {
+        e.preventDefault(); const f = ownFoe.elements, p = cleanFoe({ name: f.name.value.trim(), large: !!f.large.value, level: f.level.value, endurance: f.endurance.value, might: f.might.value, resolve: f.resolve.value, resolveLabel: f.resolveLabel.value, parry: f.parry.value, armour: f.armour.value, notes: f.notes.value.trim(), attacks: [...ownRows.children].map(r => [...r.querySelectorAll('[data-a]')].map(i => i.value.trim())) });
+        const n = Math.max(1, Math.min(12, Number(f.n.value) || 1)); addFoes(p, n);
+        if (f.keep.checked) { const old = Object.keys(state.myFoes).find(k => state.myFoes[k].name.toLowerCase() === p.name.toLowerCase()); state.myFoes[old || 'my_' + Date.now().toString(36)] = p; f.keep.checked = false; renderFoeLists(); renderCamp(); }
+        saveState(); renderCombat(); showToast(`${p.name}${n > 1 ? ` × ${n}` : ''} added.${p.attacks.length ? '' : ' It has no attacks yet.'}`);
+      });
+      ownAlly.addEventListener('submit', e => {
+        e.preventDefault(); const f = ownAlly.elements, n = k => Math.max(0, parseInt(f[k].value, 10) || 0), armour = n('armour');
+        state.combatants.push(arrive({ id: combatId(), name: f.name.value.trim(), side: 'Hero', stance: 'Open', endurance: n('endurance') || 1, maxEndurance: n('endurance') || 1, load: n('load'), resolve: n('resolve'), parry: n('parry'), tn: n('tn') || 14, might: 1, level: 0, armour, resolveLabel: 'Hate', attacks: f.weapon.value.trim() ? [[f.weapon.value.trim(), n('dice'), n('damage'), n('injury'), '']] : [], wounded: false, notes: armour ? `Protection ${armour}d` : '' }));
+        saveState(); renderCombat(); showToast(`${f.name.value.trim()} joins the heroes.`); f.name.value = '';
+      });
+      document.getElementById('own-weapons').innerHTML = Object.keys(WEAPONS).map(w => `<option value="${w}"></option>`).join('');
+      ownMode('foe'); ownRow();
 
       // ---------- 3. Journey Mapper & Tracker ----------
       let selectedHexId = '1,3';
@@ -2696,7 +2833,7 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">${line('big.name', 'Campaign name', big.name, 'Shadows over Bree')}${line('big.when', 'Year and season', big.when, 'Autumn 2965')}${area('big.threat', 'Who is behind the trouble, and what they want', big.threat, 'A sorcerer in the Barrow-downs, waking the dead')}${area('big.doom', 'What happens if nobody stops them', big.doom, 'The barrows open, and Bree falls by midwinter')}${line('big.base', 'Home base', big.base, 'The Prancing Pony')}${line('big.patron', 'Patron', big.patron, 'Gandalf')}</div></details>`;
         const pills = c.sessions.map(q => `<button type="button" data-ca="open.${q.id}" aria-pressed="${q.id === c.cur}" class="px-3 py-1.5 rounded-full border font-semibold ${q.id === c.cur ? 'bg-forest text-parchment border-forest' : 'bg-white border-bronze/60 text-ink'}">${q.done ? '✓ ' : ''}${q.n}${q.title ? `. ${e(q.title)}` : ''}</button>`).join('');
         const had = c.sessions.filter(q => q.id !== s?.id && q.hero).map(q => q.hero), waiting = state.party.filter(h => !had.includes(h.name)).map(h => h.name);
-        const foeOpts = Object.entries(ADVERSARY_PRESETS).map(([k, p]) => `<option value="${k}">${e(p.name)}</option>`).join('');
+        const foeOpts = [...Object.entries(state.myFoes), ...Object.entries(ADVERSARY_PRESETS)].map(([k, p]) => `<option value="${k}">${e(p.name)}</option>`).join('');
         const sess = !s ? card('Your first session', 'Each session gets a page: how it opens, likely scenes, secrets to find, and fights ready to go.', `<button type="button" data-ca="new" class="${CG}">Plan session ${c.sessions.length + 1}</button>`) : `
           <div class="parchment-card rounded-lg p-4 space-y-4 text-xs">
             <div class="flex flex-wrap items-end gap-2"><h3 class="font-serif font-bold text-lg text-forest pb-1">Session ${s.n}</h3><label class="flex-1 min-w-[160px] font-semibold text-inkMuted">Title<input data-cp="s.title" value="${e(s.title)}" placeholder="The Old Forest" class="${CI} font-normal" /></label><label class="font-semibold text-inkMuted">Date<input type="date" data-cp="s.date" value="${s.date}" class="${CI} font-normal" /></label></div>
@@ -2708,7 +2845,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2"><label class="font-semibold text-inkMuted">A moment for<select data-cp="s.hero" class="${CI} font-normal"><option value="">Nobody yet</option>${[...new Set([...state.party.map(h => h.name), s.hero].filter(Boolean))].map(n => `<option ${n === s.hero ? 'selected' : ''}>${e(n)}</option>`).join('')}</select></label><div class="sm:col-span-2">${line('s.moment', 'What it is', s.moment, 'Someone recognises the crest on his ring')}</div>
               ${state.party.length > 1 && waiting.length && waiting.length < state.party.length ? `<p class="sm:col-span-3 text-inkMuted">Not had one yet: ${e(waiting.join(', '))}.</p>` : ''}</div>
             <div class="space-y-2"><p class="font-semibold text-inkMuted">Fights, ready to go</p>${s.fights.map((f, n) => `<div class="rounded border border-bronze/50 bg-white/70 p-2.5 space-y-2"><div class="flex items-center gap-2"><input data-cp="s.fights.${n}.name" value="${e(f.name)}" aria-label="Fight name" placeholder="Ambush at the bridge" class="${CI} font-semibold" />${x(`delfight.${n}`, 'this fight')}</div>
-                <div class="flex flex-wrap items-center gap-1.5">${f.foes.map((q, m) => `<span class="inline-flex items-center gap-1 rounded-full bg-crimson/10 border border-crimson/40 pl-2.5 pr-1 py-0.5 text-crimson font-semibold">${q.n} × ${e(ADVERSARY_PRESETS[q.key].name)} <button type="button" data-ca="foe-.${n}.${m}" aria-label="One fewer" class="w-6 h-6 font-bold">−</button><button type="button" data-ca="foe+.${n}.${m}" aria-label="One more" class="w-6 h-6 font-bold">+</button></span>`).join('')}
+                <div class="flex flex-wrap items-center gap-1.5">${f.foes.map((q, m) => `<span class="inline-flex items-center gap-1 rounded-full bg-crimson/10 border border-crimson/40 pl-2.5 pr-1 py-0.5 text-crimson font-semibold">${q.n} × ${e(foeOf(q.key)?.name || '?')} <button type="button" data-ca="foe-.${n}.${m}" aria-label="One fewer" class="w-6 h-6 font-bold">−</button><button type="button" data-ca="foe+.${n}.${m}" aria-label="One more" class="w-6 h-6 font-bold">+</button></span>`).join('')}
                 <select data-cfoe="${n}" aria-label="Add a foe" class="rounded border border-bronze/60 bg-white px-2 py-1"><option value="">Add a foe…</option>${foeOpts}</select></div>
                 ${f.foes.length ? `<button type="button" data-ca="fight.${n}" class="px-3 py-1.5 rounded bg-crimson text-white font-bold">Put these on the Combat tab</button>` : ''}</div>`).join('')}<button type="button" data-ca="addfight" class="${CB}">Add a fight</button></div>
             <div class="border-t border-bronze/40 pt-3 space-y-3"><h4 class="font-bold text-forest text-sm">Afterwards</h4>${area('s.recap', 'What happened. Players can be sent this one.', s.recap, 'You crossed the river, but Finn lost his grandfather’s sword…', 3)}${on ? `<button type="button" data-ca="recap" class="${CB}">Send this recap to everyone</button>` : ''}
@@ -2772,7 +2909,7 @@
         if (a === 'foe+' || a === 'foe-') { const f = s.fights[k], q = f.foes[n]; q.n += a === 'foe+' ? 1 : -1; if (q.n < 1) f.foes.splice(n, 1); else q.n = Math.min(12, q.n); campDo(); }
         if (a === 'fight') {
           const f = s.fights[k]; let total = 0;
-          f.foes.forEach(q => { for (let i = 1; i <= q.n; i++, total++) { const p = structuredClone(ADVERSARY_PRESETS[q.key]); if (q.n > 1) p.name += ` ${i}`; state.combatants.push({ id: 'c_' + Date.now() + Math.random().toString(36).slice(2, 7), ...p }); } });
+          f.foes.forEach(q => { const p = foeOf(q.key); if (p) { addFoes(p, q.n); total += q.n; } });
           saveState(); renderCombat(); goTab('combat'); showToast(`${f.name || 'Foes'}: ${total} added${live ? ', hidden from players until you show them' : ''}.`);
         }
         if (a === 'send') noteDraft(s.secrets[k].t);
@@ -2806,7 +2943,7 @@
           valour: n(s.valour) || 1, wisdom: n(s.wisdom) || 1, shadow: n(s.shadow), scars: n(s.scars), wounds: s.wounded ? 1 : 0,
           endurance: n(s.endCur), maxEndurance: n(s.endMax), hope: n(s.hopeCur), maxHope: n(s.hopeMax),
           load: n(s.loadx) + n(s.fatigue) + worn(armour) + worn(helm) + first(shield.l) + gear.reduce((a, g) => a + first(g.l), 0),
-          parry: n(s.parryBase) + first(shield.p), protection: first(armour.p) + first(helm.p),
+          parry: n(s.parryBase) + first(shield.p), protection: first(armour.p) + first(helm.p), shield: first(shield.p),
           stance: t(s.stance), role: t(s.role), experience: n(s.ap),
           background: t(s.history), culturalBlessing: t(s.blessing), shadowWeakness: t(s.path),
           features: [t(s.features), t(s.flaws) && `Flaws: ${t(s.flaws)}`].filter(Boolean).join('\n'),
@@ -2869,7 +3006,7 @@
         return {
           name: hero.name, maxEndurance: maxEnd, endurance: has(hero.endurance) ? Math.min(maxEnd, Number(hero.endurance)) : maxEnd,
           load: Number(hero.load) || 0, resolve: has(hero.hope) ? Number(hero.hope) : Number(hero.maxHope) || (Number(hero.heart) || 0) + hp,
-          parry: Number(hero.parry) || (Number(hero.wits) || 0) + p, shadow: (Number(hero.shadow) || 0) + (Number(hero.scars) || 0), wounded: Number(hero.wounds) > 0,
+          parry: Number(hero.parry) || (Number(hero.wits) || 0) + p, shield: Number(hero.shield) || 0, shadow: (Number(hero.shadow) || 0) + (Number(hero.scars) || 0), wounded: Number(hero.wounds) > 0,
           notes: [hero.culture, hero.calling, Number(hero.protection) > 0 && `Protection ${hero.protection}d`, hero.combatSkills].filter(Boolean).join(' · ')
         };
       }
@@ -2914,7 +3051,7 @@
         const target = c => { const t = foeTarget(c), h = t && state.party.find(x => x.id === t.heroId); return t ? (isLive(h) ? h.liveId : t.name) : ''; };
         const t = {
           who: liveParty().map(h => { let s = {}; try { s = JSON.parse(h.raw) || {}; } catch {} return { i: h.liveId, n: h.name, p: h.player || '', c: String(s.calling || '').slice(0, 40), k: SKILL_ORDER.map(k => Math.max(0, Math.min(9, Number(s.skills?.[k]) || 0))).join('') }; }), // skill ranks let a new player see what the group is missing
-          fight: live.fight ? { key: live.fight, round: state.round } : null,
+          fight: live.fight ? { key: live.fight, round: state.round, v: isVolley() ? 1 : 0 } : null, ref: state.ref,
           foes: state.combatants.filter(c => c.side !== 'Hero' && c.shown).map(c => ({ i: c.id, n: c.alias || c.name, p: c.parry, h: hurtWord(c), o: target(c) })),
           council: state.council.shared ? { g: state.council.goal, s: state.council.successes, a: state.council.attempts, m: state.council.mood || 0, i: !!state.council.intro } : null,
           free: !!live.free,
@@ -2950,7 +3087,7 @@
           const role = { Guide: 'guide', Scout: 'scout', Hunter: 'hunter', 'Look-out': 'lookout' }[hero.role];
           if (role && !state.journey[role]) state.journey[role] = hero.name;
           const c = state.combatants.find(x => x.heroId === old.id);
-          if (c) { Object.assign(c, combatStats(old)); if (hero.stance && hero.stance !== c.stance) { c.stance = hero.stance; followHero(c); } }
+          if (c) { Object.assign(c, combatStats(old)); if (hero.stance && c.stance === 'Volley') c.back = hero.stance; else if (hero.stance && hero.stance !== c.stance) { c.stance = hero.stance; followHero(c); } }
           if (!before.includes(id)) showToast(`${heroLabel(hero)} has joined.`); else if (earlier && !earlier.name) showToast(`${guest || 'A player'}’s hero is ready: ${hero.name}.`);
           changed = true;
         }
@@ -3106,16 +3243,33 @@
 
       // ---- rounds: ask every phone for a stance
       function renderRound() {
-        const box = $id('round-live'); box.classList.toggle('hidden', !live); if (!live) return;
-        $id('round-ask').textContent = live.fight ? 'Next round' : 'Start the fight'; $id('round-stop').classList.toggle('hidden', !live.fight);
+        const on = fighting(), v = on && isVolley();
+        $id('round-ask').textContent = !on ? 'Start with volleys' : v ? 'Volleys done: round 1' : 'Next round'; $id('round-skip').classList.toggle('hidden', on); $id('round-stop').classList.toggle('hidden', !on);
+        if (!live) { $id('round-wait').textContent = ''; return; }
         const inFight = liveParty().filter(h => state.combatants.some(c => c.heroId === h.id)), wait = inFight.filter(h => Number(liveHeroes[h.liveId].r) !== live.fight);
-        $id('round-wait').textContent = !live.fight ? 'Asks each phone for a stance.' : wait.length ? `Waiting for ${wait.map(heroLabel).join(', ')}` : inFight.length ? 'Everyone has a stance.' : 'No connected heroes in the fight.';
+        $id('round-wait').textContent = !on ? 'Tells every phone.' : wait.length ? `Waiting for ${wait.map(heroLabel).join(', ')}` : inFight.length ? (v ? 'Everyone has answered.' : 'Everyone has a stance.') : 'No connected heroes in the fight.';
       }
-      $id('round-ask').addEventListener('click', () => {
-        if (live.fight) state.round++; else { state.round = 1; liveParty().forEach(h => { if (!state.combatants.some(c => c.heroId === h.id)) sendToCombat(h); }); }
-        live.fight = Date.now(); saveLive(); saveState(); renderCombat(); renderRound(); liveTable();
+      $id('round-ask').addEventListener('click', () => nextStep('volley'));
+      $id('round-skip').addEventListener('click', () => nextStep('skip'));
+      $id('round-stop').addEventListener('click', () => {
+        if (live) { live.fight = 0; saveLive(); } state.fight = false; state.round = 1; state.phase = 'Opening Volley';
+        state.combatants.forEach(c => { if (c.side !== 'Hero') c.shown = false; if (c.stance !== 'Volley') c.back = c.side === 'Hero' ? 'Open' : c.stance; c.stance = 'Volley'; });
+        saveState(); renderCombat(); renderRound(); liveTable(); showToast(live ? 'Fight over. Foes are hidden from players.' : 'Fight over.');
       });
-      $id('round-stop').addEventListener('click', () => { live.fight = 0; state.round = 1; state.combatants.forEach(c => { if (c.side !== 'Hero') c.shown = false; }); saveLive(); saveState(); renderCombat(); renderRound(); liveTable(); showToast('Fight over. Foes are hidden from players.'); });
+
+      // ---- the players' quick reference: which topics their phones show
+      function renderRefBox() {
+        const r = state.ref; $id('ref-on').checked = r.on; $id('ref-topics').classList.toggle('opacity-50', !r.on);
+        $id('ref-topics').innerHTML = QUICK_REF.map(q => `<div class="flex items-center justify-between gap-2 rounded border border-bronze/40 bg-white/70 px-2.5 py-1.5"><label class="flex items-center gap-2 font-semibold min-w-0"><input type="checkbox" data-ref="${q.id}" ${r.off.includes(q.id) ? '' : 'checked'} ${r.on ? '' : 'disabled'} class="accent-forest w-4 h-4 shrink-0" /> ${q.t}</label><button type="button" data-refshow="${q.id}" class="shrink-0 px-2 py-1 rounded border border-bronze bg-white text-forest font-bold ${live ? '' : 'hidden'}">Show now</button></div>`).join('');
+      }
+      $id('ref-box').addEventListener('change', e => {
+        const t = e.target, r = state.ref; if (t.id === 'ref-on') r.on = t.checked; else if (t.dataset.ref) r.off = t.checked ? r.off.filter(x => x !== t.dataset.ref) : [...r.off, t.dataset.ref]; else return;
+        saveState(); renderRefBox();
+      });
+      $id('ref-box').addEventListener('click', e => {
+        const id = e.target.closest('[data-refshow]')?.dataset.refshow; if (!id) return; const l = liveParty(), q = QUICK_REF.find(x => x.id === id);
+        l.forEach(h => tell(h, 'ref', { id })); showToast(l.length ? `“${q.t}” is open on everyone’s phone.` : 'Nobody is connected.', l.length ? 'info' : 'error');
+      });
 
       // ---- shared council
       function councilResult(hero, d) {
@@ -3138,7 +3292,7 @@
       function renderLive() {
         Live.keepAwake(!!live); renderCompany();
         const box = $id('live-box'), word = { live: 'Live', waiting: 'Reconnecting…', rules: 'Not allowed. Paste the newest live-rules.json into Firebase’s Rules tab and publish it.' }[liveStatus] || 'Connecting…';
-        if (campLive !== !!live) { campLive = !!live; campSoon(); } renderPill(); renderWho(); renderRound(); renderFel(); renderLog(); if (live) $id('ld-free').checked = !!live.free; else openDrawer(false);
+        if (campLive !== !!live) { campLive = !!live; campSoon(); renderRefBox(); } renderPill(); renderWho(); renderRound(); renderFel(); renderLog(); if (live) $id('ld-free').checked = !!live.free; else openDrawer(false);
         $id('council-share').classList.toggle('hidden', !live);
         if (!Live.ready) {
           box.innerHTML = `<p class="text-inkMuted">${Live.wrong ? 'The address in <strong>live-config.js</strong> doesn’t look like a Firebase Realtime Database address. It should start with https:// and end in firebaseio.com or firebasedatabase.app.' : 'Not set up yet. Follow the steps in <strong>LIVE-SETUP.md</strong> in your repository. Until then, players can send you their heroes with the import below.'}</p>`; return;
@@ -3197,7 +3351,7 @@
         const stats = combatStats(hero);
         const there = state.combatants.find(c => c.heroId === hero.id);
         if (there) Object.assign(there, stats);
-        else state.combatants.push({ id: 'c_' + Date.now() + Math.random().toString(36).slice(2, 5), heroId: hero.id, side: 'Hero', stance: ['Forward', 'Open', 'Defensive', 'Rearward'].includes(hero.stance) ? hero.stance : 'Open', ...stats });
+        else state.combatants.push({ id: 'c_' + Date.now() + Math.random().toString(36).slice(2, 5), heroId: hero.id, side: 'Hero', ...stats, ...arrive({ stance: ['Forward', 'Open', 'Defensive', 'Rearward'].includes(hero.stance) ? hero.stance : 'Open' }) });
         saveState(); renderCombat();
         showToast(there ? `Refreshed ${hero.name} in combat.` : `Sent ${hero.name} to combat!`);
       }
@@ -3302,7 +3456,7 @@
         meRender();
         syncJourneyUI();
         syncOverlayUI();
-        renderParty(); renderCamp();
+        renderParty(); renderFoeLists(); renderCamp(); renderRefBox();
         notesEl.value = state.notes || '';
       }
       initAll();
