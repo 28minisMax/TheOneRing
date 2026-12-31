@@ -188,7 +188,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
 
 /* ---- game pages ---- */
 #lvdot { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--red); flex: none; } #lvdot.on { background: #4f8a2b; border-color: #4f8a2b; }
-:root[data-council] .cown { display: none; } :root[data-foes] .nofoes .grid3 { grid-template-columns: 1fr; } :root[data-foes] .nofoes .cell:not(:last-child), :root[data-foes] .nofoes .note { display: none; }
+:root[data-council] .cown { display: none; } .islive .nofoes .grid3 { grid-template-columns: 1fr; } .islive .nofoes .cell:not(:last-child) { display: none; }
 .felonly { display: contents; } .nofel .felonly, .islive .solo { display: none; } .islive [data-step="sp"], .islive [data-step="ap"], .islive [data-step="fp"], .islive [data-step="fscore"] { visibility: hidden; }
 .sheet .actbtn[aria-pressed="true"] { background: var(--red); color: var(--paper); }
 .qr { background: #fff; padding: 6px; border-radius: 6px; max-width: 340px; margin: 0 auto; } .qr svg { display: block; width: 100%; height: auto; }
@@ -249,6 +249,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
 .legal { font-size: 13px; line-height: 1.45; color: var(--muted); margin: 6px 0 0; }
 .warn { color: var(--red2); font-weight: 600; }
 #p-create { padding-bottom: 96px; } /* room to scroll the buttons clear of a message */
+.turn p { margin: 0; } .turn.mine { background: var(--red2); color: #fff; } .steps p { margin: 0 0 4px; } .steps .note { margin-bottom: 12px; } .btnrow.four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 #carry { margin-top: 12px; } #carry p { margin: 0 0 8px; }
 .namebox summary { cursor: pointer; color: var(--red2); font-weight: 600; padding: 8px 0; } .namebox .note { margin: 8px 0 6px; }
 .namerow { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; } .namerow button { min-height: 44px; padding: 4px 12px; background: var(--field); border: 1px solid var(--red); border-radius: 6px; font: inherit; font-size: 16px; color: inherit; } .namerow button[aria-pressed="true"] { background: var(--red2); color: #fff; } .namerow i { font-size: 14px; opacity: .85; }
@@ -732,7 +733,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   };
   var STXT = { Forward: "Your attacks gain 1d. Close attacks on you gain 1d.", Open: "No bonus, no penalty.", Defensive: "Close attacks on you lose 1d. Yours lose 1d for each foe engaging you.", Rearward: "Ranged only, both ways. Needs two allies in close combat for each hero back here, and foes no more than twice the Company. If you outnumber them 2 to 1 (4 to 1 for large foes), more of you can be here." };
   function combatPanel() {
-    return live("foes") + sect("stance") + live("stance") + '<div class="card nofoes"><div class="grid3">' + cell("Foes on me", ctr("engaged", "foes engaging me")) + cell("Foe's Parry", ctr("foeParry", "foe's Parry")) + cell("Other dice", ctr("fmod", "other bonus dice")) + '</div><p class="note">Ask the Loremaster for the foe\'s Parry. Other dice: +1 for high ground or a Rally, \u22121 for bad ground, and so on.</p></div>' +
+    return live("turn") + live("foes") + sect("stance") + live("stance") + '<div class="card nofoes"><div class="grid3">' + cell("Foes on me", ctr("engaged", "foes engaging me")) + cell("Foe's Parry", ctr("foeParry", "foe's Parry")) + cell("Other dice", ctr("fmod", "other bonus dice")) + '</div>' + live("dicenote") + '</div>' +
       sect("attack") + live("attack") + sect("combat task") + live("task") + sect("when you are hit") + '<div class="card">' + cell("Endurance lost", ctr("hit", "Endurance lost")) + live("hurt") + '</div>' +
       more("What Tengwar can buy", live("teng")) +
       more("Order of a round", '<p>1. Everyone picks a stance. 2. Foes and heroes are paired up. 3. Heroes act, Forward first. 4. Foes act.</p><p>Each turn: one main action (attack, combat task, recover from knockback) and one quick one (draw a weapon, drop a shield).</p><p><b>At most on one hero:</b> 3 foes of human size, or 2 large ones.</p><p><b>Escape:</b> from Rearward, just go on your turn. From Defensive, make an attack roll: on a success you get away instead of doing damage.</p><p class="note">Pages 95\u2013100.</p>') +
@@ -748,8 +749,21 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (f && !f.v && f.rally && f.rally.indexOf(st) >= 0) o.push([1, "Rally Comrades"]); if (f && st === "Rearward" && !f.v && LV.aim && LV.aim.k !== f.key) o.push([LV.aim.n, "Prepare Shot"]); if (state.fmod) o.push([state.fmod, "other dice"]);
     return o;
   }
+  LIVE.dicenote = function () {
+    if (!LV) return '<p class="note">Ask the Loremaster for the foe\'s Parry. Other dice: +1 for high ground or a Rally, \u22121 for bad ground, and so on.</p>';
+    var t = lvTab || {}, none = t.fight && !(t.foes && t.foes.length);
+    return (none ? '<p class="note"><b>No foes to pick yet.</b> Once your Loremaster shows them, tap the one you\'re attacking. Its Parry and the foes on you fill in by themselves.</p>' : "") + '<p class="note">Your stance, the foe\'s Parry, Rally Comrades and Prepare Shot are added for you. Only use this for extras your Loremaster gives you, such as +1 for high ground or \u22121 for bad ground.</p>';
+  };
   function lvParry() { return LV && LV.par && lvTab && lvTab.fight && LV.par.k === lvTab.fight.key ? LV.par.n : 0; }
-  function hitBtn(i, w) { var f = lvPicked(); return f ? '<button type="button" class="actbtn sm hitb" data-lv="hitfoe:' + i + '">I hit ' + escH(f.n) + (w ? " with " + w : "") + '</button>' : ""; }
+  function tengLeft(n) { return n.teng > 2 ? "You rolled 3 or more Tengwar." : n.left + " of " + n.teng + " Tengwar left."; }
+  function pierceTxt(n) { return n.padd ? "Pierce: Feat die counts " + n.padd + " higher, up to 10" : "Pierce: +" + n.pAmt + " to the Feat die"; }
+  /* who is acting now, from the Loremaster's page */
+  LIVE.turn = function () {
+    var f = LV && lvTab && lvTab.fight; if (!f || !f.now || !state.name.trim()) return ""; var w = f.now, up = Array.isArray(w.up) ? w.up : [], me = up.some(function (x) { return x && x.i === LV.id; });
+    var t = w.s === "foes" ? "<b>The foes are acting.</b> Keep an eye out for hits." : me ? "<b>Your turn.</b> " + (f.v ? "Shoot or throw now, if you can." : "Attack, or try your stance's combat task.") : up.length ? "<b>Acting now:</b> " + up.map(function (x) { return escH(x.n); }).join(", ") + "." : w.s === "next" ? "Everyone has acted. The next round is coming." : "";
+    return t ? '<div class="card turn' + (me ? " mine" : "") + '"><p>' + t + '</p></div>' : "";
+  };
+  function hitBtn(i, w) { var f = lvPicked(); return f ? '<button type="button" class="actbtn sm hitb" data-lv="hitfoe:' + i + '">Attack ' + escH(f.n) + (w ? " with " + w : "") + '</button>' : ""; }
   LIVE.attack = function () {
     var st = inVolley() ? "Rearward" : state.stance, mods = lvMods(st), mod = mods.reduce(function (a, m) { return a + m[0]; }, 0), t = tn("str"), T = t == null ? null : t + state.foeParry, best = Math.max.apply(0, PROFS.map(function (p) { return state.prof[p[0]]; }));
     var list = state.gear.filter(function (g) { return g.n.trim(); }), out = "", hid = 0;
@@ -761,7 +775,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (st !== "Rearward") out += roll("Fists or dagger", best - 1, T, { mod: mod, note: "Dagger: damage 2, Injury 14. Fists: damage 1, and no Piercing Blow" }) + hitBtn(-1, "a dagger") + hitBtn(-2, "fists");
     return '<div class="card">' + (LV && LV.down ? '<p class="note warnline"><b>You were knocked back.</b> Your main action this round goes on getting your footing, so no attack or combat task.</p>' : "") + (state.endCur <= 0 && state.endMax ? '<p class="note warnline"><b>You are at 0 Endurance</b> and out of the fight.</p>' : "") + (mods.length ? '<p class="note">Dice include ' + mods.map(function (m) { return (m[0] > 0 ? "+" : "\u2212") + Math.abs(m[0]) + "d for " + m[1]; }).join(", ") + '.</p>' : "") + (LV && LV.aim && st === "Rearward" && lvTab && lvTab.fight && LV.aim.k !== lvTab.fight.key ? '<button type="button" class="actbtn sm" data-lv="shot">I\'ve taken my aimed shot</button>' : "") + (list.length ? "" : '<p class="note">Add your weapons on Hero, then Gear.</p>') + out + (hid ? '<p class="note">' + hid + ' weapon' + (hid > 1 ? "s" : "") + ' hidden: ' + (st === "Rearward" ? "not ranged." : "bows need the Rearward stance.") + '</p>' : "") + '<p class="note"><b>Piercing Blow</b> on a 10 or \u16a0: the foe must make a Protection roll against the Injury number.</p></div>';
   };
-  function taskBtn(k) { return LV && lvTab && lvTab.fight && !lvTab.fight.v ? '<button type="button" class="actbtn sm" data-lv="task:' + k + '">I succeeded</button>' : ""; }
+  function taskBtn(k) { return LV && lvTab && lvTab.fight && !lvTab.fight.v ? '<button type="button" class="actbtn sm" data-lv="task:' + k + '">I succeeded</button><button type="button" class="actbtn sm" data-lv="taskno">I failed</button>' : ""; }
   LIVE.task = function () {
     var bt = '<div class="card">' + skillRoll("battle", { note: "Use the battlefield" }) + taskBtn("battle") + '<p class="note">Instead of attacking, if the Loremaster agrees: gain an advantage, remove a complication, or give a foe one, for the next attack. Each Tengwar helps one more hero.</p></div>';
     if (inVolley()) return '<div class="card"><p class="note">Combat tasks start in round 1.</p></div>';
@@ -1341,6 +1355,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       lvSent = s + r; Live.put(LV.room + "/heroes/" + LV.id, { s: s, t: Date.now(), r: r });
     }, now ? 0 : 700);
   }
+  function fightKey() { return LV && lvTab && lvTab.fight ? lvTab.fight.key : 0; }
   function lvTell(k, d) { Live.put(LV.room + "/lm/" + Live.newId(), { k: k, h: LV.id, j: JSON.stringify(d), t: Date.now() }); }
   function lvStart() {
     if (lvStop) lvStop(); lvReady = false; lvSent = ""; lvState = "";
@@ -1417,7 +1432,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     else if (LV.fel) { LV.fel = 0; lvSave(); state.fpb = ""; state.yule = 0; toast("The Fellowship Phase is over. Back to the road."); }
     if (t.council) { state.cGoal = +t.council.g || 6; state.cSucc = +t.council.s || 0; state.cAtt = +t.council.a || 0; state.cMood = +t.council.m || 0; }
     var f = lvPicked(); if (f) state.foeParry = Math.max(0, +f.p || 0);
-    if (!t.council) state.cMood = 0; document.documentElement.toggleAttribute("data-foes", !!t.foes.length);
+    if (!t.council) state.cMood = 0;
     lsSave(); paintLiveBox(); paint(); lvNext();
     var mk = document.querySelector("[data-create]"); if (mk && mk.offsetParent && !/INPUT|SELECT/.test((document.activeElement || {}).tagName || "")) paintCreate();
   }
@@ -1513,8 +1528,18 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       var who = (lvTab && lvTab.who || []).filter(function (x) { return x.i !== LV.id; }); if (!who.length) return q_("Whisper") + '<p>Nobody else has joined yet.</p>' + b_("done", "Close", "dangerbtn");
       return q_("Whisper", lvTab.free ? "It goes straight to them." : "Your Loremaster is told you are whispering, but not what you say, and may ask for a roll.") + '<div class="two">' + who.map(function (x) { return '<label class="opt wh"><input type="checkbox" value="' + escH(x.i) + '" data-who="' + escH(lab(x)) + '"' + (who.length === 1 || d.to === lab(x) ? " checked" : "") + '> <b>' + escH(lab(x)) + '</b></label>'; }).join("") + '</div><textarea class="box" id="wtext" maxlength="400" rows="3" data-first aria-label="What you whisper" placeholder="What do you say?"></textarea>' + b_("wsend", "Whisper", "dangerbtn") + b_("done", "Cancel");
     },
+    atk: function (d, n) {
+      var st = inVolley() ? "Rearward" : state.stance, mods = lvMods(st).slice(); if (n.hope) mods.push([n.hope, n.hope > 1 ? "Hope, Inspired" : "Hope"]);
+      var dice = Math.max(0, n.rank + mods.reduce(function (t, m) { return t + m[0]; }, 0)), t = tn("str"), T = t == null ? null : t + num(n.foe.p);
+      var why = n.rank + (n.g.p === "brawl" || !n.g.p ? " for your best weapon skill, less 1" : " for " + (PROF_NAME[n.g.p] || "skill")) + mods.map(function (m) { return ", " + (m[0] > 0 ? "+" : "\u2212") + Math.abs(m[0]) + " " + m[1]; }).join("");
+      return q_("Attack " + escH(n.foe.n), escH(n.g.n) + (n.foe.h ? " \u00b7 " + escH(n.foe.n) + " is " + escH(String(n.foe.h).toLowerCase()) : "")) +
+        '<div class="steps"><p><b>1. Roll</b> the Feat die' + (shadowFull() ? " twice, keeping the worse," : "") + (dice ? " and <b>" + dice + "</b> Success " + (dice > 1 ? "dice" : "die") : " on its own") + '.</p><p class="note">' + why + '.</p>' +
+        '<p><b>2. Add it up.</b> ' + (T == null ? "Your Strength isn't filled in yet, so ask your Loremaster what you need." : "You need <b>" + T + " or more</b>.") + ' \u16a0 always hits.</p>' + (T == null ? "" : '<p class="note">' + t + " for your Strength" + (num(n.foe.p) ? ", +" + num(n.foe.p) + " for its Parry" : "") + ".</p>") + '</div>' + condLine() +
+        (n.hope ? b_("ahope:0", "Hope spent: +" + n.hope + " " + (n.hope > 1 ? "dice" : "die") + ". Tap to take it back") : state.hopeCur > 0 ? '<p class="sub">Before you roll, you can spend 1 Hope (you have ' + state.hopeCur + '):</p><div class="two">' + b_("ahope:1", "+1 die") + b_("ahope:2", "+2 if Inspired") + '</div>' : "") +
+        '<p><b>3. How did it go?</b> A 6 on a Success die is a Tengwar.</p>' + b_("miss", "I missed", "actbtn") + '<p class="sub">I hit, with this many Tengwar:</p><div class="btnrow four">' + [0, 1, 2, 3].map(function (x) { return b_("ah:" + x, x === 3 ? "3+" : String(x), "dangerbtn"); }).join("") + '</div>' + b_("acancel", "Cancel");
+    },
     dmg: function (d, n) {
-      return q_("You hit " + escH(n.foe.n) + "!", escH(n.w)) + '<div class="two"><label class="fld"><span>Damage</span><input class="box" id="dn" inputmode="numeric" value="' + n.dmg + '"></label>' + (n.fists ? "" : '<label class="fld"><span>Injury</span><input class="box" id="di" inputmode="numeric" value="' + escH(n.inj) + '"></label>') + '</div>' + (n.alt ? b_("two", "I used both hands: Injury " + n.alt) : "") + '<p class="sub">Each Tengwar buys one of these:</p>' + b_("heavy", "Heavy Blow: +" + n.hb + " damage") + (n.fendBy ? b_("fend", "Fend Off: +" + n.fendBy + " Parry this round") : "") + (n.shield ? b_("thrust", "Shield Thrust: it loses 1d this round") : "") + (n.pBy && !n.fists ? '<p class="sub">Pierce: add ' + (n.pBy + (has(state, "Dour-handed") ? 1 : 0)) + ' to the Feat die, up to 10. Tick below if that makes it a Piercing Blow.</p>' : "") + (n.fists ? "" : '<label class="opt wh"><input type="checkbox" id="dp"' + (n.pierce ? " checked" : "") + '> <b>Piercing Blow</b><span>Feat die 10 or \u16a0' + (n.keen ? ", or 9 for Keen" : "") + '</span></label>') + b_("dsend", "Send to the Loremaster", "dangerbtn") + b_("done", "Cancel");
+      return q_("You hit " + escH(n.foe.n) + "!", escH(n.w)) + '<div class="two"><label class="fld"><span>Damage</span><input class="box" id="dn" inputmode="numeric" value="' + n.dmg + '"></label>' + (n.fists ? "" : '<label class="fld"><span>Injury</span><input class="box" id="di" inputmode="numeric" value="' + escH(n.inj) + '"></label>') + '</div>' + (n.alt ? b_("two", "I used both hands: Injury " + n.alt) : "") + '' + (n.teng ? '<p class="sub"><b id="dleft">' + tengLeft(n) + '</b> Each one buys:</p>' + b_("heavy", "Heavy Blow: +" + n.hb + " damage") : '') + (!n.teng ? "" : '' + (n.fendBy ? b_("fend", "Fend Off: +" + n.fendBy + " Parry this round") : "") + (n.shield ? b_("thrust", "Shield Thrust: it loses 1d this round") : "") + (n.pBy && !n.fists ? b_("pierce", pierceTxt(n)) : "")) + (n.fists ? "" : '<label class="opt wh"><input type="checkbox" id="dp"' + (n.pierce ? " checked" : "") + '> <b>Piercing Blow</b><span>Tick this if the Feat die shows 10 or \u16a0' + (n.keen ? ", or 9 for Keen" : "") + (n.teng && n.pBy ? ", counting any Pierce" : "") + '</span></label>') + b_("dsend", "Send to the Loremaster", "dangerbtn") + b_("done", "Cancel");
     },
     cres: function (d, n) { return q_(n.intro ? "Your introduction succeeded" : "A success!") + '<p>How many Tengwar did you roll?</p><div class="btnrow three">' + [0, 1, 2, 3].map(function (x) { return b_("cn:" + x, x === 3 ? "3+" : String(x)); }).join("") + '</div>' + b_("done", "Cancel"); }
   };
@@ -1538,7 +1563,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (a === "safe") return lvFinish();
     if (a === "wounded") return lvFinish(lvWound(), true);
     if (a === "stance") { state.stance = v; LV.fk = lvTab.fight ? lvTab.fight.key : 0; lvSave(); paint(); lsSave(); lvPush(true); lvNow = null; lvBox(false); showTab("combat"); setTimeout(lvNext, 250); return; }
-    if (a === "volley") { LV.fk = d.key || n.key; lvSave(); lsSave(); lvPush(true); lvNow = null; lvBox(false); if (v === "go") showTab("combat"); setTimeout(lvNext, 250); return; }
+    if (a === "volley") { LV.fk = d.key || n.key; lvSave(); lsSave(); lvPush(true); lvNow = null; lvBox(false); if (v === "go") showTab("combat"); else lvTell("acted", { how: "pass", f: fightKey() }); setTimeout(lvNext, 250); return; }
     if (a === "fx") {
       var msg = ""; undoable("Done.", function () {
         if (d.rest && REST[d.rest]) ACTS[d.rest][1]();
@@ -1570,13 +1595,20 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       lvTell("wask", { w: id, to: to.map(function (x) { return x.n; }).join(", ") }); return lvFinish("Waiting for your Loremaster.");
     }
     if (a === "fend" || a === "thrust") { var fb = document.querySelector('#lvh [data-lv="' + a + '"]'); if (a === "fend") { n.fend += n.fendBy; fb.textContent = "Fend Off: +" + n.fend + " Parry (tap for more)"; } else { n.thrust = n.thrust ? 0 : 1; } fb.setAttribute("aria-pressed", a === "fend" || !!n.thrust); return; }
-    if (a === "two") { n.two = !n.two; n.hb += n.two ? 1 : -1; document.getElementById("di").value = n.two ? n.alt : n.one; document.querySelector('#lvh [data-lv="two"]').setAttribute("aria-pressed", n.two); document.querySelector('#lvh [data-lv="heavy"]').textContent = "Heavy Blow: +" + n.hb + " damage"; return; }
+    if (a === "two") { n.two = !n.two; n.hb += n.two ? 1 : -1; document.getElementById("di").value = n.two ? n.alt : n.one; document.querySelector('#lvh [data-lv="two"]').setAttribute("aria-pressed", n.two); var hv = document.querySelector('#lvh [data-lv="heavy"]'); if (hv) hv.textContent = "Heavy Blow: +" + n.hb + " damage"; return; }
     if (a === "tn") {
       var ally = document.querySelector("#lvh input[name=ally]:checked"); if (n.s === "athletics" && !ally) { toast("Pick who you are protecting.", true); return; }
-      lvTell("task", { s: n.s, n: +v, who: ally ? ally.value : "" }); if (n.s === "scan") { LV.aim = { n: 1 + +v, k: lvTab.fight ? lvTab.fight.key : 0 }; lvSave(); } paint(); return lvFinish(n.s === "scan" ? "Aimed. Your next shot from Rearward gains " + (1 + +v) + "d." : "Your Loremaster has it.");
+      lvTell("task", { f: fightKey(), s: n.s, n: +v, who: ally ? ally.value : "" }); if (n.s === "scan") { LV.aim = { n: 1 + +v, k: lvTab.fight ? lvTab.fight.key : 0 }; lvSave(); } paint(); return lvFinish(n.s === "scan" ? "Aimed. Your next shot from Rearward gains " + (1 + +v) + "d." : "Your Loremaster has it.");
     }
+    if (a === "ahope") { state.hopeCur = Math.max(0, state.hopeCur + (n.hope ? 1 : 0) - (+v ? 1 : 0)); n.hope = +v; paint(); touch(); lvShow(); return; }
+    if (a === "acancel") { if (n.hope) { state.hopeCur += 1; paint(); touch(); } return lvFinish(); }
+    if (a === "miss") { lvTell("acted", { how: "miss", foe: n.foe.i, f: fightKey() }); if (n.far) LV.aim = null; lvSave(); paint(); return lvFinish("Missed. Your Loremaster knows."); }
+    if (a === "ah") { n.k = "dmg"; n.teng = +v; n.left = +v === 3 ? 99 : +v; n.pAmt = n.pBy + (has(state, "Dour-handed") ? 1 : 0); n.padd = 0; lvShow(); return; }
+    if (a === "heavy" || a === "fend" || a === "pierce" || (a === "thrust" && !n.thrust)) { if (n.left < 1) { toast("You've used all your Tengwar.", true); return; } n.left -= 1; } else if (a === "thrust") n.left += 1;
+    if (document.getElementById("dleft") && n.k === "dmg") document.getElementById("dleft").textContent = tengLeft(n);
+    if (a === "pierce") { n.padd += n.pAmt; var pb = document.querySelector('#lvh [data-lv="pierce"]'); pb.textContent = pierceTxt(n); pb.setAttribute("aria-pressed", "true"); return; }
     if (a === "heavy") { var e = document.getElementById("dn"); e.value = num(iv(e.value), 200) + n.hb; return; }
-    if (a === "dsend") { lvTell("dmg", { foe: n.foe.i, w: n.w, d: num(iv(document.getElementById("dn").value), 200), i: !n.fists && document.getElementById("dp").checked ? num(iv(document.getElementById("di").value), 40) || 1 : 0, fend: n.fend, thrust: n.thrust }); if (n.fend) LV.par = { n: lvParry() + n.fend, k: lvTab.fight ? lvTab.fight.key : 0 }; if (n.far) LV.aim = null; lvSave(); paint(); return lvFinish("Sent. Your Loremaster will apply it."); }
+    if (a === "dsend") { lvTell("dmg", { f: fightKey(), foe: n.foe.i, w: n.w, d: num(iv(document.getElementById("dn").value), 200), i: !n.fists && document.getElementById("dp").checked ? num(iv(document.getElementById("di").value), 40) || 1 : 0, fend: n.fend, thrust: n.thrust }); if (n.fend) LV.par = { n: lvParry() + n.fend, k: lvTab.fight ? lvTab.fight.key : 0 }; if (n.far) LV.aim = null; lvSave(); paint(); return lvFinish("Sent. Your Loremaster will apply it."); }
     if (a === "cn") { lvTell("council", { intro: n.intro ? 1 : 0, ok: 1, n: +v }); return lvFinish("Counted."); }
   }
   function lvKb() { return !!(LV && LV.kb && LV.kb === LV.ck); } /* once a round */
@@ -1588,12 +1620,14 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     else if (a === "move") { var ms = slim(state) || {}; if (lvMe) ms.player = lvMe; Move.make({ state: ms, join: LV ? LV.room : "", from: LV ? LV.id : "" }).then(function (m) { lvLocal({ k: "move", m: m }); }); }
     else if (a === "wnew") lvLocal({ k: "wnew", d: {} });
     else if (a.indexOf("task:") === 0) lvLocal({ k: "task", s: a.slice(5) });
+    else if (a === "taskno") { lvTell("acted", { how: "task", f: fightKey() }); toast("Your Loremaster knows."); }
     else if (a === "shot") { LV.aim = null; lvSave(); paint(); }
     else if (a.indexOf("foe:") === 0) { lvFoe = lvFoe === a.slice(4) ? "" : a.slice(4); var f = lvPicked(); state.foeParry = f ? Math.max(0, +f.p || 0) : 0; paint(); lsSave(); }
     else if (a.indexOf("hitfoe:") === 0) {
       var foe = lvPicked(), gi = +a.slice(7), g = state.gear[gi] || (gi === -2 ? { n: "Fists", d: "1", i: "", t: "" } : { n: "Dagger", d: "2", i: "14", t: "" }); if (!foe) return;
       var alt = /(\d+)\D+(\d+)/.exec(String(g.i || "")), far = lvTab.fight && (lvTab.fight.v || state.stance === "Rearward"), P = { swords: 2, spears: 3 };
-      lvLocal({ k: "dmg", foe: foe, w: g.n, dmg: iv(g.d) || 1, inj: alt ? alt[1] : String(g.i || ""), alt: alt && !far ? alt[2] : "", one: alt ? alt[1] : "", fists: gi === -2, far: ranged(g) || (thrown(g) && far), fendBy: far || ranged(g) ? 0 : P[g.p] || 1, fend: 0, thrust: 0, shield: !far && !!state.shield.n.trim() && !/2-handed/i.test(g.t), pBy: ({ swords: 1, bows: 2, spears: 3 })[g.p] || (gi === -1 ? 1 : 0), keen: /keen/i.test(g.t), hb: state.str + (has(state, "Dour-handed") ? 1 : 0) + (/2-handed/i.test(g.t) ? 1 : 0) });
+      var best = Math.max.apply(0, PROFS.map(function (p) { return state.prof[p[0]]; }));
+      lvLocal({ k: "atk", g: g, rank: g.p && g.p !== "brawl" ? state.prof[g.p] : best - 1, hope: 0, foe: foe, w: g.n, dmg: iv(g.d) || 1, inj: alt ? alt[1] : String(g.i || ""), alt: alt && !far ? alt[2] : "", one: alt ? alt[1] : "", fists: gi === -2, far: ranged(g) || (thrown(g) && far), fendBy: far || ranged(g) ? 0 : P[g.p] || 1, fend: 0, thrust: 0, shield: !far && !!state.shield.n.trim() && !/2-handed/i.test(g.t), pBy: ({ swords: 1, bows: 2, spears: 3 })[g.p] || (gi === -1 ? 1 : 0), keen: /keen/i.test(g.t), hb: state.str + (has(state, "Dour-handed") ? 1 : 0) + (/2-handed/i.test(g.t) ? 1 : 0) });
     }
     else if (a === "cok" || a === "cintro") lvLocal({ k: "cres", intro: a === "cintro" }); else if (a === "cfail") { lvTell("council", { ok: 0, n: 0 }); toast("Counted."); } else if (a === "cintrof") { lvTell("council", { intro: 1, ok: 0, n: 0 }); toast("Counted."); }
     else lvDo(a);
