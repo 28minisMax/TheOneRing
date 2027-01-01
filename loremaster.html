@@ -131,6 +131,31 @@
     <button type="button" id="move-close" class="w-full py-2 rounded bg-forest text-parchment font-bold">Done</button>
   </dialog>
 
+  <dialog id="hand-box" class="parchment-card rounded-lg p-5 w-[520px] max-w-[calc(100vw-24px)] text-sm text-ink">
+    <div class="space-y-3">
+      <h2 class="font-serif font-bold text-lg text-forest">Move to another device</h2>
+      <p id="hand-live"></p>
+      <ol class="list-decimal pl-5 space-y-2">
+        <li>Get your campaign file and send it to the other device. It holds all your secrets, so keep it to yourself.<button id="hand-file" type="button" class="block w-full mt-1.5 py-2 rounded bg-forest text-parchment font-bold">Get the file</button></li>
+        <li>On the other device, open your Loremaster page and type the password.<button id="hand-link" type="button" class="block w-full mt-1.5 py-2 rounded border border-bronze bg-white text-forest font-bold">Copy the page’s address</button></li>
+        <li>There, press <strong>Menu</strong>, then <strong>Import campaign</strong>, and pick the file.<span id="hand-last"> Then press <strong>Run it here</strong>.</span></li>
+      </ol>
+      <p class="text-xs text-inkMuted">Anything you change here after getting the file won’t be on the other device.</p>
+      <button id="hand-close" type="button" class="w-full py-2 rounded border border-bronze bg-white text-forest font-bold">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="take-box" class="parchment-card rounded-lg p-5 w-[460px] max-w-[calc(100vw-24px)] text-sm text-ink">
+    <div class="space-y-3">
+      <h2 class="font-serif font-bold text-lg text-forest">Run the live session here?</h2>
+      <p>Your session <strong id="take-room"></strong> is still going. Players stay connected, and the other device steps aside.</p>
+      <button id="take-yes" type="button" class="w-full py-2 rounded bg-forest text-parchment font-bold">Run it here</button>
+      <button id="take-no" type="button" class="w-full py-2 rounded border border-bronze bg-white text-forest font-bold">No, just import the campaign</button>
+    </div>
+  </dialog>
+
+  <div id="aside-bar" role="alert" class="hidden fixed inset-x-0 bottom-0 z-50 bg-crimson text-white p-3 text-sm"><div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2"><p><strong>Another device is running this session now.</strong> Nothing you do here reaches your players.</p><span class="flex flex-wrap gap-2"><button id="aside-back" type="button" class="px-3 py-1.5 rounded bg-white text-crimson font-bold">Take it back here</button><button id="aside-ok" type="button" class="px-3 py-1.5 rounded border border-white font-bold">OK</button></span></div></div>
+
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <!-- Top Header & Navigation -->
@@ -188,6 +213,7 @@
           Import campaign
           <input id="import-json-input" type="file" accept=".json" class="hidden" />
         </label>
+        <button id="hand-btn" type="button" class="w-full text-left px-3 py-2 rounded text-parchment hover:bg-forestLight transition">Move to another device</button>
         <button id="reset-campaign-btn" type="button" class="w-full text-left px-3 py-2 rounded text-parchment hover:bg-crimson transition" title="Reset all campaign data">
           Reset campaign
         </button>
@@ -766,6 +792,7 @@
       const STORAGE_KEY = 'tor_loremaster_companion_v2';
       const LEGACY_STORAGE_KEY = 'tor_loremaster_companion_v1';
       const SAVE_VERSION = 2;
+      const AMB = { heroes: ['Awareness', 'Battle', 'Hunting'], foes: ['Stealth', 'Battle', 'Hunting'] }; // who is surprised, and the skills that decide it
 
       // ---------- Reference Data ----------
       const GUIDE_DATA = [
@@ -965,7 +992,7 @@
         // Loremaster's tables
         {
           cat: 'combat', title: 'Opening Volleys & Ambushes', badge: 'Combat Tasks',
-          body: `<ul class="list-disc pl-4 space-y-1 text-xs"><li><strong>Before round 1</strong> everyone normally gets one volley with a bow or a thrown spear. Allow two or more over a long distance, or none if they meet face to face.</li><li><strong>Heroes shoot first,</strong> unless the situation favours the foes.</li><li><strong>Shields</strong> count double against a volley you can see coming.</li><li><strong>Heroes ambushed:</strong> each rolls Awareness (or Battle, or Hunting in the wild). Failures get no volley and no action in round 1.</li><li><strong>Heroes ambushing:</strong> everyone must pass Stealth (or Battle, or Hunting). Surprised foes get no volley and lose 1d in round 1.</li></ul><p class="mt-1 text-xs text-inkMuted">p. 94–95, with errata</p>`
+          body: `<ul class="list-disc pl-4 space-y-1 text-xs"><li><strong>Before round 1</strong> everyone normally gets one volley with a bow or a thrown spear. Allow two or more over a long distance, or none if they meet face to face.</li><li><strong>Heroes shoot first,</strong> unless the situation favours the foes.</li><li><strong>Shields</strong> count double against a volley you can see coming.</li><li><strong>Heroes ambushed:</strong> each rolls Awareness (or Battle, or Hunting in the wild). Failures get no volley and no action in round 1.</li><li><strong>Heroes ambushing:</strong> everyone must pass Stealth (or Battle, or Hunting). Surprised foes get no volley and lose 1d in round 1.</li><li><strong>To run it:</strong> choose who is surprised in step 3 on the Combat page, before you start.</li></ul><p class="mt-1 text-xs text-inkMuted">p. 94–95, with errata</p>`
         },
         {
           cat: 'combat', title: 'Who Fights Whom', badge: 'Combat Tasks',
@@ -1113,7 +1140,7 @@
       const DEFAULT_STATE = {
         saveVersion: SAVE_VERSION,
         round: 1,
-        phase: 'Opening Volley', fight: false, realDice: false, rally: { now: [], next: [] }, myFoes: {}, ref: { on: true, off: [] },
+        amb: null, phase: 'Opening Volley', fight: false, realDice: false, rally: { now: [], next: [] }, myFoes: {}, ref: { on: true, off: [] },
         council: { successes: 0, goal: 6, attempts: 4, introNote: '' },
         fellow: { spent: 0, bonus: 0 }, camp: { big: { name: '', threat: '', doom: '', base: '', patron: '', when: '' }, sessions: [], people: [], places: [], threads: [], cur: '' },
         eye: { on: true, add: 0, famous: 0, region: 'auto', wizard: false, discreet: false, renown: false, hunted: false },
@@ -1170,7 +1197,7 @@
         merged.party = objects(parsed.party, base.party).map(cleanHero); merged.archive = objects(parsed.archive, []).map(h => ({ ...cleanHero(h), archived: num(h.archived) }));
         merged.combatants = objects(parsed.combatants, base.combatants).map(c => ({
           ...c, id: safeId(c.id, 'c_'), name: text(c.name), notes: text(c.notes), side: c.side === 'Hero' ? 'Hero' : 'Adversary',
-          stance: ['Volley', 'Forward', 'Open', 'Defensive', 'Rearward'].includes(c.stance) ? c.stance : 'Open', back: ['Forward', 'Open', 'Defensive', 'Rearward'].includes(c.back) ? c.back : 'Open', shield: num(c.shield), tn: num(c.tn, 14), real: !!c.real, cuts: num(c.cuts), was: num(c.was), kb: num(c.kb), xd: num(c.xd), r: { parry: num(c.r?.parry), lose: num(c.r?.lose), guard: num(c.r?.guard), weary: !!c.r?.weary, acted: num(c.r?.acted) }, wounded: !!c.wounded,
+          stance: ['Volley', 'Forward', 'Open', 'Defensive', 'Rearward'].includes(c.stance) ? c.stance : 'Open', back: ['Forward', 'Open', 'Defensive', 'Rearward'].includes(c.back) ? c.back : 'Open', shield: num(c.shield), tn: num(c.tn, 14), real: !!c.real, cuts: num(c.cuts), was: num(c.was), kb: num(c.kb), xd: num(c.xd), sur: !!c.sur, r: { parry: num(c.r?.parry), lose: num(c.r?.lose), guard: num(c.r?.guard), weary: !!c.r?.weary, acted: num(c.r?.acted) }, wounded: !!c.wounded,
           endurance: num(c.endurance), maxEndurance: num(c.maxEndurance, 1), load: num(c.load), resolve: num(c.resolve), shadow: num(c.shadow), shown: !!c.shown, alias: text(c.alias),
           parry: c.side !== 'Hero' && c.might === undefined && num(c.parry) >= 10 ? 0 : num(c.parry), // foes in old saves had 12-15; it is a modifier
           level: num(c.level), might: num(c.might, 1), armour: num(c.armour), resolveLabel: c.resolveLabel === 'Resolve' ? 'Resolve' : 'Hate',
@@ -1206,6 +1233,7 @@
         const eye = parsed.eye && typeof parsed.eye === 'object' ? parsed.eye : {}; merged.eye = { on: eye.on !== false, add: num(eye.add), famous: Math.max(0, num(eye.famous)), region: ['auto', 'b', 'w', 'd'].includes(eye.region) ? eye.region : 'auto' };
         for (const k of ['wizard', 'discreet', 'renown', 'hunted']) merged.eye[k] = !!eye[k];
         const rl = v => (Array.isArray(v) ? v : []).filter(x => ['Forward', 'Open', 'Defensive'].includes(x)); merged.rally = { now: rl(parsed.rally?.now), next: rl(parsed.rally?.next) };
+        merged.amb = (a => a && AMB[a.who] && AMB[a.who].includes(a.skill) ? { who: a.who, skill: a.skill, id: text(a.id), r: Object.fromEntries(Object.entries(a.r || {}).filter(([, v]) => [0, 1, 2].includes(v))) } : null)(parsed.amb);
         merged.realDice = !!parsed.realDice; merged.fight = !!parsed.fight; merged.phase = parsed.phase === 'Opening Volley' ? 'Opening Volley' : 'Close Combat';
         merged.myFoes = {}; for (const [k, p] of Object.entries(parsed.myFoes && typeof parsed.myFoes === 'object' ? parsed.myFoes : {})) if (/^my_\w{1,20}$/.test(k) && p && typeof p === 'object') merged.myFoes[k] = cleanFoe(p);
         merged.ref = { on: parsed.ref?.on !== false, off: (Array.isArray(parsed.ref?.off) ? parsed.ref.off : []).filter(x => QUICK_REF.some(q => q.id === x)) };
@@ -1518,7 +1546,7 @@
       // What lasts only for this round: Fend Off, Shield Thrust, Intimidate Foe, Protect Companion. Rally counts next round.
       const CHIPS = { parry: n => `Fend Off: Parry +${n}`, lose: n => `Shield Thrust: −${n}d`, weary: () => 'Intimidated: Weary', guard: n => `Protected: next attack −${n}d` };
       const during = c => c.r && typeof c.r === 'object' ? c.r : (c.r = {});
-      const chipsOf = c => Object.keys(CHIPS).filter(k => c.r?.[k]).map(k => `<button type="button" data-id="${c.id}" data-chip="${k}" class="round-chip px-2 py-0.5 rounded-full bg-bronze/30 border border-bronze text-[11px] font-semibold" title="Tap to remove">${CHIPS[k](c.r[k])} ✕</button>`).join('') + (c.kb ? `<button type="button" data-id="${c.id}" data-chip="kb" class="round-chip px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[11px] font-semibold" title="Tap to remove">${c.kb === 2 ? 'Knocked back' : 'Getting up: no main action'} ✕</button>` : '');
+      const chipsOf = c => Object.keys(CHIPS).filter(k => c.r?.[k]).map(k => `<button type="button" data-id="${c.id}" data-chip="${k}" class="round-chip px-2 py-0.5 rounded-full bg-bronze/30 border border-bronze text-[11px] font-semibold" title="Tap to remove">${CHIPS[k](c.r[k])} ✕</button>`).join('') + (c.kb ? `<button type="button" data-id="${c.id}" data-chip="kb" class="round-chip px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[11px] font-semibold" title="Tap to remove">${c.kb === 2 ? 'Knocked back' : 'Getting up: no main action'} ✕</button>` : '') + (surprised(c) ? `<button type="button" data-id="${c.id}" data-chip="sur" class="round-chip px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[11px] font-semibold" title="Tap to remove">Surprised: ${c.side === 'Hero' ? 'can’t act until round 2' : isVolley() ? 'can’t shoot' : '−1d this round'} ✕</button>` : '');
       function newRound(end) {
         state.combatants.forEach(c => { c.r = {}; c.xd = 0; c.kb = end ? 0 : Math.max(0, (c.kb || 0) - 1); });
         state.rally = { now: end ? [] : state.rally.next, next: [] };
@@ -1541,12 +1569,18 @@
       }
       // ---- whose turn it is (p. 97-98): heroes in stance order, then foes in the same order, with those standing back last
       const TURN_ORDER = ['Forward', 'Open', 'Defensive', 'Rearward', 'Volley'], turnRank = c => TURN_ORDER.indexOf(c.stance);
-      const turnsOf = c => c.side === 'Hero' ? 1 : Math.max(1, c.might || 1), gettingUp = c => c.side === 'Hero' && c.kb === 1 && !isVolley(), hasActed = c => gettingUp(c) || (c.r?.acted || 0) >= turnsOf(c);
+      // ---- surprise (p. 94-95, with errata). Surprised heroes get no volley and no action in round 1. Surprised foes get no volley and lose 1d in round 1.
+      const surprised = c => !!c.sur && fighting() && (isVolley() || state.round === 1);
+      function ambState() {
+        const a = state.amb; if (!a) return null; const all = heroesUp(), wait = all.filter(c => a.r[c.id] === undefined), fail = all.filter(c => a.r[c.id] === 0), pass = all.filter(c => a.r[c.id] === 1);
+        return { a, all, wait, fail, pass, works: a.who === 'foes' && pass.length > 0 && !fail.length && !wait.length };
+      }
+      const turnsOf = c => c.side === 'Hero' ? 1 : Math.max(1, c.might || 1), gettingUp = c => c.side === 'Hero' && c.kb === 1 && !isVolley(), hasActed = c => gettingUp(c) || (c.side === 'Hero' && surprised(c)) || (c.r?.acted || 0) >= turnsOf(c);
       const turnName = c => c.name + (c.side === 'Hero' && playerOf(c) ? ` (${playerOf(c)})` : '');
       function markActed(c, key) { if (!c || !fighting() || (key && live && key !== live.fight)) return; during(c).acted = Math.min(turnsOf(c), (during(c).acted || 0) + 1); saveState(); renderRound(); }
       function turnNow() {
         if (!fighting()) return { s: 'start' };
-        const v = isVolley(), heroes = heroesUp().sort((a, b) => turnRank(a) - turnRank(b)), foes = foesAlive().filter(f => !v || (f.attacks || []).some(a => isRanged(a[0]))).sort((a, b) => turnRank(a) - turnRank(b));
+        const v = isVolley(), heroes = heroesUp().sort((a, b) => turnRank(a) - turnRank(b)), foes = foesAlive().filter(f => !v || !surprised(f) && (f.attacks || []).some(a => isRanged(a[0]))).sort((a, b) => turnRank(a) - turnRank(b));
         const wait = v || !live ? [] : heroes.filter(c => { const h = liveOf(c); return h && Number(liveHeroes[h.liveId]?.r) !== live.fight; }), begun = [...heroes, ...foes].some(c => c.r?.acted);
         const alone = v ? [] : foes.filter(f => !(foeTarget(f)?.endurance > 0)), left = heroes.filter(c => !hasActed(c)), fl = foes.filter(f => !hasActed(f));
         const up = v ? left : left.filter(c => c.stance === left[0].stance);
@@ -1554,14 +1588,26 @@
         return { s, v, heroes, foes, wait, alone, up, fl };
       }
       const CAN_DO = { Forward: 'Attack (+1d), or Intimidate Foe with Awe', Open: 'Attack, or Rally Comrades with Enhearten', Defensive: 'Attack (−1d for each foe on them), or Protect Companion with Athletics', Rearward: 'Shoot or throw, or Prepare Shot with Scan', Volley: 'Shoot a bow or throw a spear' };
+      function ambBody() {
+        const s = ambState(), e = escapeHtml, B = 'px-2.5 py-1.5 rounded border text-xs font-semibold', on = 'bg-forest border-forest text-parchment', off = 'bg-white border-bronze/60';
+        const pick = (v, t) => `<button type="button" data-amb="who:${v}" aria-pressed="${(s?.a.who || '') === v}" class="${B} ${(s?.a.who || '') === v ? on : off}">${t}</button>`;
+        let o = pick('', 'Nobody surprised') + pick('heroes', 'Heroes are ambushed') + pick('foes', 'Heroes are ambushing'); if (!s) return o;
+        const into = s.a.who === 'heroes', opts = into ? [[1, 'Passed'], [0, 'Failed']] : [[1, 'Passed'], [0, 'Failed'], [2, 'Not taking part']], sent = s.a.id;
+        o += `<span class="basis-full flex flex-wrap items-center gap-1.5 pt-1"><label class="flex items-center gap-1.5">Everyone rolls <select id="amb-skill" class="rounded border border-bronze/60 bg-white px-2 py-1.5">${AMB[s.a.who].map(k => `<option ${k === s.a.skill ? 'selected' : ''}>${k}</option>`).join('')}</select></label>${live && s.all.some(liveOf) ? `<button type="button" data-amb="ask" class="${B} ${sent ? off : on}">${sent ? 'Ask those still waiting again' : 'Send the roll to players'}</button>` : ''}<button type="button" data-amb="auto" class="${B} ${off}">No roll: ${into ? 'all are surprised' : 'it just works'}</button></span>`;
+        o += s.all.map(c => `<span class="basis-full flex flex-wrap items-center gap-1.5"><span class="w-40">${e(turnName(c))}</span>${opts.map(([v, t]) => `<button type="button" data-amb="set:${v}" data-hero="${e(c.id)}" aria-pressed="${s.a.r[c.id] === v}" class="${B} ${s.a.r[c.id] === v ? (v === 0 ? 'bg-crimson border-crimson text-white' : on) : off}">${t}</button>`).join('')}${s.a.r[c.id] === undefined ? `<span class="text-xs text-inkMuted">${sent && liveOf(c) ? 'Waiting…' : ''}</span>` : ''}</span>`).join('') || '<span class="basis-full text-inkMuted">Add the heroes first.</span>';
+        const w = s.wait.map(c => e(c.name)).join(', '), f = s.fail.map(c => e(c.name)).join(', '), says = !s.all.length ? '' : into
+          ? (s.fail.length ? `<strong>Surprised: ${f}.</strong> No volley, and no action in round 1.` : w ? '' : '<strong>Nobody is caught out.</strong>') + (w ? ` Still to roll: ${w}. If you start now, they count as ready.` : '')
+          : s.fail.length ? `<strong>They’ve been spotted</strong>, because of ${f}. The fight starts as normal.` : w ? `Everyone taking part must pass. Still to roll: ${w}. If you start now, the ambush fails.` : s.works ? '<strong>The ambush works.</strong> The foes get no volley and lose 1d in round 1. Heroes still get theirs.' : 'Nobody is taking part, so nobody is surprised.';
+        return o + `<span id="amb-says" class="basis-full">${says}</span>`;
+      }
       function renderTurn() {
         const box = document.getElementById('turn-box'), t = turnNow(), e = escapeHtml, names = l => l.map(c => e(turnName(c))).join(', ');
-        const chip = c => { const d = hasActed(c), n = turnsOf(c), k = c.r?.acted || 0, now = !d && ((t.s === 'heroes' && t.up.includes(c)) || (t.s === 'foes' && t.fl[0] === c)); return `<button type="button" data-acted="${e(c.id)}" aria-pressed="${d}" class="px-2.5 py-1.5 rounded border text-xs font-semibold ${d ? 'bg-forest/10 border-forest/30 text-inkMuted' : now ? 'bg-bronze border-bronze text-forest' : 'bg-white border-bronze/60'}">${d ? '✓ ' : ''}${e(turnName(c))}${t.v ? '' : ` · ${stanceName(c.stance)}`}${gettingUp(c) ? ' · getting up' : n > 1 ? ` · ${k} of ${n} attacks` : ''}</button>`; };
+        const chip = c => { const d = hasActed(c), n = turnsOf(c), k = c.r?.acted || 0, now = !d && ((t.s === 'heroes' && t.up.includes(c)) || (t.s === 'foes' && t.fl[0] === c)); return `<button type="button" data-acted="${e(c.id)}" aria-pressed="${d}" class="px-2.5 py-1.5 rounded border text-xs font-semibold ${d ? 'bg-forest/10 border-forest/30 text-inkMuted' : now ? 'bg-bronze border-bronze text-forest' : 'bg-white border-bronze/60'}">${d ? '✓ ' : ''}${e(turnName(c))}${t.v ? '' : ` · ${stanceName(c.stance)}`}${surprised(c) ? ' · surprised' : ''}${gettingUp(c) ? ' · getting up' : n > 1 ? ` · ${k} of ${n} attacks` : ''}</button>`; };
         const step = (on, done, label, body) => `<li class="flex flex-wrap items-center gap-2 rounded px-2 py-1.5 ${on ? 'bg-bronze/20' : ''}"><strong class="${on ? 'text-forest' : 'text-inkMuted'} w-28 shrink-0">${done ? '✓ ' : ''}${label}</strong><span class="flex flex-wrap items-center gap-1.5 flex-1">${body}</span></li>`;
         const head = (a, b) => `<div><h3 class="font-serif font-bold text-lg text-forest">${a}</h3><div class="text-inkMuted mt-0.5">${b}</div></div>`;
         if (t.s === 'start') {
           const f = foesAlive().length, h = heroesUp().length;
-          box.innerHTML = head('Getting ready', 'Do these in order, then the fight guides itself.') + `<ol class="space-y-1">${step(!f, f, '1. Foes', f ? `${f} added` : 'Add them below. Your saved fights are on the Campaign page.')}${step(f && !h, h, '2. Heroes', h ? names(heroesUp()) : live ? 'Connected heroes are added when the fight starts.' : 'Press <strong>Add all heroes</strong>.')}${step(f, false, '3. Start', 'Press <strong>Start with volleys</strong> if the two sides start apart, or <strong>Start, no volleys</strong> if they meet face to face.')}</ol>`; return;
+          box.innerHTML = head('Getting ready', 'Do these in order, then the fight guides itself.') + `<ol class="space-y-1">${step(!f, f, '1. Foes', f ? `${f} added` : 'Add them below. Your saved fights are on the Campaign page.')}${step(f && !h, h, '2. Heroes', h ? names(heroesUp()) : live ? 'Connected heroes are added when the fight starts.' : 'Press <strong>Add all heroes</strong>.')}${step(f && h && !state.amb, !!state.amb && !ambState().wait.length, '3. Surprise?', ambBody())}${step(f && (!state.amb || !ambState().wait.length), false, '4. Start', 'Press <strong>Start with volleys</strong> if the two sides start apart, or <strong>Start, no volleys</strong> if they meet face to face.')}</ol>`; return;
         }
         const go = (id, txt, main = 1) => `<button type="button" data-go="${id}" class="px-3 py-1.5 rounded text-xs font-bold ${main ? 'bg-forest text-parchment' : 'border border-bronze bg-white text-forest'}">${txt}</button>`;
         const foe = t.fl[0], tgt = foe && foeTarget(foe);
@@ -1569,17 +1615,28 @@
           won: ['All the foes are down', go('round-stop', 'Fight over')], lost: ['No heroes are standing', go('party-to-combat', 'Add all heroes') + ' ' + go('round-stop', 'Fight over', 0)],
           stance: [`Waiting for a stance: ${names(t.wait)}`, 'Everyone picks a stance before anyone acts.'],
           pair: [`Pair up: ${names(t.alone)}`, 'Drag each foe onto the hero it fights. At most 3 foes on one hero, or 2 large ones. If there are enough heroes to go round, the players choose instead.'],
-          heroes: t.v ? [`Heroes shoot: ${names(t.up)}`, 'One shot each with a bow or a thrown spear. Allow more if they start far apart.'] : [`Now: ${names(t.up)}`, `${t.up[0] ? `${stanceName(t.up[0].stance)}. ${CAN_DO[t.up[0].stance]}.` : ''}`],
-          foes: foe ? [`Now: ${e(foe.name)}${tgt ? `, ${t.v || foe.stance === 'Rearward' ? 'shooting at' : 'attacking'} ${e(turnName(tgt))}` : ''}`, `${tgt ? '' : 'Pick who it is attacking first. '}Use ${turnsOf(foe) > 1 ? `its ${turnsOf(foe)} attacks` : 'its attack'} on its card below.`] : [],
+          heroes: t.v ? [`Heroes shoot: ${names(t.up)}`, `One shot each with a bow or a thrown spear. ${t.heroes.some(surprised) ? 'The foes set this ambush, so let them shoot first if you like.' : 'Allow more if they start far apart.'}`] : [`Now: ${names(t.up)}`, `${t.up[0] ? `${stanceName(t.up[0].stance)}. ${CAN_DO[t.up[0].stance]}.` : ''}`],
+          foes: foe ? [`Now: ${e(foe.name)}${tgt ? `, ${t.v || foe.stance === 'Rearward' ? 'shooting at' : 'attacking'} ${e(turnName(tgt))}` : ''}`, `${tgt ? '' : 'Pick who it is attacking first. '}Use ${turnsOf(foe) > 1 ? `its ${turnsOf(foe)} attacks` : 'its attack'} on its card below.${!t.v && surprised(foe) ? ' It’s surprised, so it loses 1d.' : ''}`] : [],
           next: t.v ? ['Volleys are done', go('round-ask', 'Start round 1')] : ['Everyone has acted', go('round-ask', 'Next round')]
         }[t.s];
-        const rows = t.v ? [step(t.s === 'heroes', t.s !== 'heroes', '1. Heroes', t.heroes.map(chip).join('')), step(t.s === 'foes', t.s === 'next', '2. Foes', t.foes.map(chip).join('') || 'None of them can shoot.')]
+        const rows = t.v ? [step(t.s === 'heroes', t.s !== 'heroes', '1. Heroes', t.heroes.map(chip).join('')), step(t.s === 'foes', t.s === 'next', '2. Foes', t.foes.map(chip).join('') || (foesAlive().some(surprised) ? 'They’re surprised, so they can’t shoot.' : 'None of them can shoot.'))]
           : [step(t.s === 'stance', !t.wait.length, '1. Stances', t.wait.length ? `Waiting for ${names(t.wait)}` : 'Everyone has one.'), step(t.s === 'pair', !t.alone.length, '2. Pair up', t.alone.length ? `No one to fight: ${names(t.alone)}` : 'Every foe has a target.'), step(t.s === 'heroes', !t.heroes.some(c => !hasActed(c)), '3. Heroes', t.heroes.map(chip).join('')), step(t.s === 'foes', !t.fl.length, '4. Foes', t.foes.map(chip).join(''))];
         box.innerHTML = head(...h) + `<ol class="space-y-1">${rows.join('')}</ol><p class="text-xs text-inkMuted">${live ? 'Connected players are ticked off when they use the buttons on their sheet. ' : ''}Tap a name to tick or untick it yourself.</p>`;
       }
+      document.getElementById('turn-box').addEventListener('change', ev => { if (ev.target.id !== 'amb-skill' || !state.amb) return; Object.assign(state.amb, { skill: ev.target.value, id: '', r: {} }); saveState(); renderRound(); });
       document.getElementById('turn-box').addEventListener('click', ev => {
+        const ab = ev.target.closest('[data-amb]');
+        if (ab) {
+          const [k, v] = ab.dataset.amb.split(':'), a = state.amb;
+          if (k === 'who') { if ((a?.who || '') === v) return; state.amb = v ? { who: v, skill: AMB[v][0], id: '', r: {} } : null; if (v) liveParty().forEach(h => { if (!state.combatants.some(c => c.heroId === h.id)) sendToCombat(h); }); }
+          else if (!a) return;
+          else if (k === 'set') { if (a.r[ab.dataset.hero] === Number(v)) delete a.r[ab.dataset.hero]; else a.r[ab.dataset.hero] = Number(v); }
+          else if (k === 'auto') heroesUp().forEach(c => { if (a.r[c.id] !== 2) a.r[c.id] = a.who === 'heroes' ? 0 : 1; });
+          else if (k === 'ask') { a.id = a.id || Live.newId(); let n = 0; ambState().wait.forEach(c => { const h = liveOf(c); if (h) { tell(h, 'amb', { w: a.who, sk: a.skill.toLowerCase(), id: a.id }); n++; } }); showToast(n ? `Sent to ${n} player${n > 1 ? 's' : ''}.` : 'Nobody connected is left to ask.'); }
+          saveState(); renderRound(); return;
+        }
         const g = ev.target.closest('[data-go]'); if (g) { document.getElementById(g.dataset.go).click(); return; }
-        const c = state.combatants.find(x => x.id === ev.target.closest('[data-acted]')?.dataset.acted); if (!c) return; if (gettingUp(c)) { c.kb = 0; } else during(c).acted = (c.r.acted || 0) >= turnsOf(c) ? 0 : (c.r.acted || 0) + 1;
+        const c = state.combatants.find(x => x.id === ev.target.closest('[data-acted]')?.dataset.acted); if (!c) return; if (c.side === 'Hero' && surprised(c)) c.sur = false; else if (gettingUp(c)) { c.kb = 0; } else during(c).acted = (c.r.acted || 0) >= turnsOf(c) ? 0 : (c.r.acted || 0) + 1;
         saveState(); renderCombat();
       });
       function nextStep(how) {
@@ -1587,7 +1644,8 @@
           if (live) live.fid = Date.now(); // tells phones a new fight apart from a new round
           liveParty().forEach(h => { if (!state.combatants.some(c => c.heroId === h.id)) sendToCombat(h); });
           state.round = 1; state.phase = how === 'volley' ? 'Opening Volley' : 'Close Combat';
-        } else if (isVolley()) { state.phase = 'Close Combat'; state.round = 1; } else state.round++;
+          const s = ambState(); state.combatants.forEach(c => { c.sur = !!s && (c.side === 'Hero' ? s.a.who === 'heroes' && s.a.r[c.id] === 0 : s.works); }); state.amb = null;
+        } else if (isVolley()) { state.phase = 'Close Combat'; state.round = 1; } else { state.round++; state.combatants.forEach(c => { c.sur = false; }); }
         newRound(false);
         state.combatants.forEach(c => {
           if (isVolley()) { if (c.stance !== 'Volley') c.back = c.stance; c.stance = 'Volley'; }
@@ -1895,7 +1953,7 @@
                 <label class="font-semibold text-inkMuted">Attack <select data-id="${c.id}" class="foe-target rounded border border-bronze/60 bg-white px-1.5 py-1 text-ink" ${heroes.length ? '' : 'disabled'}>${heroes.length > 1 ? '<option value="">Nobody yet</option>' : ''}${heroes.map(h => `<option value="${h.id}" ${foeTarget(c) === h ? 'selected' : ''}>${escapeHtml(h.name)}${playerOf(h) ? ` (${escapeHtml(playerOf(h))})` : ''}</option>`).join('') || '<option>No heroes yet</option>'}</select></label>
                 <button type="button" data-id="${c.id}" class="foe-real px-2 py-1 rounded border font-semibold ${usesReal(c) ? 'bg-forest text-parchment border-forest' : 'bg-white border-bronze/60 text-ink'}" aria-pressed="${usesReal(c)}" ${state.realDice ? 'disabled title="Real dice are on for everything"' : 'title="Roll this foe with real dice"'}>Real dice${usesReal(c) ? ': on' : ''}</button>
                 <label class="font-semibold text-inkMuted" title="High ground, darkness, spending Hate and so on. Back to 0 each round.">Extra dice <input type="number" min="-6" max="6" data-id="${c.id}" class="foe-xd w-12 rounded border border-bronze/60 bg-white px-1 py-1 text-center text-ink" value="${c.xd || 0}" /></label>
-                ${c.attacks.map((a, i) => `<button data-id="${c.id}" data-attack="${i}" class="foe-attack px-2 py-1 rounded bg-crimson text-white text-[11px] font-semibold hover:bg-crimson/90 disabled:opacity-40" ${heroes.length && !((shooting() || c.stance === 'Rearward') && !isRanged(a[0])) ? '' : 'disabled'} ${(shooting() || c.stance === 'Rearward') && !isRanged(a[0]) ? 'title="Only bows and thrown weapons from a distance"' : ''}>${escapeHtml(a[0])} ${a[1]}d (${a[2]}/${a[3]}${a[4] ? ', ' + escapeHtml(a[4]) : ''})</button>`).join('')}
+                ${c.attacks.map((a, i) => `<button data-id="${c.id}" data-attack="${i}" class="foe-attack px-2 py-1 rounded bg-crimson text-white text-[11px] font-semibold hover:bg-crimson/90 disabled:opacity-40" ${heroes.length && !(isVolley() && surprised(c)) && !((shooting() || c.stance === 'Rearward') && !isRanged(a[0])) ? '' : 'disabled'} ${(shooting() || c.stance === 'Rearward') && !isRanged(a[0]) ? 'title="Only bows and thrown weapons from a distance"' : ''}>${escapeHtml(a[0])} ${a[1]}d (${a[2]}/${a[3]}${a[4] ? ', ' + escapeHtml(a[4]) : ''})</button>`).join('')}
               </div>` : ''}
               ${isHero && !linked && c.attacks?.length ? `<div class="flex flex-wrap items-center gap-1.5 text-xs"><label class="font-semibold text-inkMuted">Attack <select class="ally-target rounded border border-bronze/60 bg-white px-1.5 py-1 text-ink">${foesUp.map(f => `<option value="${f.id}" ${f.targetId === c.id ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('') || '<option value="">No foes yet</option>'}</select></label>${c.attacks.map((a, i) => `<button data-id="${c.id}" data-attack="${i}" class="ally-attack px-2 py-1 rounded bg-forest text-parchment text-[11px] font-semibold disabled:opacity-40" ${foesUp.length ? '' : 'disabled'}>${escapeHtml(a[0])} ${a[1]}d (${a[2]}/${a[3]})</button>`).join('')}</div>` : ''}
               ${!isHero && live ? `<div class="flex flex-wrap items-center gap-2 text-xs"><button data-id="${c.id}" class="foe-show px-2 py-1 rounded border font-semibold ${c.shown ? 'bg-forest text-parchment border-forest' : 'bg-white border-bronze/60 text-ink'}" aria-pressed="${!!c.shown}">${c.shown ? '👁 Players can see it' : 'Hidden from players: show it'}</button>${c.shown ? `<label class="text-inkMuted">as <input data-id="${c.id}" class="foe-alias w-40 rounded border border-bronze/60 bg-white px-2 py-1 text-ink" maxlength="40" value="${escapeHtml(c.alias)}" placeholder="${escapeHtml(c.name)}" /></label>` : ''}</div>` : ''}
@@ -1940,7 +1998,7 @@
           if (!hero) { showToast('Pick who it is attacking first.', 'error'); return; }
           const [name, dice, damage, injury] = foe.attacks[b.dataset.attack];
           const close = foe.stance !== 'Rearward' && !(foe.stance === 'Volley' && fighting()) && !/bow/i.test(name); // stances only change close attacks
-          const bits = [close && hero.stance === 'Forward' && ['Forward', 1], close && hero.stance === 'Defensive' && ['Defensive', -1], foe.r?.lose && ['Shield Thrust', -foe.r.lose], hero.r?.guard && ['protected', -hero.r.guard], foe.xd && ['extra', foe.xd]].filter(Boolean);
+          const bits = [close && hero.stance === 'Forward' && ['Forward', 1], close && hero.stance === 'Defensive' && ['Defensive', -1], foe.r?.lose && ['Shield Thrust', -foe.r.lose], surprised(foe) && !isVolley() && ['surprised', -1], hero.r?.guard && ['protected', -hero.r.guard], foe.xd && ['extra', foe.xd]].filter(Boolean);
           const mod = bits.reduce((t, b) => t + b[1], 0), stance = bits.length ? ` (${bits.map(([w, n]) => `${w}: ${n > 0 ? '+' : '−'}${Math.abs(n)}d`).join(', ')})` : '';
           if (close && hero.stance === 'Rearward') showToast(`${hero.name} is in Rearward, so normally only arrows and thrown weapons can reach them.`, 'error');
           const parry = Number(hero.r?.parry) || 0; if (hero.r?.guard) { hero.r.guard = 0; setTimeout(() => { saveState(); renderCombat(); }); } // it covers one attack
@@ -1954,7 +2012,7 @@
         }));
         list.querySelectorAll('.foe-real').forEach(b => b.addEventListener('click', () => { const f = state.combatants.find(x => x.id === b.dataset.id); if (f) { f.real = !f.real; saveState(); renderCombat(); } }));
         list.querySelectorAll('.foe-xd').forEach(i => i.addEventListener('change', () => { const f = state.combatants.find(x => x.id === i.dataset.id); if (f) { f.xd = Math.max(-6, Math.min(6, parseInt(i.value, 10) || 0)); saveState(); } }));
-        list.querySelectorAll('.round-chip').forEach(b => b.addEventListener('click', () => { const c = state.combatants.find(x => x.id === b.dataset.id); if (!c) return; if (b.dataset.chip === 'kb') c.kb = 0; else during(c)[b.dataset.chip] = 0; saveState(); renderCombat(); }));
+        list.querySelectorAll('.round-chip').forEach(b => b.addEventListener('click', () => { const c = state.combatants.find(x => x.id === b.dataset.id); if (!c) return; if (b.dataset.chip === 'kb') c.kb = 0; else if (b.dataset.chip === 'sur') c.sur = false; else during(c)[b.dataset.chip] = 0; saveState(); renderCombat(); }));
         list.querySelectorAll('.foe-armour').forEach(b => b.addEventListener('click', () => {
           const foe = state.combatants.find(x => x.id === b.dataset.id), inj = parseInt(b.form.elements.inj.value, 10); if (!foe || !inj) { showToast('Type the weapon’s Injury first.', 'error'); return; }
           rollOrAsk(usesReal(foe), inj, foe.armour || 0, `${foe.name}: Protection against Injury ${inj}`, { weary: isWearyHero(foe) || !!foe.r?.weary, miserable: false, foe: true }, held => showToast(held ? 'Its armour holds.' : 'Its armour fails: press Wound.'));
@@ -3196,7 +3254,7 @@
 
       // ---------- Live link ----------
       const LIVE_KEY = 'tor_loremaster_live';
-      let live = null, liveStop = null, liveHeroes = {}, liveStatus = '', liveLater = false, liveReq = [], liveSeen = new Set(), liveEvent = null, tableSent = '', tableT = 0, sentRoute = '';
+      let live = null, liveStop = null, liveHeroes = {}, liveStatus = '', liveLater = false, liveReq = [], liveSeen = new Set(), liveEvent = null, tableSent = '', tableT = 0, sentRoute = '', owned = false, held = {}, tick = 0;
       try { live = JSON.parse(localStorage.getItem(LIVE_KEY)); if (!Live.cleanCode(live?.room)) live = null; } catch {}
       const saveLive = () => { try { live ? localStorage.setItem(LIVE_KEY, JSON.stringify(live)) : localStorage.removeItem(LIVE_KEY); } catch {} };
       const isLive = hero => !!(live && hero?.liveId && !hero.mine && liveHeroes[hero.liveId]);
@@ -3218,7 +3276,7 @@
         return `${m.path[0]}-${steps}-${m.pos}`;
       }
       function liveRoute() {
-        if (!live) return;
+        if (!live || !owned) return;
         const code = live.route ? routeCode() : null;
         if (code !== sentRoute) { sentRoute = code; Live.put(`${live.room}/route`, code); }
       }
@@ -3230,11 +3288,12 @@
       }
       const SKILL_ORDER = ['awe', 'athletics', 'awareness', 'hunting', 'song', 'craft', 'enhearten', 'travel', 'insight', 'healing', 'courtesy', 'battle', 'persuade', 'stealth', 'scan', 'explore', 'riddle', 'lore'];
       function liveTable() {
-        if (!live) return;
+        if (!live || !owned) return;
         const target = c => { const t = foeTarget(c), h = t && state.party.find(x => x.id === t.heroId); return t ? (isLive(h) ? h.liveId : t.name) : ''; };
         const t = {
+          own: { d: live.dev, t: live.since },
           who: liveParty().map(h => { let s = {}; try { s = JSON.parse(h.raw) || {}; } catch {} return { i: h.liveId, n: h.name, p: h.player || '', c: String(s.calling || '').slice(0, 40), k: SKILL_ORDER.map(k => Math.max(0, Math.min(9, Number(s.skills?.[k]) || 0))).join('') }; }), // skill ranks let a new player see what the group is missing
-          fight: live.fight ? { key: live.fight, id: live.fid || 0, round: state.round, v: isVolley() ? 1 : 0, rally: state.rally.now, rear: rearwardOk() ? 1 : 0, now: (w => ({ s: w.s, up: w.s === 'heroes' ? w.up.map(c => ({ i: liveOf(c)?.liveId || '', n: turnName(c) })) : [] }))(turnNow()) } : null, ref: state.ref,
+          fight: live.fight ? { key: live.fight, id: live.fid || 0, round: state.round, v: isVolley() ? 1 : 0, rally: state.rally.now, rear: rearwardOk() ? 1 : 0, sur: state.combatants.filter(c => c.side === 'Hero' && surprised(c)).map(c => liveOf(c)?.liveId).filter(Boolean), fsur: foesAlive().some(surprised) ? 1 : 0, now: (w => ({ s: w.s, up: w.s === 'heroes' ? w.up.map(c => ({ i: liveOf(c)?.liveId || '', n: turnName(c) })) : [] }))(turnNow()) } : null, ref: state.ref,
           foes: state.combatants.filter(c => c.side !== 'Hero' && c.shown).map(c => ({ i: c.id, n: c.alias || c.name, p: c.parry, h: hurtWord(c), o: target(c), e: CLOSE.includes(c.stance) ? 1 : 0 })),
           council: state.council.shared ? { g: state.council.goal, s: state.council.successes, a: state.council.attempts, m: state.council.mood || 0, i: !!state.council.intro } : null,
           free: !!live.free,
@@ -3247,10 +3306,69 @@
 
       function liveJoin() {
         liveStop?.(); sentRoute = ''; tableSent = '';
-        const a = Live.listen(`${live.room}/heroes`, data => liveIn(data || {}), s => { if (s !== liveStatus) { liveStatus = s; renderLive(); } });
-        const b = Live.listen(`${live.room}/lm`, data => liveMail(data || {}), () => {});
-        liveStop = () => { a(); b(); }; liveRoute(); liveTable();
+        owned = false; held = {}; tick = Date.now(); if (!live.dev) { live.dev = Live.newId(); live.since = live.since || 1; saveLive(); }
+        const c = Live.listen(`${live.room}/table`, liveOwner, () => {});
+        const a = Live.listen(`${live.room}/heroes`, data => { if (mayAct()) liveIn(data || {}); else held.heroes = data || {}; }, s => { if (s !== liveStatus) { liveStatus = s; renderLive(); } });
+        const b = Live.listen(`${live.room}/lm`, data => { if (mayAct()) liveMail(data || {}); else held.mail = data || {}; }, () => {});
+        liveStop = () => { a(); b(); c(); };
       }
+      // ---- one Loremaster's device at a time. The table says which one, and the latest to take over wins.
+      // Nothing is sent or dealt with until this page has checked that it is still the one.
+      function liveOwner(text) {
+        if (!live) return; let own = null; try { own = JSON.parse(text)?.own; } catch {} tick = Date.now();
+        if (own && own.d !== live.dev) { if (Number(own.t) > live.since) { stepAside(); return; } tableSent = ''; } // something older, or an old device waking up: put ours back
+        const first = !owned; owned = true; const h = held; held = {};
+        if (h.heroes) liveIn(h.heroes); if (h.mail && live) liveMail(h.mail); if (first) liveRoute(); liveTable();
+      }
+      function mayAct() { // after a sleep, look before acting
+        if (owned && Date.now() - tick > 30000) { owned = false; recheck(); } return owned;
+      }
+      function recheck() { const room = live.room; Live.get(`${room}/table`).then(x => { if (live?.room === room && !owned) liveOwner(x); }, () => setTimeout(() => { if (live?.room === room && !owned) recheck(); }, 3000)); }
+      setInterval(() => { if (live && mayAct()) tick = Date.now(); }, 5000);
+      const ASIDE_KEY = 'tor_loremaster_aside';
+      function getAside() { try { return JSON.parse(localStorage.getItem(ASIDE_KEY)); } catch { return null; } }
+      function setAside(o) { try { o ? localStorage.setItem(ASIDE_KEY, JSON.stringify(o)) : localStorage.removeItem(ASIDE_KEY); } catch {} $id('aside-bar').classList.toggle('hidden', !o); }
+      function stepAside() {
+        const was = live; liveStop?.(); liveStop = null; clearTimeout(tableT); Live.drop(was.room); if (was.fight) state.fight = true;
+        live = null; owned = false; liveHeroes = {}; livePending = []; liveReq = []; saveLive(); setAside(was); saveState(); renderLive(); renderReq(); liveRender();
+      }
+      const sessionOf = l => ({ room: l.room, route: !!l.route, free: !!l.free, fight: Number(l.fight) || 0, fid: Number(l.fid) || 0, fel: Number(l.fel) || 0, yule: !!l.yule, moved: (Array.isArray(l.moved) ? l.moved : []).filter(x => typeof x === 'string').slice(-60) });
+      async function takeOver(l) { // l: the session as the other device knew it, or only its code
+        const room = Live.cleanCode(l?.room); if (!room || !Live.ready) return false;
+        let old = null, there;
+        try { there = await Live.get(`${room}/meta`); if (there) old = JSON.parse(await Live.get(`${room}/table`) || 'null'); } catch { showToast('Could not reach the live link. Check your internet and try again.', 'error'); return false; }
+        if (!there) { showToast('That session has ended. Start a new one when you are ready.', 'error'); setAside(null); return false; }
+        const t = old?.fel ? { fel: old.fel.k, yule: !!old.fel.y } : {}; liveStop?.();
+        live = { ...sessionOf({ ...t, ...l, room }), dev: Live.newId(), since: Math.max(Date.now(), (Number(old?.own?.t) || 0) + 1) };
+        if (!state.fight) live.fight = 0; sheetLog = []; liveSeen = new Set(); liveHeroes = {}; liveReq = []; liveStatus = ''; saveLive(); setAside(null); liveJoin(); renderLive(); renderReq(); liveRender();
+        showToast('You are running the session from here now.'); return true;
+      }
+      $id('aside-ok').addEventListener('click', () => setAside(null));
+      $id('aside-back').addEventListener('click', e => {
+        const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Really? This copy misses what you did on the other device'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Take it back here'; }, 6000); return; }
+        takeOver(getAside());
+      });
+      if (getAside() && !live) setAside(getAside());
+      // ---- moving to another device
+      $id('hand-btn').addEventListener('click', () => {
+        $id('top-menu').open = false; $id('hand-live').innerHTML = live ? `Your live session <strong>${live.room}</strong> moves too. Players stay connected, and this device steps aside.` : 'Your whole campaign moves: party, notes, map, foes and plans.';
+        $id('hand-last').classList.toggle('hidden', !live); $id('hand-box').showModal();
+      });
+      $id('hand-close').addEventListener('click', () => $id('hand-box').close());
+      $id('hand-link').addEventListener('click', async e => { const b = e.currentTarget, was = b.textContent, u = location.href.split('#')[0]; try { await navigator.clipboard.writeText(u); b.textContent = 'Copied'; } catch { b.textContent = u; } setTimeout(() => { b.textContent = was; }, 4000); });
+      $id('hand-file').addEventListener('click', async () => {
+        const f = new File([campaignFile()], campaignName(), { type: 'application/json' });
+        if (navigator.canShare?.({ files: [f] }) && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ files: [f] }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+        exportCampaign();
+      });
+      let takeWhat = null;
+      async function offerSession(l) { // after an import that came with a session
+        const room = Live.cleanCode(l?.room); if (!room || live || !Live.ready) return;
+        try { if (!await Live.get(`${room}/meta`)) return; } catch { return; }
+        takeWhat = sessionOf(l); $id('take-room').textContent = room; $id('take-box').showModal();
+      }
+      $id('take-yes').addEventListener('click', () => { $id('take-box').close(); takeOver(takeWhat); });
+      $id('take-no').addEventListener('click', () => $id('take-box').close());
       // Tell an old device that its hero now lives somewhere else
       function movedOn(id, why) { live.moved = [...new Set([...(live.moved || []), id])].slice(-60); saveLive(); Live.put(`${live.room}/inbox/${id}/${Live.newId()}`, { k: 'moved', j: JSON.stringify(why ? { why } : {}), t: Date.now() }); }
       function liveIn(data) {
@@ -3305,6 +3423,7 @@
           const mine = state.combatants.find(x => x.heroId === hero.id);
           if (m.k === 'task') { applyTask(hero, d); markActed(mine, d.f); mailDone(id); continue; }
           if (m.k === 'acted') { if (d.how === 'miss') { const f = state.combatants.find(x => x.id === d.foe); showToast(`${heroLabel(hero)} missed${f ? ` ${f.name}` : ''}.`); } if (d.how === 'task') showToast(`${heroLabel(hero)}’s combat task failed.`); markActed(mine, d.f); mailDone(id); continue; }
+          if (m.k === 'ambres') { if (state.amb && mine && !fighting() && d.id === state.amb.id) { state.amb.r[mine.id] = [0, 1, 2].includes(d.ok) ? d.ok : 0; saveState(); renderRound(); showToast(`${heroLabel(hero)} ${d.ok === 1 ? 'passed' : d.ok === 2 ? 'isn’t taking part' : 'failed'}.`); } mailDone(id); continue; }
           if (m.k === 'dmg') markActed(mine, d.f);
           if (m.k === 'kb') { const c = state.combatants.find(x => x.heroId === hero.id); if (c) { c.kb = 2; saveState(); renderCombat(); } mailDone(id); continue; }
           if (m.k === 'out') { showToast(`${heroLabel(hero)} ${d.dying ? 'is down and dying' : d.wound ? 'is Wounded' : 'is at 0 Endurance'}.`, 'error'); mailDone(id); continue; }
@@ -3452,7 +3571,7 @@
       $id('round-ask').addEventListener('click', () => nextStep('volley'));
       $id('round-skip').addEventListener('click', () => nextStep('skip'));
       $id('round-stop').addEventListener('click', () => {
-        if (live) { live.fight = 0; saveLive(); } state.fight = false; state.round = 1; state.phase = 'Opening Volley'; newRound(true);
+        if (live) { live.fight = 0; saveLive(); } state.fight = false; state.round = 1; state.phase = 'Opening Volley'; state.amb = null; state.combatants.forEach(c => { c.sur = false; }); newRound(true);
         state.combatants.forEach(c => { if (c.side !== 'Hero') c.shown = false; if (c.stance !== 'Volley') c.back = c.side === 'Hero' ? 'Open' : c.stance; c.stance = 'Volley'; });
         saveState(); renderCombat(); renderRound(); liveTable(); showToast(live ? 'Fight over. Foes are hidden from players.' : 'Fight over.');
       });
@@ -3506,7 +3625,7 @@
         if (!Live.ready) {
           box.innerHTML = `<p class="text-inkMuted">${Live.wrong ? 'The address in <strong>live-config.js</strong> doesn’t look like a Firebase Realtime Database address. It should start with https:// and end in firebaseio.com or firebasedatabase.app.' : 'Not set up yet. Follow the steps in <strong>LIVE-SETUP.md</strong> in your repository. Until then, players can send you their heroes with the import below.'}</p>`; return;
         }
-        if (!live) { box.innerHTML = '<p class="text-inkMuted">Players join with a code. Their heroes then stay up to date here, and you can send things to their phones.</p><button type="button" data-live="start" class="px-3 py-1.5 rounded bg-forest text-parchment font-bold">Start live session</button>'; return; }
+        if (!live) { box.innerHTML = '<p class="text-inkMuted">Players join with a code. Their heroes then stay up to date here, and you can send things to their phones.</p><button type="button" data-live="start" class="px-3 py-1.5 rounded bg-forest text-parchment font-bold">Start live session</button><details class="pt-1"><summary class="cursor-pointer font-semibold text-forest">Take over a session from another device</summary><div class="space-y-2 mt-2"><p class="text-inkMuted">For when your other device has died. The players’ heroes come across. Your notes, plans and foes only come with a campaign file: if you have one, use Menu, then Import campaign, first.</p><div class="flex flex-wrap gap-2"><input id="take-code" aria-label="Session code" placeholder="BREE-ABC234" autocomplete="off" class="w-40 rounded border border-bronze/60 bg-white px-2 py-1.5 uppercase" /><button type="button" data-live="take" class="px-3 py-1.5 rounded border border-bronze bg-white text-forest font-bold">Take over</button></div></div></details>'; return; }
         const names = liveParty().map(h => escapeHtml(heroLabel(h)));
         box.innerHTML = `<p><span class="font-serif font-bold text-lg text-forest select-all">${live.room}</span> <span class="${liveStatus === 'live' ? 'text-forest' : 'text-crimson'} font-semibold">${word}</span></p>
           <p>${names.length ? `<strong>Joined:</strong> ${names.join(', ')}` : livePending.length ? '' : 'Nobody has joined yet. Send the invite link, or read out the code.'}</p>${livePending.length ? `<p class="flex flex-wrap items-center gap-1.5"><strong>Making a hero:</strong> ${livePending.map(p => `<span class="rounded border border-bronze/60 bg-white pl-2">${escapeHtml(p.n)} <button type="button" data-unpend="${escapeHtml(p.id)}" class="px-2 py-1 font-bold text-inkMuted hover:text-crimson" title="Take this one out of the session" aria-label="Take ${escapeHtml(p.n)} out of the session">✕</button></span>`).join('')}</p>` : ''}
@@ -3527,10 +3646,11 @@
           try {
             let there = null; for (let i = 0; i < 6 && !there; i++) { await new Promise(r => setTimeout(r, 400)); there = await Live.get(`${room}/meta`); }
             if (!there) throw new Error('http');
-            live = { room, route: false, free: false, fight: 0, fel: 0 }; sheetLog = []; saveLive(); liveHeroes = {}; liveReq = []; liveStatus = ''; liveJoin();
+            live = { room, route: false, free: false, fight: 0, fel: 0, dev: Live.newId(), since: Date.now() }; setAside(null); sheetLog = []; saveLive(); liveHeroes = {}; liveReq = []; liveStatus = ''; liveJoin();
           } catch (err) { Live.drop(room); showToast(err.message === 'rules' ? 'Firebase refused. Paste live-rules.json into its Rules tab and publish.' : 'Could not reach your database. Check the address and your internet.', 'error'); }
           renderLive(); renderReq();
         }
+        if (a === 'take') { const code = Live.cleanCode($id('take-code').value); if (!code) { showToast('A code is a word, a dash and six characters.', 'error'); return; } takeOver({ room: code }); return; }
         if (a === 'code') { const url = new URL('ring.html', location.href); url.hash = `join=${live.room}`; showCode('Join the session', `Everyone points their phone’s camera at this. Or they can type the code <strong class="select-all">${live.room}</strong> on their sheet, under Hero, then Company.`, Move.code(url.href), url.href); }
         if (a === 'invite') {
           const url = new URL('ring.html', location.href); url.hash = `join=${live.room}`;
@@ -3588,13 +3708,14 @@
       document.addEventListener('click', e => { const m = document.getElementById('top-menu'); if (m.open && (!m.contains(e.target) || e.target.closest('#export-json-btn, #undo-replace-btn, #lock-btn, #reset-confirm-yes'))) m.open = false; });
       document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('top-menu').open = false; });
       document.getElementById('import-json-input').addEventListener('change', () => { document.getElementById('top-menu').open = false; });
+      const campaignName = () => `tor-campaign-${new Date().toISOString().slice(0, 10)}.json`;
+      function campaignFile() { state.saveVersion = SAVE_VERSION; return JSON.stringify(live ? { ...state, session: sessionOf(live) } : state, null, 2); }
       function exportCampaign() {
-        state.saveVersion = SAVE_VERSION;
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const blob = new Blob([campaignFile()], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `tor-campaign-${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = campaignName();
         a.click();
         URL.revokeObjectURL(url);
         try { localStorage.setItem(BACKUP_KEY, Date.now()); } catch {}
@@ -3611,12 +3732,12 @@
             const parsed = JSON.parse(reader.result);
             if (parsed?.app === 'fellowship-sheet') { importHeroes([parsed]); return; }
             if (!parsed || !['party', 'combatants', 'hexes', 'journey'].some(k => k in parsed)) throw new Error('Not a campaign');
-            const next = mergeCampaign(parsed);
+            const { session, ...campaign } = parsed, next = mergeCampaign(campaign);
             stashCampaign();
             state = next;
             saveState();
             initAll();
-            showToast('Campaign imported successfully!');
+            showToast('Campaign imported successfully!'); offerSession(session);
           } catch {
             showToast('That is not a campaign or hero file.', 'error');
           }

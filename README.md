@@ -33,7 +33,7 @@ The **Campaign** tab holds the big picture, a page per session, people, places, 
 
 ## Your campaign's safety
 
-The Loremaster's campaign lives only in that browser. **Menu**, **Export campaign** saves a copy, and a red dot on Menu means it has been more than a week.
+The Loremaster's campaign lives only in that browser. **Menu**, **Export campaign** saves a copy, and a red dot on Menu means it has been more than a week. **Menu**, **Move to another device** walks through carrying it over, live session included. Only one device runs a session at a time: the latest to take over wins.
 
 ## Rules used
 

@@ -758,12 +758,16 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   function tengLeft(n) { return n.teng > 2 ? "You rolled 3 or more Tengwar." : n.left + " of " + n.teng + " Tengwar left."; }
   function pierceTxt(n) { return n.padd ? "Pierce: Feat die counts " + n.padd + " higher, up to 10" : "Pierce: +" + n.pAmt + " to the Feat die"; }
   /* who is acting now, from the Loremaster's page */
+  /* caught off guard: no volley, and no action in round 1 */
+  function surp() { var f = LV && lvTab && lvTab.fight; return !!(f && Array.isArray(f.sur) && f.sur.indexOf(LV.id) >= 0); }
   LIVE.turn = function () {
     var f = LV && lvTab && lvTab.fight; if (!f || !f.now || !state.name.trim()) return ""; var w = f.now, up = Array.isArray(w.up) ? w.up : [], me = up.some(function (x) { return x && x.i === LV.id; });
+    if (surp()) return '<div class="card turn mine"><p><b>You\u2019re surprised!</b> ' + (f.v ? "You can't shoot, and you can't act in round 1." : "You can't act this round.") + ' Foes can still attack you. You can act from round 2.</p></div>';
     var t = w.s === "foes" ? "<b>The foes are acting.</b> Keep an eye out for hits." : me ? "<b>Your turn.</b> " + (f.v ? "Shoot or throw now, if you can." : "Attack, or try your stance's combat task.") : up.length ? "<b>Acting now:</b> " + up.map(function (x) { return escH(x.n); }).join(", ") + "." : w.s === "next" ? "Everyone has acted. The next round is coming." : "";
+    if (t && f.fsur) t += f.v ? " The foes are surprised, so they can't shoot back." : " The foes are surprised, so they lose 1 die this round.";
     return t ? '<div class="card turn' + (me ? " mine" : "") + '"><p>' + t + '</p></div>' : "";
   };
-  function hitBtn(i, w) { var f = lvPicked(); return f ? '<button type="button" class="actbtn sm hitb" data-lv="hitfoe:' + i + '">Attack ' + escH(f.n) + (w ? " with " + w : "") + '</button>' : ""; }
+  function hitBtn(i, w) { var f = !surp() && lvPicked(); return f ? '<button type="button" class="actbtn sm hitb" data-lv="hitfoe:' + i + '">Attack ' + escH(f.n) + (w ? " with " + w : "") + '</button>' : ""; }
   LIVE.attack = function () {
     var st = inVolley() ? "Rearward" : state.stance, mods = lvMods(st), mod = mods.reduce(function (a, m) { return a + m[0]; }, 0), t = tn("str"), T = t == null ? null : t + state.foeParry, best = Math.max.apply(0, PROFS.map(function (p) { return state.prof[p[0]]; }));
     var list = state.gear.filter(function (g) { return g.n.trim(); }), out = "", hid = 0;
@@ -775,7 +779,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (st !== "Rearward") out += roll("Fists or dagger", best - 1, T, { mod: mod, note: "Dagger: damage 2, Injury 14. Fists: damage 1, and no Piercing Blow" }) + hitBtn(-1, "a dagger") + hitBtn(-2, "fists");
     return '<div class="card">' + (LV && LV.down ? '<p class="note warnline"><b>You were knocked back.</b> Your main action this round goes on getting your footing, so no attack or combat task.</p>' : "") + (state.endCur <= 0 && state.endMax ? '<p class="note warnline"><b>You are at 0 Endurance</b> and out of the fight.</p>' : "") + (mods.length ? '<p class="note">Dice include ' + mods.map(function (m) { return (m[0] > 0 ? "+" : "\u2212") + Math.abs(m[0]) + "d for " + m[1]; }).join(", ") + '.</p>' : "") + (LV && LV.aim && st === "Rearward" && lvTab && lvTab.fight && LV.aim.k !== lvTab.fight.key ? '<button type="button" class="actbtn sm" data-lv="shot">I\'ve taken my aimed shot</button>' : "") + (list.length ? "" : '<p class="note">Add your weapons on Hero, then Gear.</p>') + out + (hid ? '<p class="note">' + hid + ' weapon' + (hid > 1 ? "s" : "") + ' hidden: ' + (st === "Rearward" ? "not ranged." : "bows need the Rearward stance.") + '</p>' : "") + '<p class="note"><b>Piercing Blow</b> on a 10 or \u16a0: the foe must make a Protection roll against the Injury number.</p></div>';
   };
-  function taskBtn(k) { return LV && lvTab && lvTab.fight && !lvTab.fight.v ? '<button type="button" class="actbtn sm" data-lv="task:' + k + '">I succeeded</button><button type="button" class="actbtn sm" data-lv="taskno">I failed</button>' : ""; }
+  function taskBtn(k) { return LV && lvTab && lvTab.fight && !lvTab.fight.v && !surp() ? '<button type="button" class="actbtn sm" data-lv="task:' + k + '">I succeeded</button><button type="button" class="actbtn sm" data-lv="taskno">I failed</button>' : ""; }
   LIVE.task = function () {
     var bt = '<div class="card">' + skillRoll("battle", { note: "Use the battlefield" }) + taskBtn("battle") + '<p class="note">Instead of attacking, if the Loremaster agrees: gain an advantage, remove a complication, or give a foe one, for the next attack. Each Tengwar helps one more hero.</p></div>';
     if (inVolley()) return '<div class="card"><p class="note">Combat tasks start in round 1.</p></div>';
@@ -1420,7 +1424,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       if (LV.ck !== t.fight.key) { if (state.name.trim() && tab !== "create" && (t.fight.id ? LV.fid !== t.fight.id : !LV.ck)) toFight = true; LV.fid = t.fight.id || 0; LV.down = LV.kb && LV.kb === LV.ck ? 1 : 0; LV.ck = t.fight.key; lvSave(); }
       var ask = t.fight.v ? "volley" : "stance", stale = function (q) { return (q.k === "stance" || q.k === "volley") && (q.k !== ask || q.key !== t.fight.key); };
       lvQ = lvQ.filter(function (q) { return !stale(q); }); if (lvNow && stale(lvNow)) { lvNow = null; lvBox(false); }
-      if (state.name.trim() && LV.fk !== t.fight.key && !lvQ.some(function (q) { return q.k === ask; }) && !(lvNow && lvNow.k === ask)) lvQ.unshift({ k: ask, key: t.fight.key });
+      lvDropAmb(); if (state.name.trim() && !(t.fight.v && surp()) && LV.fk !== t.fight.key && !lvQ.some(function (q) { return q.k === ask; }) && !(lvNow && lvNow.k === ask)) lvQ.unshift({ k: ask, key: t.fight.key });
       if (t.fight.v) state.stance = "";
     } else {
       lvQ = lvQ.filter(function (q) { return q.k !== "stance" && q.k !== "volley"; }); if (lvNow && (lvNow.k === "stance" || lvNow.k === "volley")) { lvNow = null; lvBox(false); }
@@ -1455,10 +1459,12 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       var d = null; try { d = JSON.parse(h.j); } catch (e) {}
       if (!d || !(KINDS[h.k] || INSTANT[h.k]) || Date.now() - h.t > (h.k === "hit" ? 6 : 72) * 36e5) { lvClear(id); return; }
       if (h.k === "pos") { if (lvNow && (lvNow.k === "stance" || lvNow.k === "volley")) { lvNow = null; lvBox(false); } INSTANT.pos(d); lvClear(id); return; }
+      if (h.k === "amb") lvDropAmb(); /* a newer ask replaces an older one */
       lvQ.push({ id: id, k: h.k, d: d });
     });
     lvNext();
   }
+  function lvDropAmb() { lvQ = lvQ.filter(function (q) { if (q.k === "amb") lvClear(q.id); return q.k !== "amb"; }); if (lvNow && lvNow.k === "amb") { lvClear(lvNow.id); lvNow = null; lvBox(false); } }
   function lvClear(id) { if (!id) return; lvDone[id] = 1; if (LV) Live.put(LV.room + "/inbox/" + LV.id + "/" + id, null); }
   function lvNext() {
     if (lvNow || dlg || !lvQ.length) return; lvNow = lvQ.shift(); var n = lvNow;
@@ -1505,6 +1511,10 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       return o + '<p>You face <b>' + sh + '</b> Shadow from ' + escH(d.src || "Dread") + '. Make a Shadow Test:</p>' + roll(v ? "Valour" : "Wisdom", state[k], tn(v ? "heart" : "wits"), { fav: state.fav[k], hot: true }) + (condLine()) + b_("fx:" + sh, "Failed: gain " + sh, "dangerbtn") + bt + b_("skip", "This doesn't affect me");
     },
     event: function (d) { return q_(escH(d.title), "You are the " + escH(d.role) + ", so this one is yours.") + (SKILL_ATTR[d.sk] ? skillRoll(d.sk, { mod: d.mod, hot: true, note: d.mod > 0 ? "+1d on a road" : d.mod < 0 ? "\u22121d in hard terrain" : "" }) : "") + condLine() + '<p class="sub">' + escH(d.desc) + '</p>' + b_("ev:1", "I succeeded", "dangerbtn") + b_("ev:0", "I failed"); },
+    amb: function (d) {
+      var us = d.w === "foes";
+      return q_(us ? "Set the ambush" : "Something isn't right...", us ? "Everyone taking part must succeed, or you'll be spotted." : "If you fail, you'll be caught off guard: no volley, and no action in round 1.") + (SKILL_ATTR[d.sk] ? skillRoll(d.sk, { hot: true }) : "") + condLine() + b_("amb:1", "I succeeded", "dangerbtn") + b_("amb:0", "I failed") + (us ? b_("amb:2", "I'm not taking part") : "");
+    },
     note: function (d) { return q_(d.all ? "The story so far" : "A note for you", d.all ? "" : "Only you can see this.") + '<p class="letter">' + escH(d.text) + '</p>' + b_("done", "Close", "dangerbtn") + b_("keep", "Close, and copy it to my notes"); },
     whisper: function (d) { return q_(escH(d.from || "Someone") + " whispers", d.to && d.to.indexOf(",") > 0 ? "To " + escH(d.to) : "") + '<p class="letter">' + escH(d.text) + '</p>' + b_("done", "Close", "dangerbtn") + b_("reply", "Whisper back") + b_("keep", "Close, and copy it to my notes"); },
     wroll: function (d) { var w = LV.out[d.w]; return q_("Can you keep it quiet?", "Your whisper to " + escH(w.to.map(function (x) { return x.n; }).join(", "))) + (SKILL_ATTR[d.skill] ? skillRoll(d.skill, { mod: Math.max(-3, Math.min(3, +d.mod || 0)), hot: true, note: "" }) : "") + condLine() + b_("w:ok", "It worked: only they hear", "dangerbtn") + b_("w:heard", "It failed: the Loremaster hears too") + b_("w:no", "Never mind, don't send it"); },
@@ -1573,6 +1583,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       return lvFinish(msg, true);
     }
     if (a === "ar") { undoable("Fatigue reduced.", function () { state.fatigue = Math.max(0, state.fatigue - state.vigour - num(v)); }); return lvFinish(); }
+    if (a === "amb") { lvTell("ambres", { id: n.d.id, ok: +v }); return lvFinish("Your Loremaster has the result."); }
     if (a === "ev") { lvTell("evres", { title: String(d.title), ok: v === "1" }); return lvFinish("Your Loremaster has the result."); }
     if (a === "keep") { state.notes = (state.notes.trim() ? state.notes.replace(/\s+$/, "") + "\n\n" : "") + (n.k === "whisper" ? d.from + " whispered: " : "") + d.text; paint(); touch(); return lvFinish("Copied to your session notes."); }
     if (a === "reply") { lvClear(n.id); lvNow = null; lvLocal({ k: "wnew", d: { to: d.from } }); return; }
