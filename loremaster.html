@@ -94,6 +94,7 @@
   <aside id="live-drawer" aria-label="Players" class="hidden fixed right-3 top-24 z-50 w-[350px] max-w-[calc(100vw-24px)] max-h-[calc(100vh-110px)] overflow-auto parchment-card rounded-lg p-4 text-xs space-y-4 shadow-xl">
     <div class="flex items-center justify-between"><h2 class="font-serif font-bold text-base text-forest">Players</h2><button id="ld-close" type="button" aria-label="Close" class="w-8 h-8 rounded border border-bronze/60 bg-white font-bold">✕</button></div>
     <div id="ld-req" class="space-y-2" aria-live="polite"></div>
+    <div id="ld-page"></div>
     <form id="ld-fx" class="space-y-2 border-t border-bronze/40 pt-3">
       <h3 class="font-bold text-forest text-sm">Send an effect</h3>
       <div class="grid grid-cols-2 gap-2"><label class="font-semibold text-inkMuted">To<select name="who" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-ink"></select></label>
@@ -114,6 +115,7 @@
       <div id="ld-company" class="space-y-1.5"></div>
       <div class="grid grid-cols-2 gap-1.5"><button type="button" data-all="short" class="py-1.5 rounded border border-bronze bg-white text-forest font-bold">Short rest</button><button type="button" data-all="night" class="py-1.5 rounded border border-bronze bg-white text-forest font-bold">Night's rest</button><button type="button" data-all="haven" class="py-1.5 rounded border border-bronze bg-white text-forest font-bold">Safe refuge</button><button type="button" data-all="arrive" class="py-1.5 rounded border border-bronze bg-white text-forest font-bold">Journey's end</button></div>
       <div id="ld-fel" class="grid grid-cols-2 gap-1.5"></div>
+      <button id="ld-made" type="button" class="w-full py-1.5 rounded border border-bronze bg-white text-forest font-bold">Make or give an item</button>
       <button id="ld-end" type="button" class="w-full py-1.5 rounded border border-bronze bg-white text-forest font-bold">End of session: +3 Skill, +3 Adventure</button>
     </div>
     <div class="space-y-2 border-t border-bronze/40 pt-3">
@@ -727,6 +729,7 @@
       <!-- ==================== CAMPAIGN PLANNER ==================== -->
       <section id="tab-campaign" class="tab-panel hidden space-y-4">
         <div id="camp-box" class="space-y-4"></div>
+        <div id="made-box" class="parchment-card rounded-lg p-4 text-sm space-y-3"></div>
         <div id="camp-undo" role="status" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded bg-forest text-parchment text-sm shadow-xl flex items-center gap-3"><span></span><button type="button" class="px-2.5 py-1 rounded bg-bronze text-forest font-bold">Undo</button></div>
       </section>
 
@@ -757,6 +760,8 @@
               </div>
             </div>
           </details>
+
+          <div id="co-box" class="rounded border border-bronze/50 bg-parchmentDark/50 p-3 text-xs space-y-3"></div>
 
           <div id="company-box" class="rounded border border-bronze/50 bg-parchmentDark/50 p-3 text-xs grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 
@@ -792,6 +797,9 @@
       const STORAGE_KEY = 'tor_loremaster_companion_v2';
       const LEGACY_STORAGE_KEY = 'tor_loremaster_companion_v1';
       const SAVE_VERSION = 2;
+      // Things the Loremaster makes: what they are, and which boxes each needs
+      const MADE = { weapon: 'Weapon', armour: 'Armour', helm: 'Helm', shield: 'Shield', item: 'Useful item', thing: 'Other thing' };
+      const cleanMade = x => ({ i: typeof x.i === 'string' && /^[\w-]{1,24}$/.test(x.i) ? x.i : 'm' + Math.random().toString(36).slice(2, 10), n: String(x.n || '').trim().slice(0, 50), k: x.k, p: ['axes', 'bows', 'spears', 'swords', 'brawl'].includes(x.p) ? x.p : '', d: String(x.d ?? '').slice(0, 6), j: String(x.j ?? '').slice(0, 8), l: String(x.l ?? '').slice(0, 4), t: String(x.t || '').trim().slice(0, 120), s: (Array.isArray(x.s) ? x.s : []).filter(k => /^[a-z]{3,10}$/.test(k)).slice(0, 2), on: x.on !== false, z: String(x.z || '').slice(0, 300) });
       const AMB = { heroes: ['Awareness', 'Battle', 'Hunting'], foes: ['Stealth', 'Battle', 'Hunting'] }; // who is surprised, and the skills that decide it
 
       // ---------- Reference Data ----------
@@ -1140,7 +1148,7 @@
       const DEFAULT_STATE = {
         saveVersion: SAVE_VERSION,
         round: 1,
-        amb: null, phase: 'Opening Volley', fight: false, realDice: false, rally: { now: [], next: [] }, myFoes: {}, ref: { on: true, off: [] },
+        amb: null, made: [], company: { n: '', p: '', s: '', t: [] }, phase: 'Opening Volley', fight: false, realDice: false, rally: { now: [], next: [] }, myFoes: {}, ref: { on: true, off: [] },
         council: { successes: 0, goal: 6, attempts: 4, introNote: '' },
         fellow: { spent: 0, bonus: 0 }, camp: { big: { name: '', threat: '', doom: '', base: '', patron: '', when: '' }, sessions: [], people: [], places: [], threads: [], cur: '' },
         eye: { on: true, add: 0, famous: 0, region: 'auto', wizard: false, discreet: false, renown: false, hunted: false },
@@ -1233,6 +1241,8 @@
         const eye = parsed.eye && typeof parsed.eye === 'object' ? parsed.eye : {}; merged.eye = { on: eye.on !== false, add: num(eye.add), famous: Math.max(0, num(eye.famous)), region: ['auto', 'b', 'w', 'd'].includes(eye.region) ? eye.region : 'auto' };
         for (const k of ['wizard', 'discreet', 'renown', 'hunted']) merged.eye[k] = !!eye[k];
         const rl = v => (Array.isArray(v) ? v : []).filter(x => ['Forward', 'Open', 'Defensive'].includes(x)); merged.rally = { now: rl(parsed.rally?.now), next: rl(parsed.rally?.next) };
+        merged.made = objects(parsed.made, []).filter(x => text(x.n).trim() && MADE[x.k]).slice(0, 200).map(cleanMade);
+        merged.company = (c => ({ n: text(c.n).slice(0, 60), p: text(c.p).slice(0, 120), s: text(c.s).slice(0, 120), t: objects(c.t, []).slice(-60).map(x => ({ i: safeId(x.i, 'n_'), h: text(x.h), w: text(x.w).slice(0, 40), t: text(x.t).slice(0, 240) })) }))(parsed.company && typeof parsed.company === 'object' ? parsed.company : {});
         merged.amb = (a => a && AMB[a.who] && AMB[a.who].includes(a.skill) ? { who: a.who, skill: a.skill, id: text(a.id), r: Object.fromEntries(Object.entries(a.r || {}).filter(([, v]) => [0, 1, 2].includes(v))) } : null)(parsed.amb);
         merged.realDice = !!parsed.realDice; merged.fight = !!parsed.fight; merged.phase = parsed.phase === 'Opening Volley' ? 'Opening Volley' : 'Close Combat';
         merged.myFoes = {}; for (const [k, p] of Object.entries(parsed.myFoes && typeof parsed.myFoes === 'object' ? parsed.myFoes : {})) if (/^my_\w{1,20}$/.test(k) && p && typeof p === 'object') merged.myFoes[k] = cleanFoe(p);
@@ -1518,7 +1528,7 @@
         statusEl.className = `font-bold ${reached ? 'text-forest' : 'text-inkMuted'}`;
       }
 
-      document.getElementById('council-shared').addEventListener('change', e => { state.council.shared = e.target.checked; saveState(); });
+      document.getElementById('council-shared').addEventListener('change', e => { state.council.shared = e.target.checked; saveState(); if (live) renderLive(); });
       document.getElementById('council-mood').addEventListener('change', e => { state.council.mood = Number(e.target.value); saveState(); });
       document.getElementById('council-succ-inc').addEventListener('click', () => { state.council.successes++; saveState(); syncCouncilUI(); });
       document.getElementById('council-succ-dec').addEventListener('click', () => { state.council.successes = Math.max(0, state.council.successes - 1); saveState(); syncCouncilUI(); });
@@ -1529,7 +1539,7 @@
       document.getElementById('council-reset-btn').addEventListener('click', () => {
         state.council = { successes: 0, goal: 6, attempts: 4, introNote: '', shared: false, mood: 0, intro: false };
         saveState();
-        syncCouncilUI();
+        syncCouncilUI(); if (live) renderLive();
         showToast('Council tracker reset.');
       });
 
@@ -2882,6 +2892,62 @@
         if (mini) mini.innerHTML = `<p>Fellowship <strong>${f.left} of ${f.max}</strong></p>` + (s.on ? `<div class="flex items-center justify-between gap-2"><p class="${e.found ? 'text-crimson font-bold' : ''}">Eye Awareness <strong>${e.score} of ${e.limit}</strong>${e.found ? ': revealed!' : ''}</p><button type="button" data-co="eye+" class="${b}">+1: rolled an Eye</button></div>` : '');
       }
       let eyeMore = false;
+      // ---------- The Company: what every player sees on their Company page ----------
+      function renderCo() {
+        const box = document.getElementById('co-box'), c = state.company, e = escapeHtml; if (!box) return;
+        if (box.contains(document.activeElement) && document.activeElement.matches('input')) { renderCoNotes(); return; }
+        const f = (k, l, ph, n) => `<label class="block font-semibold text-inkMuted">${l}<input data-cof="${k}" value="${e(c[k])}" maxlength="${n}" placeholder="${ph}" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm font-normal text-ink" /></label>`;
+        box.innerHTML = `<div><h3 class="font-bold text-forest text-sm">The Company</h3><p class="text-inkMuted">Players see this during a live session, along with everyone’s names and journey roles. Only you can change it.</p></div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">${f('n', 'Company name', 'The Lanterns of Bree', 60)}${f('p', 'Patron', 'Gilraen', 120)}${f('s', 'Sanctuary', 'Rivendell', 120)}</div>
+          <div><p class="font-semibold text-inkMuted">Shared notes. Players can add to these</p><div id="co-notes" class="space-y-1 mt-1"></div><form id="co-add" class="flex gap-2 mt-2"><input name="t" maxlength="240" aria-label="A note everyone sees" placeholder="Add a note everyone sees" class="flex-1 min-w-0 rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink" /><button class="px-3 py-1.5 rounded bg-forest text-parchment font-bold">Add</button></form></div>`;
+        renderCoNotes();
+      }
+      function renderCoNotes() { const el = document.getElementById('co-notes'); if (el) el.innerHTML = state.company.t.map(x => `<div class="flex items-start justify-between gap-2 rounded bg-white/70 border border-bronze/40 px-2 py-1"><p class="text-sm">${escapeHtml(x.t)} <span class="text-inkMuted text-xs">${escapeHtml(x.w)}</span></p><button type="button" data-conote-x="${escapeHtml(x.i)}" aria-label="Delete this note" class="px-1.5 font-bold text-inkMuted hover:text-crimson">✕</button></div>`).join('') || '<p class="text-inkMuted">None yet.</p>'; }
+      const coBox = document.getElementById('co-box');
+      coBox.addEventListener('input', e => { const k = e.target.dataset.cof; if (k) { state.company[k] = e.target.value; saveState(); } });
+      coBox.addEventListener('click', e => { const b = e.target.closest('[data-conote-x]'); if (!b) return; state.company.t = state.company.t.filter(x => x.i !== b.dataset.conoteX); saveState(); renderCoNotes(); });
+      coBox.addEventListener('submit', e => { e.preventDefault(); const t = e.target.elements.t.value.trim(); if (!t) return; state.company.t = [...state.company.t, { i: Live.newId(), h: '', w: 'Loremaster', t }].slice(-60); e.target.reset(); saveState(); renderCoNotes(); });
+      // ---------- Things you make up: weapons, armour and items ----------
+      const MADE_BASE = { 'Short Sword': ['swords', 3, '16', 1], Sword: ['swords', 4, '16', 2], 'Long Sword': ['swords', 5, '16/18', 3], Axe: ['axes', 5, '18', 2], 'Long-hafted Axe': ['axes', 6, '18/20', 3], 'Great Axe': ['axes', 7, '20', 4], Mattock: ['axes', 7, '18', 3], 'Short Spear': ['spears', 3, '14', 2], Spear: ['spears', 4, '14/16', 3], 'Great Spear': ['spears', 5, '16', 4], Bow: ['bows', 3, '14', 2], 'Great Bow': ['bows', 4, '16', 4], Dagger: ['brawl', 2, '14', 0], Cudgel: ['brawl', 3, '12', 0], Club: ['brawl', 4, '14', 1] };
+      const MADE_ARM = { armour: { 'Leather Shirt': ['1d', 3], 'Leather Corslet': ['2d', 6], 'Mail-shirt': ['3d', 9], 'Coat of Mail': ['4d', 12] }, helm: { Helm: ['1d', 4] }, shield: { Buckler: ['1', 2], Shield: ['2', 4], 'Great Shield': ['3', 6] } };
+      let madeNow = null, madeGone = '';
+      const madeBlank = k => ({ i: '', n: '', k: k || 'item', p: 'swords', d: '', j: '', l: '', t: '', s: [], on: true, z: '' });
+      const madeWords = x => [MADE[x.k], x.k === 'weapon' && ({ axes: 'Axes', bows: 'Bows', spears: 'Spears', swords: 'Swords', brawl: 'Brawling' }[x.p]), x.k === 'weapon' && x.d && `damage ${x.d}`, x.k === 'weapon' && x.j && `injury ${x.j}`, ['armour', 'helm'].includes(x.k) && `protection ${x.d || 0}`, x.k === 'shield' && `Parry +${x.d || 0}`, !['item', 'thing'].includes(x.k) && `load ${x.l || 0}`, x.s.length && `helps with ${x.s.map(k => HERO_SKILLS[k]).join(' or ')}`].filter(Boolean).join(' · ');
+      function renderMade() {
+        const box = document.getElementById('made-box'), e = escapeHtml; if (!box || (box.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
+        const m = madeNow || (madeNow = madeBlank()), I = 'w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal', B = 'px-2.5 py-1.5 rounded border border-bronze bg-white text-forest font-bold text-xs', here = liveParty();
+        const inp = (k, l, ph, n) => `<label class="block font-semibold text-inkMuted text-xs">${l}<input name="${k}" value="${e(m[k])}" maxlength="${n}" placeholder="${e(ph)}" class="${I}" /></label>`, sel = (k, l, o, v) => `<label class="block font-semibold text-inkMuted text-xs">${l}<select name="${k}" class="${I}">${o.map(([a, b]) => `<option value="${e(a)}" ${v === a ? 'selected' : ''}>${e(b)}</option>`).join('')}</select></label>`;
+        const base = m.k === 'weapon' ? MADE_BASE : MADE_ARM[m.k], skills = [['', 'Nothing'], ...Object.entries(HERO_SKILLS)];
+        box.innerHTML = `<div><h3 class="font-serif font-bold text-lg text-forest">Things you make up</h3><p class="text-inkMuted text-xs">Weapons, armour and items of your own. Players can pick the ones you share from the lists on their Gear page, or you can hand one over.</p></div>
+          <form id="made-form" class="rounded border border-bronze/50 bg-white/50 p-3 space-y-2"><div class="grid grid-cols-2 md:grid-cols-4 gap-2"><div class="col-span-2">${inp('n', 'Name', 'Old Tom’s lucky lantern', 50)}</div>${sel('k', 'What is it?', Object.entries(MADE), m.k)}
+            ${base ? sel('base', 'Start from', [['', 'Nothing'], ...Object.keys(base).map(k => [k, k])], '') : m.k === 'item' ? sel('s', 'Helps with (+1d)', skills, m.s[0] || '') : ''}
+            ${m.k === 'weapon' ? sel('p', 'Skill used', [['swords', 'Swords'], ['axes', 'Axes'], ['spears', 'Spears'], ['bows', 'Bows'], ['brawl', 'Brawling']], m.p) + inp('d', 'Damage', '4', 6) + inp('j', 'Injury', '16', 8) + inp('l', 'Load', '2', 4) : base ? inp('d', m.k === 'shield' ? 'Parry bonus' : 'Protection', m.k === 'shield' ? '2' : '3d', 6) + inp('l', 'Load', '4', 4) : ''}</div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${inp('t', 'What players see about it', 'It never blows out', 120)}${inp('z', 'My secret note', 'It belonged to a Ranger who is looking for it', 300)}</div>
+            <div class="flex flex-wrap items-center gap-3"><label class="flex items-center gap-2 font-semibold text-xs"><input type="checkbox" name="on" ${m.on ? 'checked' : ''} class="accent-forest w-4 h-4" /> Players can pick it from their Gear page</label><button class="px-3 py-1.5 rounded bg-forest text-parchment font-bold text-xs">${m.i ? 'Save changes' : 'Make it'}</button>${m.i ? `<button type="button" data-made="new" class="${B}">Cancel</button>` : ''}</div></form>
+          <div class="space-y-2">${state.made.map(x => `<div class="rounded border border-bronze/50 bg-white/70 p-2.5 space-y-1.5"><p><strong>${e(x.n)}</strong> <span class="text-inkMuted text-xs">${e(madeWords(x))}</span></p>${x.t ? `<p class="text-xs">${e(x.t)}</p>` : ''}${x.z ? `<p class="text-xs text-crimson">Only you: ${e(x.z)}</p>` : ''}
+            <div class="flex flex-wrap items-center gap-1.5"><button type="button" data-made="on:${x.i}" aria-pressed="${x.on}" class="${B}">${x.on ? '✓ Players can pick it' : 'Hidden from players'}</button>${here.length ? `<select data-give="${x.i}" aria-label="Give ${e(x.n)} to" class="rounded border border-bronze/60 bg-white px-2 py-1.5 text-xs"><option value="">Give it to…</option>${here.map(h => `<option value="${e(h.id)}">${e(heroLabel(h))}</option>`).join('')}</select>` : ''}<button type="button" data-made="edit:${x.i}" class="${B}">Change</button><button type="button" data-made="del:${x.i}" class="${B} text-crimson">${madeGone === x.i ? 'Really delete?' : 'Delete'}</button></div></div>`).join('') || '<p class="text-inkMuted text-xs">Nothing yet.</p>'}</div>`;
+      }
+      const madeBox = document.getElementById('made-box');
+      function madeRead() { const f = document.getElementById('made-form').elements; ['n', 'p', 'd', 'j', 'l', 't', 'z'].forEach(k => { if (f[k]) madeNow[k] = f[k].value; }); if (f.s) madeNow.s = f.s.value ? [f.s.value] : []; madeNow.on = f.on.checked; }
+      madeBox.addEventListener('input', () => madeRead());
+      madeBox.addEventListener('change', e => {
+        const t = e.target;
+        if (t.name === 'k') { madeRead(); madeNow.k = t.value; madeNow.d = madeNow.j = madeNow.l = ''; document.activeElement?.blur(); renderMade(); }
+        else if (t.name === 'base' && t.value) { madeRead(); if (madeNow.k === 'weapon') { const b = MADE_BASE[t.value]; Object.assign(madeNow, { p: b[0], d: String(b[1]), j: b[2], l: String(b[3]) }); } else { const b = MADE_ARM[madeNow.k][t.value]; Object.assign(madeNow, { d: b[0], l: String(b[1]) }); } if (!madeNow.n.trim()) madeNow.n = t.value; document.activeElement?.blur(); renderMade(); }
+        else if (t.dataset.give) { const x = state.made.find(y => y.i === t.dataset.give), h = state.party.find(y => y.id === t.value); t.value = ''; t.blur(); if (x && h && isLive(h)) { const { z, on, ...out } = x; tell(h, 'gift', { x: out }); showToast(`Offered ${x.n} to ${heroLabel(h)}.`); } }
+      });
+      madeBox.addEventListener('submit', e => {
+        e.preventDefault(); madeRead(); if (!madeNow.n.trim()) { showToast('Give it a name first.', 'error'); return; } document.activeElement?.blur();
+        const x = cleanMade({ ...madeNow, s: madeNow.k === 'item' ? madeNow.s : [], i: madeNow.i || undefined }), at = state.made.findIndex(y => y.i === x.i); if (at >= 0) state.made[at] = x; else state.made.unshift(x);
+        madeNow = madeBlank(x.k); saveState(); renderMade(); showToast(x.on ? `${x.n} is on the players’ lists.` : `${x.n} is made. Players can’t see it.`);
+      });
+      madeBox.addEventListener('click', e => {
+        const b = e.target.closest('[data-made]'); if (!b) return; const [a, i] = b.dataset.made.split(':'), x = state.made.find(y => y.i === i);
+        if (a === 'new') madeNow = madeBlank(); else if (!x) return; else if (a === 'on') { x.on = !x.on; saveState(); } else if (a === 'edit') { madeNow = { ...x, s: [...x.s] }; setTimeout(() => madeBox.scrollIntoView({ block: 'start' })); }
+        else if (madeGone !== i) { madeGone = i; setTimeout(() => { if (madeGone === i) { madeGone = ''; renderMade(); } }, 4000); } else { madeGone = ''; state.made = state.made.filter(y => y.i !== i); saveState(); showToast(`${x.n} is deleted. Anyone carrying it still has it.`); }
+        document.activeElement?.blur(); renderMade();
+      });
+      document.getElementById('ld-made').addEventListener('click', () => { openDrawer(false); document.querySelector('.nav-btn[data-tab="campaign"]').click(); madeBox.scrollIntoView({ block: 'start' }); madeBox.querySelector('[name=n]')?.focus({ preventScroll: true }); });
       document.addEventListener('click', ev => {
         const a = ev.target.closest('[data-co]')?.dataset.co; if (!a) return; const f = state.fellow, e = state.eye, m = fellowship();
         if (a === 'fel-') f.spent = Math.min(m.max, m.max - m.left + 1); if (a === 'fel+') f.spent = Math.max(0, m.max - m.left - 1); if (a === 'refill') f.spent = 0;
@@ -3298,9 +3364,11 @@
           council: state.council.shared ? { g: state.council.goal, s: state.council.successes, a: state.council.attempts, m: state.council.mood || 0, i: !!state.council.intro } : null,
           free: !!live.free,
           fp: (f => ({ l: f.left, m: f.max }))(fellowship()),
-          fel: live.fel ? { k: live.fel, y: live.yule ? 1 : 0 } : null
+          fel: live.fel ? { k: live.fel, y: live.yule ? 1 : 0 } : null, pg: pageNow(),
+          co: { n: state.company.n, p: state.company.p, s: state.company.s, m: state.party.filter(h => String(h.name || '').trim()).slice(0, 12).map(h => { const r = Object.entries({ guide: 'Guide', scout: 'Scout', hunter: 'Hunter', lookout: 'Look-out' }).filter(([k]) => state.journey[k] === h.name).map(([, v]) => v).join(', '); return `${h.name}${h.player ? ` (${h.player})` : ''}${r ? ` · ${r}` : ''}`; }), t: state.company.t.slice(-25).map(x => ({ i: x.i, h: state.party.find(h => h.id === x.h)?.liveId || '', w: x.w, t: x.t })) },
+          items: state.made.filter(x => x.on).slice(0, 30).map(({ i, n, k, p, d, j, l, t, s }) => ({ i, n, k, p, d, j, l, t, s })) // never z, your own note
         };
-        const s = JSON.stringify(t); if (s !== tableSent) { tableSent = s; Live.put(`${live.room}/table`, s); }
+        let s = JSON.stringify(t); while (s.length > 19000 && (t.co.t.length || t.items.length)) { (t.co.t.length ? t.co.t : t.items).shift(); s = JSON.stringify(t); } if (s !== tableSent) { tableSent = s; Live.put(`${live.room}/table`, s); }
       }
       function liveTableSoon() { if (!live) return; clearTimeout(tableT); tableT = setTimeout(liveTable, 250); }
 
@@ -3332,7 +3400,7 @@
         const was = live; liveStop?.(); liveStop = null; clearTimeout(tableT); Live.drop(was.room); if (was.fight) state.fight = true;
         live = null; owned = false; liveHeroes = {}; livePending = []; liveReq = []; saveLive(); setAside(was); saveState(); renderLive(); renderReq(); liveRender();
       }
-      const sessionOf = l => ({ room: l.room, route: !!l.route, free: !!l.free, fight: Number(l.fight) || 0, fid: Number(l.fid) || 0, fel: Number(l.fel) || 0, yule: !!l.yule, moved: (Array.isArray(l.moved) ? l.moved : []).filter(x => typeof x === 'string').slice(-60) });
+      const sessionOf = l => ({ room: l.room, route: !!l.route, page: l.page === 'journey' ? 'journey' : '', free: !!l.free, fight: Number(l.fight) || 0, fid: Number(l.fid) || 0, fel: Number(l.fel) || 0, yule: !!l.yule, moved: (Array.isArray(l.moved) ? l.moved : []).filter(x => typeof x === 'string').slice(-60) });
       async function takeOver(l) { // l: the session as the other device knew it, or only its code
         const room = Live.cleanCode(l?.room); if (!room || !Live.ready) return false;
         let old = null, there;
@@ -3411,6 +3479,20 @@
         renderParty(); renderCombat(); syncJourneyUI();
       }
 
+      // ---- which page the players' phones light up. Fights, councils and the Fellowship Phase say so themselves
+      function pageNow() { return live?.fight ? 'combat' : state.council.shared ? 'council' : live?.fel ? 'fellow' : live?.page === 'journey' ? 'journey' : ''; }
+      function pageBar() {
+        const on = pageNow(); return `<div class="space-y-1"><p class="font-bold text-forest">Now playing</p><div class="flex flex-wrap gap-1.5">${[['', 'Free play'], ['journey', 'Journey'], ['council', 'Council'], ['combat', 'Combat'], ['fellow', 'Fellowship']].map(([k, t]) => `<button type="button" data-nowp="${k}" aria-pressed="${on === k}" class="px-2.5 py-1.5 rounded border font-bold ${on === k ? 'bg-forest border-forest text-parchment' : 'border-bronze bg-white text-forest'}">${t}</button>`).join('')}</div><p class="text-inkMuted">This page lights up for players, and the others go grey.</p></div>`;
+      }
+      document.addEventListener('click', e => {
+        const b = e.target.closest('[data-nowp]'); if (!b || !live) return; const k = b.dataset.nowp; if (k === pageNow()) return;
+        if (live.fight) { showToast('A fight is running. Press Fight over on the Combat page first.', 'error'); return; }
+        if (live.fel) { showToast('Close the Fellowship Phase first. The button is under Players.', 'error'); openDrawer(true); return; }
+        if (k === 'combat') { goTab('combat'); showToast('This lights up for players when you start the fight.'); return; }
+        if (k === 'fellow') { openDrawer(true); showToast('Press Start Fellowship or Start Yule, under The whole Company.'); return; }
+        live.page = k === 'journey' ? k : ''; state.council.shared = k === 'council'; saveLive(); syncCouncilUI(); saveState(); liveTable(); renderLive(); if (k === 'council') showToast('The council is shared. Set its goal in the council helper.');
+      });
+
       // ---- messages from players
       function liveMail(data) {
         const list = Object.entries(data).filter(([id, m]) => m && !liveSeen.has(id)).sort((a, b) => a[1].t - b[1].t);
@@ -3423,6 +3505,10 @@
           const mine = state.combatants.find(x => x.heroId === hero.id);
           if (m.k === 'task') { applyTask(hero, d); markActed(mine, d.f); mailDone(id); continue; }
           if (m.k === 'acted') { if (d.how === 'miss') { const f = state.combatants.find(x => x.id === d.foe); showToast(`${heroLabel(hero)} missed${f ? ` ${f.name}` : ''}.`); } if (d.how === 'task') showToast(`${heroLabel(hero)}’s combat task failed.`); markActed(mine, d.f); mailDone(id); continue; }
+          if (m.k === 'cnote') { const t = String(d.t || '').trim().slice(0, 240); if (t) { state.company.t = [...state.company.t, { i: Live.newId(), h: hero.id, w: hero.player || hero.name, t }].slice(-60); saveState(); renderCo(); showToast(`${heroLabel(hero)} added a Company note.`); } mailDone(id); continue; }
+          if (m.k === 'cnotedel') { state.company.t = state.company.t.filter(x => !(x.i === d.id && x.h === hero.id)); saveState(); renderCo(); mailDone(id); continue; }
+          if (m.k === 'edited') { const w = (Array.isArray(d.w) ? d.w : []).map(x => String(x).slice(0, 40)).slice(0, 30).join(', '); sheetLog = [`${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ${heroLabel(hero)} used Edit my hero: ${w}`, ...sheetLog].slice(0, 30); renderLog(); showToast(`${heroLabel(hero)} edited their hero: ${w}.`); mailDone(id); continue; }
+          if (m.k === 'took') { showToast(`${heroLabel(hero)} ${d.ok ? 'took' : 'left'} ${String(d.n || 'it').slice(0, 60)}.`); mailDone(id); continue; }
           if (m.k === 'ambres') { if (state.amb && mine && !fighting() && d.id === state.amb.id) { state.amb.r[mine.id] = [0, 1, 2].includes(d.ok) ? d.ok : 0; saveState(); renderRound(); showToast(`${heroLabel(hero)} ${d.ok === 1 ? 'passed' : d.ok === 2 ? 'isn’t taking part' : 'failed'}.`); } mailDone(id); continue; }
           if (m.k === 'dmg') markActed(mine, d.f);
           if (m.k === 'kb') { const c = state.combatants.find(x => x.heroId === hero.id); if (c) { c.kb = 2; saveState(); renderCombat(); } mailDone(id); continue; }
@@ -3621,7 +3707,7 @@
         Live.keepAwake(!!live); renderCompany();
         const box = $id('live-box'), word = { live: 'Live', waiting: 'Reconnecting…', rules: 'Not allowed. Paste the newest live-rules.json into Firebase’s Rules tab and publish it.' }[liveStatus] || 'Connecting…';
         if (campLive !== !!live) { campLive = !!live; campSoon(); renderRefBox(); } renderPill(); renderWho(); renderRound(); renderFel(); renderLog(); if (live) $id('ld-free').checked = !!live.free; else openDrawer(false);
-        $id('council-share').classList.toggle('hidden', !live);
+        $id('council-share').classList.toggle('hidden', !live); $id('ld-page').innerHTML = live ? pageBar() : ''; renderCo(); renderMade();
         if (!Live.ready) {
           box.innerHTML = `<p class="text-inkMuted">${Live.wrong ? 'The address in <strong>live-config.js</strong> doesn’t look like a Firebase Realtime Database address. It should start with https:// and end in firebaseio.com or firebasedatabase.app.' : 'Not set up yet. Follow the steps in <strong>LIVE-SETUP.md</strong> in your repository. Until then, players can send you their heroes with the import below.'}</p>`; return;
         }
@@ -3629,11 +3715,12 @@
         const names = liveParty().map(h => escapeHtml(heroLabel(h)));
         box.innerHTML = `<p><span class="font-serif font-bold text-lg text-forest select-all">${live.room}</span> <span class="${liveStatus === 'live' ? 'text-forest' : 'text-crimson'} font-semibold">${word}</span></p>
           <p>${names.length ? `<strong>Joined:</strong> ${names.join(', ')}` : livePending.length ? '' : 'Nobody has joined yet. Send the invite link, or read out the code.'}</p>${livePending.length ? `<p class="flex flex-wrap items-center gap-1.5"><strong>Making a hero:</strong> ${livePending.map(p => `<span class="rounded border border-bronze/60 bg-white pl-2">${escapeHtml(p.n)} <button type="button" data-unpend="${escapeHtml(p.id)}" class="px-2 py-1 font-bold text-inkMuted hover:text-crimson" title="Take this one out of the session" aria-label="Take ${escapeHtml(p.n)} out of the session">✕</button></span>`).join('')}</p>` : ''}
+          ${pageBar()}
           <label class="flex items-center gap-2 font-semibold"><input type="checkbox" data-live-route ${live.route ? 'checked' : ''} class="accent-forest w-4 h-4" /> Show players the journey route, all the way to its end</label>
           <div class="flex flex-wrap items-center gap-2"><button type="button" data-live="code" class="px-3 py-1.5 rounded bg-forest text-parchment font-bold">Show a code to scan</button><button type="button" data-live="invite" class="px-3 py-1.5 rounded border border-bronze bg-white text-forest font-bold">Copy invite link</button><button type="button" data-live="${live.ending ? 'end' : 'ask'}" class="px-3 py-1.5 rounded border border-crimson/60 text-crimson font-bold">${live.ending ? 'Really end it?' : 'End live session'}</button></div>`;
       }
       const liveBox = $id('live-box');
-      liveBox.addEventListener('change', e => { if (e.target.matches('[data-live-route]')) { live.route = e.target.checked; saveLive(); liveRoute(); } });
+      liveBox.addEventListener('change', e => { if (e.target.matches('[data-live-route]')) { live.route = e.target.checked; if (live.route && !pageNow()) { live.page = 'journey'; liveTable(); setTimeout(renderLive); } saveLive(); liveRoute(); } });
       liveBox.addEventListener('click', e => {
         const id = e.target.closest('[data-unpend]')?.dataset.unpend; if (!id || !live) return;
         delete liveHeroes[id]; livePending = livePending.filter(p => p.id !== id); Live.put(`${live.room}/heroes/${id}`, null); movedOn(id, 'out'); renderLive(); showToast('Taken out. Their half-made hero is still on their own device.');
@@ -3798,7 +3885,7 @@
         syncOverlayUI();
         // The blank grid came before the real map. It only shows for somebody who has already used it.
         document.getElementById('old-grid').classList.toggle('hidden', ['', '1,3 2,3 3,3 4,3'].includes(state.path.join(' ')) && Object.values(createDefaultHexes()).every(d => { const h = state.hexes[d.id] || d; return ['terrain', 'landType', 'peril', 'landmark', 'note', 'hazard', 'marker'].every(k => String(h[k] || '') === String(d[k] || '')); }));
-        renderParty(); renderFoeLists(); renderCamp(); renderRefBox();
+        renderParty(); renderFoeLists(); renderCamp(); renderRefBox(); renderCo(); renderMade();
         notesEl.value = state.notes || '';
       }
       initAll();

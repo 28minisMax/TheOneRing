@@ -248,6 +248,18 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
 .toast.bad { background: var(--red2); }
 .legal { font-size: 13px; line-height: 1.45; color: var(--muted); margin: 6px 0 0; }
 .warn { color: var(--red2); font-weight: 600; }
+#p-gear .totals { grid-template-columns: repeat(3, 1fr); } #virt-part[hidden] { display: none; }
+.herolock .editonly { display: none !important; }
+.lockbar { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; } .lockbar p { margin: 0; } .lockbar .actbtn { width: auto; flex: none; } .lockbar.on { border-color: var(--red2); }
+.fld[hidden], .wf[hidden] { display: none; } .wf { display: flex; flex-direction: column; gap: 8px; }
+.fld.ro input, .fld.ro select, .fld.ro textarea { background: none; border-color: transparent; padding-left: 0; color: inherit; opacity: 1; -webkit-text-fill-color: currentColor; } .fld.ro select.box { background-image: none; }
+.pip:disabled, .fav:disabled { opacity: 1; cursor: default; }
+.wtop [data-wsum] { flex: 1; } [data-wsum] b, [data-asum] b { display: block; font-size: 19px; } [data-wsum] span, [data-asum] span { color: var(--muted); font-size: 16px; }
+.titem { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px dashed var(--rule); padding: 8px 0; } .titem:first-child { border-top: 0; } .titem .by { color: var(--muted); font-size: 15px; white-space: nowrap; }
+.hasco .coself, .cotalk { display: none; } .hasco .cotalk { display: block; } .hasco:not(.islive) #conote-add, .hasco:not(.islive) .cotalk label { display: none; } .coself { display: flex; flex-direction: column; gap: 12px; } .hasco .coself { display: none; } .cobox p { margin: 0; } .cobox .cl { font: 400 14px/1.1 var(--display); color: var(--red2); text-transform: lowercase; }
+.tab.dim { opacity: .45; } .tab.lit { color: var(--red2); } .tab.lit svg { stroke-width: 2.4; }
+.idle::before { content: "Nothing happening here yet. Your Loremaster opens this page when it\2019 s needed. You can still read it."; display: block; padding: 12px 14px; border: 2px dashed var(--rule); border-radius: 6px; color: var(--muted); font-size: 17px; }
+.idle button:not([data-tab]):not(.always *), .idle .ctr:not(.always), .idle select, .idle input:not(.always *) { pointer-events: none; opacity: .45; }
 #p-create { padding-bottom: 96px; } /* room to scroll the buttons clear of a message */
 .turn p { margin: 0; } .turn.mine { background: var(--red2); color: #fff; } .steps p { margin: 0 0 4px; } .steps .note { margin-bottom: 12px; } .btnrow.four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 #carry { margin-top: 12px; } #carry p { margin: 0 0 8px; }
@@ -321,6 +333,8 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   var LS = "fellowship-sheet-v1", LS_PREV = LS + "-prev", LS_BK = LS + "-backup", LS_TAB = LS + "-tab", LS_PH = LS + "-photo", DAY = 864e5;
   function escH(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
+  var LIVE = {}; /* the parts of each page that are redrawn as things change */
+
   /* ---------- the shape of a hero ---------- */
   var ATTRS = [["str", "Strength"], ["heart", "Heart"], ["wits", "Wits"]];
   var ATTR_NAME = { str: "Strength", heart: "Heart", wits: "Wits" };
@@ -362,7 +376,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     Object.keys(SKILL_ATTR).forEach(function (k) { sk[k] = 0; fv[k] = false; });
     fv.valour = false; fv.wisdom = false;
     PROFS.forEach(function (p) { pr[p[0]] = 0; });
-    for (var i = 0; i < MAXG; i++) gear.push({ n: "", p: "", d: "", i: "", l: "", t: "" });
+    for (var i = 0; i < MAXG; i++) gear.push({ n: "", p: "", d: "", i: "", l: "", t: "", c: false });
     for (var j = 0; j < MAXT; j++) travel.push("");
     return {
       name: "", people: "", culture: "", age: "", blessing: "", living: "", calling: "", path: "", patron: "", features: "", flaws: "", history: "",
@@ -370,7 +384,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       derive: false, eoff: 0, hoff: 0, poff: 0, ebon: 0, hbon: 0, pbon: 0, halveArm: false, injDays: 0,
       endMax: 0, endCur: 0, fatigue: 0, loadx: 0, hopeMax: 0, hopeCur: 0, shadow: 0, scars: 0, wounded: false, injury: "",
       ap: 0, sp: 0, fp: 0, valour: 1, wisdom: 1, virtues: "",
-      gearN: 2, gear: gear, armour: { n: "", p: "", l: "" }, helm: { n: "", p: "", l: "" }, shield: { n: "", p: "", l: "" }, parryBase: 0, stance: "",
+      gearN: 2, gear: gear, armour: { n: "", p: "", l: "", c: false }, helm: { n: "", p: "", l: "", c: false }, shield: { n: "", p: "", l: "", c: false }, parryBase: 0, stance: "",
       travel: travel, treasure: 0,
       pwstr: 0, pwheart: 0, pwwits: 0, vigour: 0, cGoal: 6, cSucc: 0, cAtt: 4, cMood: 0, engaged: 0, foeParry: 0, fmod: 0, hit: 0, yule: 0, fpb: "", pick: "",
       role: "", cname: "", fscore: 0, members: "", haven: "", notes: ""
@@ -478,18 +492,17 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     var at = ATTRS.map(function (a) {
       return '<div class="attr"><div><span class="an">' + a[1] + '</span>' + ctr(a[0], a[1] + " rating", "big") + '</div><div><div class="dwrap" style="width:76px;height:70px"><div class="dia"><b data-tn="' + a[0] + '"></b></div></div><div class="dcap">target number</div></div></div>';
     }).join("");
-    return sect("attributes") + '<div class="card">' + at + '<p class="note" style="margin-top:-2px">Type your rating from the character sheet. Target Number is 20 minus the rating.</p></div>' +
-      sect("endurance") + '<div class="card"><div class="grid2">' +
-        cell("Maximum", ctr("endMax", "maximum Endurance")) +
+    return live("lock") + sect("endurance") + '<div class="card"><div class="grid2">' +
         cell("Current", ctr("endCur", "current Endurance")) +
+        cell("Maximum", ctr("endMax", "maximum Endurance")) +
         cell("Load", '<div class="ctr"><span></span><b class="num" style="display:grid;place-items:center;font-size:22px" data-calc="load"></b><span></span></div>', { t: "Gear carried, worked out for you" }) +
         cell("Fatigue", ctr("fatigue", "Fatigue")) +
         cell("Extra load", ctr("loadx", "extra Load"), { t: "Anything not listed under Gear" }) +
         cell("Weary when", '<div class="ctr"><span></span><b class="num" style="display:grid;place-items:center;font-size:22px" data-calc="wearyline"></b><span></span></div>', { t: "Endurance at or below Load + Fatigue" }) +
       '</div><button type="button" class="actbtn" data-max="end">Endurance back to full</button></div>' +
       sect("hope") + '<div class="card"><div class="grid2">' +
-        cell("Maximum", ctr("hopeMax", "maximum Hope")) +
         cell("Current", ctr("hopeCur", "current Hope")) +
+        cell("Maximum", ctr("hopeMax", "maximum Hope")) +
         cell("Shadow", ctr("shadow", "Shadow points")) +
         cell("Scars", ctr("scars", "Shadow scars")) +
       '</div><p class="note">Miserable when Hope is at or below Shadow plus Scars.</p><button type="button" class="actbtn" data-max="hope">Hope back to full</button></div>' +
@@ -499,71 +512,147 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
         '<div class="cond auto" id="c-unc" role="status">unconscious<small>at 0 Endurance</small></div>' +
         '<button type="button" class="cond" id="c-wnd" data-wound aria-pressed="false">wounded</button></div>' +
         cell("Injury days", ctr("injDays", "Injury days")) + area("injury", "Injury", "Describe the wound") + '</div>' +
-      sect("rewards") + '<div class="card"><div class="grid3">' +
+      sect("attributes") + '<div class="card">' + at + '<p class="note" style="margin-top:-2px">Target Number is 20 minus the rating.</p></div>' +
+      sect("points") + '<div class="card"><div class="grid3">' +
         cell("Adventure", ctr("ap", "Adventure points")) + cell("Skill", ctr("sp", "Skill points")) + cell("Fellowship", ctr("fp", "Fellowship points")) +
       '</div>' + live("fpool") + '</div>' +
       sect("valour &amp; wisdom") + '<div class="card"><div class="grid2">' +
         cell("Valour", ctr("valour", "Valour") + favRow("valour"), { t: "Uses Heart TN <b data-tn=\"heart\"></b>" }) + cell("Wisdom", ctr("wisdom", "Wisdom") + favRow("wisdom"), { t: "Uses Wits TN <b data-tn=\"wits\"></b>" }) +
       '</div></div>' +
-      sect("maximums") + '<div class="card"><button type="button" class="cond" data-derive aria-pressed="false">Work them out for me</button>' +
+      '<div class="editonly">' + sect("maximums") + '<div class="card"><button type="button" class="cond" data-derive aria-pressed="false">Work them out for me</button>' +
         '<p class="note">Max Endurance is Strength + the numbers below. Max Hope is Heart + them. Base Parry is Wits + them. Picking a culture under Story fills in the culture numbers: check them against your book. Turn this off to type your own.</p>' +
         '<div class="grid2">' +
         cell("Endurance: culture", ctr("eoff", "Endurance culture number")) + cell("Endurance: bonus", ctr("ebon", "Endurance bonus")) +
         cell("Hope: culture", ctr("hoff", "Hope culture number")) + cell("Hope: bonus", ctr("hbon", "Hope bonus")) +
         cell("Parry: culture", ctr("poff", "Parry culture number")) + cell("Parry: bonus", ctr("pbon", "Parry bonus")) +
-        '</div><p class="note">Bonus is for virtues and rewards that raise a maximum.</p></div>';
+        '</div><p class="note">Bonus is for virtues and rewards that raise a maximum.</p></div>' + '</div>';
   }
   function skillsPanel() {
-    var out = '<p class="note">Tap a name to see what to roll. Tap the diamonds to set the rank. Tick the box if the skill is Favoured.</p>';
+    var out = live("lock") + '<p class="note">Tap a name to see what to roll.<span class="editonly"> Tap the diamonds to set the rank. Tick the box if the skill is Favoured.</span></p>';
     ATTRS.forEach(function (a) {
       out += '<div class="sect"><h2>' + a[1] + '</h2></div><div class="card"><div class="legend"><span>Favoured</span><span>Target Number <b data-tn="' + a[0] + '"></b></span></div>' +
         SKILLS[a[0]].map(function (s) { return skillRow(s[0], s[1], "skills"); }).join("") + '</div>';
     });
-    return out;
+    return out + sect("combat proficiencies") + '<div class="card">' + PROFS.map(function (p) { return skillRow(p[0], p[1], "prof"); }).join("") + '</div>';
   }
   function gearPanel() {
     var wc = "";
     for (var i = 0; i < MAXG; i++) {
-      wc += '<div class="wcard" data-wrow="' + i + '"><div class="wtop">' + fld("gear." + i + ".n", "Weapon", { ph: "Name" }) + '<button type="button" class="xbtn" data-delgear="' + i + '" aria-label="Remove weapon ' + (i + 1) + '">\u00d7</button></div>' +
-        '<label class="fld"><span>Skill used</span><select class="box" data-k="gear.' + i + '.p">' + '<option value="">Not set</option>' + PROFS.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join("") + '<option value="brawl">Brawling</option></select></label>' +
+      wc += '<div class="wcard" data-wrow="' + i + '"><div class="wtop"><div data-wsum="' + i + '"></div><button type="button" class="xbtn" data-delgear="' + i + '" aria-label="Remove weapon ' + (i + 1) + '">\u00d7</button></div>' +
+        '<div class="wf" data-wf="' + i + '">' + fld("gear." + i + ".n", "Weapon", { ph: "Name" }) + '<label class="fld"><span>Skill used</span><select class="box" data-k="gear.' + i + '.p">' + '<option value="">Not set</option>' + PROFS.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join("") + '<option value="brawl">Brawling</option></select></label>' +
         '<div class="wnums">' + fld("gear." + i + ".d", "Damage", { mode: "numeric" }) + fld("gear." + i + ".i", "Injury", { mode: "numeric" }) + fld("gear." + i + ".l", "Load", { mode: "numeric" }) + '</div>' +
-        fld("gear." + i + ".t", "Notes") + '<div class="sdet" style="padding:0" data-wdet="' + i + '" hidden></div></div>';
+        fld("gear." + i + ".t", "Notes") + '</div><div class="sdet" style="padding:0" data-wdet="' + i + '" hidden></div></div>';
     }
-    var tr = ""; for (var j = 0; j < MAXT; j++) tr += '<div class="item" data-trow="' + j + '"><span>' + (j + 1) + '.</span><input class="box" type="text" autocomplete="off" data-k="travel.' + j + '" aria-label="Travelling gear ' + (j + 1) + '"></div>';
-    function armRow(k, label, third, thirdLabel) {
-      return '<div class="card" style="gap:8px"><div class="fld"><span>' + label + '</span></div>' +
-        '<select class="box" data-preset="' + k + '" aria-label="Standard ' + label + '"><option value="">Pick a standard one\u2026</option>' + PRESETS[k].map(function (x, i) { return '<option value="' + i + '">' + x[0] + '</option>'; }).join("") + '</select>' + fld(k + ".n", "Name", { ph: "Name" }) + '<div class="grid2">' + fld(k + ".p", thirdLabel, { mode: "numeric" }) + fld(k + ".l", "Load", { mode: "numeric" }) + '</div></div>';
+    function armRow(k, label, third) {
+      return '<div class="card" style="gap:8px"><div class="fld"><span>' + label + '</span></div>' + live("pick-" + k) + '<div data-asum="' + k + '"></div><div class="wf" data-af="' + k + '">' + fld(k + ".n", "Name", { ph: "Name" }) + '<div class="grid2">' + fld(k + ".p", third, { mode: "numeric" }) + fld(k + ".l", "Load", { mode: "numeric" }) + '</div></div></div>';
     }
-    return sect("combat proficiencies") + '<div class="card">' + PROFS.map(function (p) { return skillRow(p[0], p[1], "prof"); }).join("") + '</div>' +
-      '<label class="fld"><span>Stance this round</span><select class="box" data-k="stance">' + opts(STANCES, "Not set") + '</select></label>' +
-      sect("war gear") + '<div class="card" id="wlist">' + wc + '<button type="button" class="addbtn" id="addgear">Add a weapon</button></div>' +
-      sect("armour &amp; shield") + '<button type="button" class="cond" data-halve aria-pressed="false">Redoubtable: halve armour and helm Load</button>' + armRow("armour", "Armour", 0, "Protection") + armRow("helm", "Helm", 0, "Protection") + armRow("shield", "Shield", 0, "Parry bonus") +
+    return live("lock") + sect("war gear") + '<div class="card" id="wlist">' + wc + live("pick-weapon") + '</div>' +
+      sect("armour &amp; shield") + armRow("armour", "Armour", "Protection") + armRow("helm", "Helm", "Protection") + armRow("shield", "Shield", "Parry bonus") +
       '<div class="card"><div class="totals"><div><div class="dwrap"><div class="dia"><b data-calc="prot"></b></div></div><div class="dcap">protection</div></div>' +
-        '<div><div class="dwrap"><div class="dia"><b data-calc="parry"></b></div></div><div class="dcap">parry total</div></div></div>' +
-        '<div class="cell"><span class="cl">Base Parry</span>' + ctr("parryBase", "base Parry") + '<span class="cn">Your Wits plus your culture\'s bonus. The shield adds to it.</span></div></div>' +
-      sect("travelling gear") + '<div class="card"><div class="items">' + tr + '</div></div>' +
+        '<div><div class="dwrap"><div class="dia"><b data-calc="parry"></b></div></div><div class="dcap">parry total</div></div><div><div class="dwrap"><div class="dia"><b data-calc="load"></b></div></div><div class="dcap">load</div></div></div>' +
+        '<div class="editonly"><button type="button" class="cond" data-halve aria-pressed="false">Redoubtable: halve armour and helm Load</button><div class="cell"><span class="cl">Base Parry</span>' + ctr("parryBase", "base Parry") + '<span class="cn">Your Wits plus your culture\'s bonus. The shield adds to it.</span></div></div></div>' +
+      sect("travelling gear") + '<div class="card">' + live("travel") + live("pick-item") + '<div id="it-own" hidden><label class="fld"><span>What is it?</span><input class="box" id="it-n" maxlength="60" autocomplete="off" placeholder="A carved wooden whistle"></label><label class="fld"><span>Helps with</span><select class="box" id="it-s"><option value="">Nothing in particular</option>' + Object.keys(SKILL_ATTR).map(function (k) { return '<option>' + SKILL_NAME[k] + '</option>'; }).join("") + '</select></label><button type="button" class="actbtn" id="it-add">Add it</button></div>' +
+        '<p class="note">An item tied to a skill gives +1 die on that skill outside combat, if your Loremaster agrees. Only one item counts per roll.</p></div>' +
       sect("treasure") + '<div class="card">' + ctr("treasure", "Treasure", "big") + '</div>';
   }
+  /* ---------- picking gear ---------- */
+  var BRAWL = { "Dagger": ["brawl", 2, "14", 0, ""], "Cudgel": ["brawl", 3, "12", 0, ""], "Club": ["brawl", 4, "14", 1, ""] };
+  var USEFUL = { awe: ["Fine cloak and brooch"], athletics: ["Rope and grappling hook"], awareness: ["Bells on a tripwire"], hunting: ["Skinning knife", "Snares"], song: ["Flute", "Small harp", "Drum"], craft: ["Set of tools"], enhearten: ["Flask of strong cordial"], travel: ["Sturdy walking staff", "Sunstone"], insight: ["Good pipe and pipe-weed"], healing: ["Soothing balm", "Herbs and bandages"], courtesy: ["Gifts for a host"], battle: ["Signal horn"], persuade: ["Merchant's scales"], stealth: ["Soft boots and a dark cloak"], scan: ["Lantern"], explore: ["Set of maps"], riddle: ["Book of sayings"], lore: ["Old chronicle"] };
+  var PLAIN = ["Tinderbox", "Torches", "Blanket", "Waterskin", "Cooking pot", "Fishing line", "Shovel", "Sack", "Chalk", "Needle and thread"];
+  function madeItems(k) { return (LV && lvTab && Array.isArray(lvTab.items) ? lvTab.items : []).filter(function (x) { return x && x.n && (k === "item" ? x.k === "item" || x.k === "thing" : x.k === k); }); }
+  function pickBox(k, label, body, cur) {
+    var m = madeItems(k);
+    return '<select class="box" data-pick="' + k + '" aria-label="' + label + '"><option value="">' + label + '</option>' + (m.length ? '<optgroup label="From your Loremaster">' + m.map(function (x) { return '<option value="x:' + escH(x.i) + '">' + escH(x.n) + '</option>'; }).join("") + '</optgroup>' : "") + body + '<option value="own">Something else\u2026</option>' + (cur ? '<option value="none">None</option>' : "") + '</select>';
+  }
+  LIVE["pick-weapon"] = function () {
+    var c = MAKE[state.culture] || {}, no = function (n) { return (c.no && c.no.indexOf(n) >= 0) || (c.only && c.only.indexOf(n) < 0); }, full = !state.gear.some(gearFree);
+    if (full) return '<p class="note">That\'s six weapons, which is all the sheet has room for. Remove one to add another.</p>';
+    var g = function (title, set, p) { return '<optgroup label="' + title + '">' + Object.keys(set).filter(function (n) { return set[n][0] === p; }).map(function (n) { var x = set[n]; return '<option value="' + n + '">' + n + " \u00b7 damage " + x[1] + ", load " + x[3] + (p !== "brawl" && no(n) ? " (not for your people)" : "") + '</option>'; }).join("") + '</optgroup>'; };
+    return pickBox("weapon", "Add a weapon\u2026", PROFS.map(function (p) { return g(p[1], ARMS, p[0]); }).join("") + g("Brawling", BRAWL, "brawl"));
+  };
+  ["armour", "helm", "shield"].forEach(function (k) {
+    LIVE["pick-" + k] = function () { var has = !!state[k].n.trim(); return pickBox(k, has ? "Change\u2026" : "Choose\u2026", PRESETS[k].map(function (x) { var c = MAKE[state.culture] || {}; return '<option value="' + x[0] + '">' + x[0] + " \u00b7 " + (k === "shield" ? "Parry +" : "protection ") + x[1] + ", load " + x[2] + (c.no && c.no.indexOf(x[0]) >= 0 ? " (not for your people)" : "") + '</option>'; }).join(""), has); };
+  });
+  LIVE["pick-item"] = function () {
+    if (state.travel.every(function (x) { return x.trim(); })) return '<p class="note">Your pack is full. Remove something first.</p>';
+    return pickBox("item", "Add an item\u2026", ATTRS.map(function (a) { return SKILLS[a[0]].map(function (s) { return '<optgroup label="' + s[1] + '">' + USEFUL[s[0]].map(function (n) { return '<option value="' + escH(n + " (" + s[1] + ")") + '">' + escH(n) + '</option>'; }).join("") + '</optgroup>'; }).join(""); }).join("") + '<optgroup label="Everyday things">' + PLAIN.map(function (n) { return '<option>' + n + '</option>'; }).join("") + '</optgroup>');
+  };
+  LIVE.travel = function () {
+    var n = { Frugal: 1, Common: 2, Prosperous: 3 }[state.living], l = state.travel.map(function (x, i) { var k = itemSkills(x); return x.trim() ? '<div class="titem"><span>' + escH(k.length ? x.replace(/\s*\([^()]*\)\s*$/, "") : x) + (k.length ? ' <i class="tag">' + k.map(function (q) { return SKILL_NAME[q]; }).join(" or ") + '</i>' : "") + '</span><button type="button" class="xbtn" data-delitem="' + i + '" aria-label="Remove ' + escH(x) + '">\u00d7</button></div>' : ""; }).join("");
+    return (l || '<p class="note">Nothing here yet.</p>') + (n && editing ? '<p class="note">A new hero with a ' + state.living + ' standard of living starts with ' + n + ' useful item' + (n > 1 ? "s" : "") + '.</p>' : "");
+  };
+  /* "Lantern (Scan)" helps with Scan */
+  function itemSkills(x) { var m = /\(([^()]*)\)\s*$/.exec(x); return m ? Object.keys(SKILL_NAME).filter(function (k) { return m[1].split(/\s+or\s+|,\s*/).indexOf(SKILL_NAME[k]) >= 0; }) : []; }
+  function gearFree(g) { return !(g.n || g.p || g.d || g.i || g.l || g.t || g.c); }
+  /* puts a weapon, armour or item made by the Loremaster, or from the lists, where it belongs. Gives false if there is no room */
+  function takeItem(x) {
+    if (x.k === "weapon") { var i = state.gear.findIndex(gearFree); if (i < 0) return false; state.gear[i] = { n: x.n, p: x.p === "brawl" || PROF_NAME[x.p] ? x.p : "", d: String(x.d || ""), i: String(x.j || ""), l: String(x.l || ""), t: x.t || "", c: false }; return true; }
+    if (x.k === "armour" || x.k === "helm" || x.k === "shield") { state[x.k] = { n: x.n, p: String(x.d || ""), l: String(x.l || ""), c: false }; return true; }
+    var j = state.travel.findIndex(function (y) { return !y.trim(); }); if (j < 0) return false;
+    var sk = (x.s || []).filter(function (k) { return SKILL_NAME[k]; }).map(function (k) { return SKILL_NAME[k]; }); state.travel[j] = x.n + (x.t ? ": " + x.t : "") + (sk.length ? " (" + sk.join(" or ") + ")" : ""); return true;
+  }
+  function itemWords(x) {
+    var o = []; if (x.k === "weapon") { o.push(x.p === "brawl" ? "Brawling" : PROF_NAME[x.p] || "Weapon"); if (x.d) o.push("damage " + escH(x.d)); if (x.j) o.push("injury " + escH(x.j)); } else if (x.k === "shield") o.push("Parry +" + escH(x.d || 0)); else if (x.k === "armour" || x.k === "helm") o.push("protection " + escH(x.d || 0));
+    if (x.k === "weapon" || x.k === "armour" || x.k === "helm" || x.k === "shield") o.push("load " + iv(x.l)); var sk = (x.s || []).filter(function (k) { return SKILL_NAME[k]; }); if (sk.length) o.push("helps with " + sk.map(function (k) { return SKILL_NAME[k]; }).join(" or "));
+    return o.join(" \u00b7 ");
+  }
+  function pickGear(k, v) {
+    if (!v) return; if (k === "item" && v === "own") { document.getElementById("it-own").hidden = false; document.getElementById("it-n").focus(); return; } document.getElementById("it-own").hidden = true;
+    if (v === "own") { var tgt = k === "weapon" ? state.gear.find(gearFree) : state[k]; if (k !== "weapon") { tgt.n = tgt.p = tgt.l = ""; } tgt.c = true; paint(); touch(); var f = document.querySelector('[data-k="' + (k === "weapon" ? "gear." + state.gear.indexOf(tgt) : k) + '.n"]'); if (f) f.focus(); return; }
+    if (v === "none") { undoable("Taken off.", function () { state[k] = { n: "", p: "", l: "", c: false }; }); return; }
+    var x = v.indexOf("x:") === 0 ? madeItems(k).filter(function (y) { return "x:" + y.i === v; })[0] : null;
+    if (!x && k === "weapon") { var w = ARMS[v] || BRAWL[v]; x = { k: k, n: v, p: w[0], d: w[1], j: w[2], l: w[3], t: w[4] }; }
+    if (!x && PRESETS[k]) { var a = PRESETS[k].filter(function (y) { return y[0] === v; })[0]; x = { k: k, n: a[0], d: a[1], l: a[2] }; }
+    if (!x && k === "item") x = { k: "item", n: v };
+    if (x) undoable("Added.", function () { takeItem(x); });
+  }
+  /* ---------- a finished hero is mostly for reading ---------- */
+  var editing = false, editWas = "";
+  var LOCKN = /^(str|heart|wits|endMax|hopeMax|valour|wisdom|eoff|hoff|poff|ebon|hbon|pbon|parryBase)$/, LOCKK = ["name", "people", "culture", "age", "blessing", "living", "calling", "path", "features", "flaws", "virtues"];
+  var LOCKW = { str: "Strength", heart: "Heart", wits: "Wits", endMax: "maximum Endurance", hopeMax: "maximum Hope", valour: "Valour", wisdom: "Wisdom", parryBase: "base Parry", people: "people", culture: "culture", name: "name", calling: "calling", virtues: "virtues and rewards", features: "features", flaws: "flaws", age: "age", blessing: "blessing", living: "standard of living", path: "Shadow path" };
+  LIVE.lock = function () {
+    return editing ? '<div class="card lockbar on"><p><b>' + (state.name.trim() ? "Editing your hero." : "Filling in a new hero.") + '</b> ' + (state.name.trim() ? "This is for fixing mistakes." : "Press Done when everything is in.") + '</p><button type="button" class="actbtn sm" data-edit="0"' + (state.name.trim() ? "" : " disabled") + '>Done</button></div>'
+      : '<div class="lockbar"><p class="note">Ranks go up in the Fellowship Phase.</p><button type="button" class="actbtn sm" data-edit="1">Edit my hero</button></div>';
+  };
+  function paintLock() {
+    var L = !editing; document.documentElement.classList.toggle("herolock", L);
+    each(".leaf [data-n]", function (el) { var p = el.getAttribute("data-n"), on = (L && LOCKN.test(p)) || (!!LV && /^(sp|ap|fp|fscore)$/.test(p)) || (state.derive && /^(endMax|hopeMax|parryBase)$/.test(p)); el.readOnly = on; el.closest(".ctr").classList.toggle("locked", on); });
+    LOCKK.forEach(function (k) { each('[data-k="' + k + '"]', function (el) { if (el.tagName === "SELECT") el.disabled = L; else el.readOnly = L; var f = el.closest(".fld"); f.classList.toggle("ro", L); f.hidden = L && !String(state[k]).trim(); }); });
+    document.getElementById("virt-part").hidden = L && !state.virtues.trim();
+    var cs = document.getElementById("culture-sel"); cs.disabled = L; cs.closest(".fld").classList.toggle("ro", L); cs.closest(".fld").hidden = L && !CULT[state.culture]; if (L) document.getElementById("culture-other").hidden = !!CULT[state.culture] || !state.culture.trim();
+    each(".leaf .pip, .leaf .fav", function (b) { b.disabled = L; });
+    each("[data-wf]", function (d) { d.hidden = L && !state.gear[+d.getAttribute("data-wf")].c; }); each("[data-af]", function (d) { var a = state[d.getAttribute("data-af")]; d.hidden = !a.c && (L || !a.n.trim()); });
+  }
+  async function setEdit(on) {
+    if (on) { if (!await confirmSheet({ q: "Edit your hero?", sub: "Use this to fix a mistake. Ranks, Virtues and Rewards normally change in the Fellowship Phase, on that page." + (LV ? " Your Loremaster is told what you changed." : ""), yes: "Edit my hero", no: "Not now" })) return; editing = true; editWas = JSON.stringify(state); paint(); return; }
+    editing = false; var was = null; try { was = JSON.parse(editWas); } catch (e) {} editWas = "";
+    if (was && LV) {
+      var ch = Object.keys(LOCKW).filter(function (k) { return was[k] !== state[k]; }).map(function (k) { return LOCKW[k]; });
+      Object.keys(SKILL_NAME).forEach(function (k) { if (was.skills[k] !== state.skills[k] || was.fav[k] !== state.fav[k]) ch.push(SKILL_NAME[k]); }); PROFS.forEach(function (p) { if (was.prof[p[0]] !== state.prof[p[0]]) ch.push(p[1]); });
+      if (ch.length) lvTell("edited", { w: ch.slice(0, 30) });
+    }
+    state.gear.forEach(function (g) { if (g.n.trim()) g.c = false; }); ["armour", "helm", "shield"].forEach(function (k) { if (state[k].n.trim()) state[k].c = false; }); paint(); touch(); toast("Done.");
+  }
   function heroPanel() {
-    return '<button type="button" class="addbtn" data-tab="create">Create a hero step by step</button><div class="card"><div class="idtop"><button type="button" class="portrait" id="portrait" aria-label="Portrait"><img id="pimg" alt="" hidden><span id="pph">Add portrait<small>Tap to choose a photo</small></span></button>' +
+    return live("lock") + '<button type="button" class="addbtn editonly" data-tab="create">Create a hero step by step</button><div class="card"><div class="idtop"><button type="button" class="portrait" id="portrait" aria-label="Portrait"><img id="pimg" alt="" hidden><span id="pph">Add portrait<small>Tap to choose a photo</small></span></button>' +
       '<div class="stack">' + fld("name", "Name", { ph: "Who is this?" }) +
       '<label class="fld"><span>People</span><select class="box" data-k="people">' + PEOPLE.map(function (p) { return '<option value="' + p[0] + '">' + p[1] + '</option>'; }).join("") + '</select></label></div></div>' +
       '<input type="file" accept="image/*" id="pfile" hidden aria-label="Choose a portrait photo">' +
       '<label class="fld"><span>Heroic culture</span><select class="box" id="culture-sel" data-culture><option value="">Choose\u2026</option>' + CULT_NAMES.map(function (c) { return '<option>' + escH(c) + '</option>'; }).join("") + '<option value="__other">Another culture\u2026</option></select></label>' +
       '<div id="culture-other" hidden>' + fld("culture", "Culture name") + '</div>' + fld("blessing", "Cultural blessing") +
       '<div class="grid2">' + fld("age", "Age", { mode: "numeric" }) + fld("living", "Standard of living", { list: "dl-live" }) + '</div>' + fld("calling", "Calling", { list: "dl-call" }) +
-      fld("path", "Shadow path", { list: "dl-path" }) + fld("patron", "Patron") + fld("features", "Distinctive features") + fld("flaws", "Flaws") + '</div>' +
-      sect("virtues &amp; rewards") + '<div class="card">' + area("virtues", "Virtues and rewards", "One per line") + '</div>' +
+      fld("path", "Shadow path", { list: "dl-path" }) + fld("features", "Distinctive features") + fld("flaws", "Flaws") + '</div>' +
+      '<div id="virt-part" class="panel">' + sect("virtues &amp; rewards") + '<div class="card">' + area("virtues", "Virtues and rewards", "One per line") + '</div></div>' +
       sect("history") + '<div class="card">' + area("history", "History", "Where they come from") + '</div>' +
       '<datalist id="dl-call">' + CALLINGS.map(function (x) { return '<option value="' + escH(x) + '">'; }).join("") + '</datalist>' +
       '<datalist id="dl-live">' + LIVING.map(function (x) { return '<option value="' + escH(x) + '">'; }).join("") + '</datalist>' +
       '<datalist id="dl-path">' + SHADOWPATHS.map(function (x) { return '<option value="' + escH(x) + '">'; }).join("") + '</datalist>';
   }
   function companyPanel() {
-    return sect("the company") + '<div class="card">' + fld("cname", "Company name") +
-      '<div class="grid2">' + cell("Fellowship score", ctr("fscore", "Fellowship score")) +
+    return sect("the company") + live("co") + '<div class="card"><div class="coself">' + fld("cname", "Company name") + cell("Fellowship score", ctr("fscore", "Fellowship score")) + area("members", "Company members", "Names, one per line") + area("haven", "Sanctuary and patron", "Where the company rests") + '</div>' +
       '<label class="fld"><span>My journey role</span><select class="box" data-k="role">' + opts(ROLES, "Not set") + '</select></label></div>' +
-      area("members", "Company members", "Names, one per line") + area("haven", "Sanctuary and patron", "Where the company rests") + area("notes", "Session notes", "What happened, what is owed, what is next") + '</div>' +
+      '<div class="cotalk">' + sect("company notes") + '<div class="card">' + live("conotes") + '<label class="fld"><span>Add a note for everyone</span><textarea class="box" id="conote" maxlength="240" placeholder="We owe the ferryman two silver pennies"></textarea></label><button type="button" class="actbtn" id="conote-add">Share it with the Company</button></div></div>' +
+      sect("my notes") + '<div class="card">' + area("notes", "Private session notes", "What happened, what is owed, what is next") + '<p class="note">Only on this device. Nobody else sees these.</p></div>' +
       sect("live session") + '<div class="card" id="lvbox"></div>' + sect("another device") + '<div class="card"><p class="note">Made this hero on your phone and want them on a tablet? Everything comes along except the photo.</p><button type="button" class="actbtn" data-lv="move">Move to another device</button></div>' + sect("send by hand") + '<div class="card"><p class="note">Sends your numbers, not your photo or session notes. Send it again whenever they change.</p><button type="button" class="actbtn" id="lm-send">Send hero to Loremaster</button><p class="note"><a href="loremaster.html">Open the Loremaster\u2019s Companion</a></p></div>' +
       sect("keep it safe") + '<div class="card"><p class="note" id="bk-note"></p><div class="btnrow"><button type="button" class="actbtn" id="bk-save">Save backup file</button><button type="button" class="actbtn" id="bk-copy">Copy backup</button>' +
       '<button type="button" class="actbtn" id="bk-load">Restore from file</button><button type="button" class="actbtn" id="bk-paste">Paste a backup</button></div>' +
@@ -678,11 +767,10 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   /* ---------- journey (pp. 108-113) ---------- */
   function journeyPanel() {
     return sect("journey") + '<div class="card"><label class="fld"><span>My role</span><select class="box" data-k="role">' + opts(ROLES, "Not set") + '</select></label><a class="actbtn linkbtn" href="map.html">Open the map</a></div>' + live("jroll") +
-      sect("fatigue") + '<div class="card"><div class="grid2">' + cell("Fatigue", ctr("fatigue", "Fatigue")) + cell("Mount's Vigour", ctr("vigour", "mount's Vigour"), { t: "0 if you have no mount" }) + '</div>' + live("jend") + '</div>' +
+      sect("fatigue") + '<div class="card"><div class="grid2">' + cell("Fatigue", ctr("fatigue", "Fatigue")) + cell("Mount's Vigour", ctr("vigour", "mount's Vigour", "always"), { t: "0 if you have no mount" }) + '</div>' + live("jend") + '</div>' +
       sect("rest") + '<div class="card">' + live("rest") + '</div>' +
       more("What each event does", '<table><tr><th>Feat</th><th>Event</th><th>Fatigue</th></tr>' + [["Eye", "<b>Terrible Misfortune.</b> Fail: you are Wounded", 3], ["1", "<b>Despair.</b> Fail: everyone gains 1 Shadow", 2], ["2\u20133", "<b>Ill Choices.</b> Fail: you gain 1 Shadow", 2], ["4\u20137", "<b>Mishap.</b> Fail: a day longer, and 1 more Fatigue for you", 2], ["8\u20139", "<b>Short Cut.</b> Succeed: a day shorter", 1], ["10", "<b>Chance-meeting.</b> Succeed: no Fatigue, and a helpful encounter", 1], ["\u16a0", "<b>Joyful Sight.</b> Succeed: everyone regains 1 Hope", 0]].map(function (r) { return "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td><td>" + (r[2] || "\u2013") + "</td></tr>"; }).join("") + '</table><p class="note">The Loremaster rolls this. Shadow here can be reduced with a Valour test. Page 112.</p>');
   }
-  var LIVE = {};
   LIVE.jroll = function () {
     var r = state.role, o = condLine();
     if (r === "Guide") o += '<div class="card">' + skillRoll("travel", { hot: true, note: "Marching Test" }) + '<p class="note"><b>Success:</b> the next event is 3 hexes on, plus 1 for each Tengwar.<br><b>Failure:</b> 2 hexes in spring or summer, 1 in autumn or winter.</p></div>';
@@ -1220,6 +1308,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (kind === "skills" && state.fav[key]) s += " (Favoured: roll the Feat die twice and keep the higher)";
     if (t == null) s += ". Enter your " + ATTR_NAME[attr] + " rating on the Stats page for the target number.";
     else s += kind === "prof" ? ". Target Number <b>" + t + "</b> plus the target's Parry." : ". Target Number <b>" + t + "</b> (" + ATTR_NAME[attr] + " " + state[attr] + ").";
+    if (kind === "skills") { var it = state.travel.filter(function (x) { return itemSkills(x).indexOf(key) >= 0; })[0]; if (it) s += " <b>+1 die</b> with your " + escH(it.replace(/\s*\([^()]*\)\s*$/, "")) + ", if your Loremaster agrees."; }
     if (weary()) s += " You are Weary: Success dice showing 1\u20133 count as 0.";
     if (miserable()) s += " You are Miserable: the Eye on the Feat die is an automatic failure.";
     return s;
@@ -1241,9 +1330,6 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       var k = el.getAttribute("data-calc");
       el.textContent = k === "load" ? String(loadTotal()) : k === "prot" ? String(protTotal()) : k === "parry" ? String(parryTotal()) : k === "wearyline" ? String(loadTotal() + state.fatigue) : "";
     });
-    ["endMax", "hopeMax", "parryBase"].forEach(function (k) {
-      var inp = document.querySelector('[data-n="' + k + '"]'); inp.readOnly = state.derive; inp.closest(".ctr").classList.toggle("locked", state.derive);
-    });
     document.querySelector("[data-derive]").setAttribute("aria-pressed", state.derive ? "true" : "false");
     document.querySelector("[data-halve]").setAttribute("aria-pressed", state.halveArm ? "true" : "false");
     var known = !!CULT[state.culture], csel = document.getElementById("culture-sel");
@@ -1260,23 +1346,19 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     document.getElementById("hname").innerHTML = escH(nm || "Unnamed hero") + (sub ? ' <span class="hsub">' + escH(sub) + '</span>' : "");
     document.getElementById("badges").innerHTML = (uc ? '<span class="badge">Unconscious</span>' : "") + (w ? '<span class="badge">Weary</span>' : "") + (m ? '<span class="badge">Miserable</span>' : "") + (shadowFull() ? '<span class="badge">Ill-favoured</span>' : "") + (state.wounded ? '<span class="badge">Wounded</span>' : "");
     /* gear rows: show the weapons in use, plus what each one rolls */
-    var last = -1; state.gear.forEach(function (g, i) { if (g.n || g.p || g.d || g.i || g.l || g.t) last = i; });
-    var shown = Math.max(state.gearN, last + 1);
     each("[data-wrow]", function (r) {
-      var i = +r.getAttribute("data-wrow"); r.hidden = i >= shown;
-      var g = state.gear[i], d = r.querySelector("[data-wdet]");
+      var i = +r.getAttribute("data-wrow"); r.hidden = gearFree(state.gear[i]);
+      var g = state.gear[i], sum = r.querySelector("[data-wsum]"); sum.innerHTML = g.n.trim() ? "<b>" + escH(g.n) + "</b><span>" + itemWords({ k: "weapon", p: g.p, d: g.d, j: g.i, l: g.l }) + (g.t ? "<br>" + escH(g.t) : "") + "</span>" : "<b>New weapon</b>"; var d = r.querySelector("[data-wdet]");
       if (g.p && g.p !== "brawl") { d.hidden = false; d.innerHTML = diceText("prof." + g.p); } else d.hidden = true;
     });
-    document.getElementById("addgear").hidden = shown >= MAXG;
-    var lastT = -1; state.travel.forEach(function (x, i) { if (x.trim()) lastT = i; });
-    each("[data-trow]", function (r) { r.hidden = +r.getAttribute("data-trow") > Math.max(5, lastT + 1); });
+    each("[data-asum]", function (d) { var k = d.getAttribute("data-asum"), a = state[k]; d.innerHTML = a.n.trim() ? "<b>" + escH(a.n) + "</b><span>" + itemWords({ k: k, d: a.p, l: a.l }) + "</span>" : ""; });
     /* open skill detail */
     each("[data-det]", function (d) {
       var p = d.getAttribute("data-det"), on = p === openRow; d.hidden = !on;
       if (on) d.innerHTML = diceText(p);
       var b = document.querySelector('[data-open="' + p + '"]'); if (b) b.setAttribute("aria-expanded", on ? "true" : "false");
     });
-    paintPhoto(); paintBackup(); paintLive();
+    paintPhoto(); paintBackup(); paintLive(); paintLock(); paintPages();
     each("textarea", grow);
   }
   function grow(el) { el.style.height = "auto"; el.style.height = Math.max(70, el.scrollHeight + 2) + "px"; }
@@ -1287,6 +1369,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   }
 
   /* ---------- tabs ---------- */
+  editing = !state.name.trim();
   var tab = "play";
   try { tab = localStorage.getItem(LS_TAB) || "play"; } catch (e) {}
   var lastSub = "play";
@@ -1402,7 +1485,6 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   function lvNewHero() { if (!LV) return; var r = LV.room; Live.drop(r); Live.put(r + "/heroes/" + LV.id, null); LV.id = Live.newId(); lvSave(); lvStart(); }
   function paintLiveBox() {
     Live.keepAwake(!!LV && lvAw); var R = document.documentElement; R.classList.toggle("islive", !!LV); R.toggleAttribute("data-council", !!LV); R.classList.toggle("nofel", !!LV && !lvFel());
-    each('[data-n="sp"], [data-n="ap"], [data-n="fp"], [data-n="fscore"]', function (el) { el.readOnly = !!LV; });
     var dot = document.getElementById("lvdot"), w = document.getElementById("lvw"); document.getElementById("refb").hidden = !refOn(); dot.hidden = w.hidden = !LV; dot.className = lvState === "live" ? "on" : ""; dot.title = lvState === "live" ? "Live with your Loremaster" : "Reconnecting"; dot.setAttribute("aria-label", dot.title);
     var el = document.getElementById("lvbox"); if (!el) return;
     if (!Live.ready) { el.innerHTML = '<p class="note">Your group hasn\'t set up the live link, so send your hero by hand.</p>'; return; }
@@ -1431,8 +1513,10 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       if (LV.ck) { LV.ck = LV.kb = LV.down = 0; LV.aim = LV.par = null; lvSave(); }
       if (LV.fk) { LV.fk = 0; lvSave(); state.stance = ""; state.engaged = state.foeParry = state.fmod = state.hit = 0; touch(); }
     }
+    if (t.co) { coWas = t.co; try { localStorage.setItem(LS_CO, JSON.stringify(t.co)); } catch (e) {} }
+    if (typeof t.pg === "string" && LV.pg !== t.pg) { var first = LV.pg === undefined; LV.pg = t.pg; lvSave(); var PW = { journey: "You're on the road", council: "A council begins" }[t.pg]; if (PW && !first && tab !== t.pg && tab !== "create") toast(PW + ". Tap to open that page.", false, function () { showTab(t.pg); }); }
     if (t.fp) { state.fp = num(t.fp.l, 99); state.fscore = num(t.fp.m, 99); }
-    if (t.fel) { if (LV.fel !== t.fel.k) { LV.fel = t.fel.k; lvSave(); state.fpb = ""; toast("The " + (t.fel.y ? "Yule " : "") + "Fellowship Phase has begun."); } state.yule = t.fel.y ? 1 : 0; }
+    if (t.fel) { if (LV.fel !== t.fel.k) { LV.fel = t.fel.k; lvSave(); state.fpb = ""; toast("The " + (t.fel.y ? "Yule " : "") + "Fellowship Phase has begun. Tap to open that page.", false, function () { showTab("fellow"); }); } state.yule = t.fel.y ? 1 : 0; }
     else if (LV.fel) { LV.fel = 0; lvSave(); state.fpb = ""; state.yule = 0; toast("The Fellowship Phase is over. Back to the road."); }
     if (t.council) { state.cGoal = +t.council.g || 6; state.cSucc = +t.council.s || 0; state.cAtt = +t.council.a || 0; state.cMood = +t.council.m || 0; }
     var f = lvPicked(); if (f) state.foeParry = Math.max(0, +f.p || 0);
@@ -1442,6 +1526,26 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   }
   function lvPicked() { return lvTab && lvTab.foes ? lvTab.foes.filter(function (f) { return f.i === lvFoe; })[0] : null; }
   function lvCouncil() { return LV && lvTab ? lvTab.council : null; }
+  /* the Company, the same for everyone. Kept on the phone so it can be read between sessions */
+  var LS_CO = LS + "-company", coWas = null; try { coWas = JSON.parse(localStorage.getItem(LS_CO) || "null"); } catch (e) {}
+  function company() { return LV && lvTab && lvTab.co ? lvTab.co : LV ? coWas : coWas; }
+  LIVE.co = function () {
+    var c = company(); document.documentElement.classList.toggle("hasco", !!c); if (!c) return "";
+    var r = function (l, v) { return v ? '<p><span class="cl">' + l + '</span><br>' + v + '</p>' : ""; }, m = Array.isArray(c.m) ? c.m : [];
+    return '<div class="card cobox">' + (c.n ? '<p class="bigname">' + escH(c.n) + '</p>' : "") + r("Members", m.map(function (x) { return escH(x); }).join("<br>")) + r("Patron", escH(c.p || "")) + r("Sanctuary", escH(c.s || "")) + (LV && lvTab && lvTab.fp ? r("Fellowship", num(lvTab.fp.l, 99) + " of " + num(lvTab.fp.m, 99)) : "") + '<p class="note">' + (LV ? "Your Loremaster sets the patron and sanctuary. Members fill in by themselves." : "From your last session.") + '</p></div>';
+  };
+  LIVE.conotes = function () {
+    var c = company(), l = c && Array.isArray(c.t) ? c.t : []; if (!l.length) return '<p class="note">Nothing yet. Anyone can add one, and everyone sees it, your Loremaster too.</p>';
+    return l.map(function (x) { return '<div class="titem"><span>' + escH(x.t) + ' <i class="by">' + escH(x.w) + '</i></span>' + (LV && x.h === LV.id ? '<button type="button" class="xbtn" data-delnote="' + escH(x.i) + '" aria-label="Remove this note">\u00d7</button>' : "") + '</div>'; }).join("");
+  };
+  /* which page the Loremaster has opened. Older Loremaster pages don't say, and then nothing is dimmed */
+  function openPage() { return LV && lvTab && typeof lvTab.pg === "string" ? lvTab.pg : null; }
+  function paintPages() {
+    /* anything still running on a page keeps that page usable, whichever one is lit */
+    var pg = openPage(), t = lvTab || {}, off = function (k) { return pg !== null && pg !== k && !(k === "council" ? t.council : k === "combat" ? t.fight : k === "fellow" ? t.fel : k === "me"); };
+    each(".tab", function (b) { var k = b.getAttribute("data-tab"); b.classList.toggle("dim", off(k)); b.classList.toggle("lit", pg === k); });
+    ["journey", "council", "combat", "fellow"].forEach(function (k) { document.getElementById("p-" + k).classList.toggle("idle", off(k)); });
+  }
   LIVE.foes = function () {
     if (!LV || !lvTab || !lvTab.foes || !lvTab.foes.length) return "";
     var who = function (o) { if (!o) return ""; if (o === LV.id) return " \u00b7 <b>fighting you</b>"; var w = lvTab.who.filter(function (x) { return x.i === o; })[0]; return " \u00b7 fighting " + escH(w ? lab(w) : o); };
@@ -1511,6 +1615,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       return o + '<p>You face <b>' + sh + '</b> Shadow from ' + escH(d.src || "Dread") + '. Make a Shadow Test:</p>' + roll(v ? "Valour" : "Wisdom", state[k], tn(v ? "heart" : "wits"), { fav: state.fav[k], hot: true }) + (condLine()) + b_("fx:" + sh, "Failed: gain " + sh, "dangerbtn") + bt + b_("skip", "This doesn't affect me");
     },
     event: function (d) { return q_(escH(d.title), "You are the " + escH(d.role) + ", so this one is yours.") + (SKILL_ATTR[d.sk] ? skillRoll(d.sk, { mod: d.mod, hot: true, note: d.mod > 0 ? "+1d on a road" : d.mod < 0 ? "\u22121d in hard terrain" : "" }) : "") + condLine() + '<p class="sub">' + escH(d.desc) + '</p>' + b_("ev:1", "I succeeded", "dangerbtn") + b_("ev:0", "I failed"); },
+    gift: function (d) { var x = d.x || {}; return q_(escH(x.n || "Something"), "Your Loremaster gives you this.") + (itemWords(x) ? '<p>' + itemWords(x) + '</p>' : "") + (x.t ? '<p class="sub">' + escH(x.t) + '</p>' : "") + b_("gift:1", "Take it", "dangerbtn") + b_("gift:0", "Leave it"); },
     amb: function (d) {
       var us = d.w === "foes";
       return q_(us ? "Set the ambush" : "Something isn't right...", us ? "Everyone taking part must succeed, or you'll be spotted." : "If you fail, you'll be caught off guard: no volley, and no action in round 1.") + (SKILL_ATTR[d.sk] ? skillRoll(d.sk, { hot: true }) : "") + condLine() + b_("amb:1", "I succeeded", "dangerbtn") + b_("amb:0", "I failed") + (us ? b_("amb:2", "I'm not taking part") : "");
@@ -1583,6 +1688,10 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       return lvFinish(msg, true);
     }
     if (a === "ar") { undoable("Fatigue reduced.", function () { state.fatigue = Math.max(0, state.fatigue - state.vigour - num(v)); }); return lvFinish(); }
+    if (a === "gift") {
+      var gx = n.d.x || {}; if (v === "1") { var gs = JSON.stringify(state); if (!takeItem(gx)) { toast(gx.k === "weapon" ? "You already carry six weapons. Remove one under Gear first." : "Your pack is full. Remove something under Gear first.", true); return; } paint(); touch(); }
+      lvTell("took", { n: String(gx.n || "").slice(0, 60), ok: v === "1" }); return lvFinish(v === "1" ? gx.n + " is on your Gear page." : "Left behind.");
+    }
     if (a === "amb") { lvTell("ambres", { id: n.d.id, ok: +v }); return lvFinish("Your Loremaster has the result."); }
     if (a === "ev") { lvTell("evres", { title: String(d.title), ok: v === "1" }); return lvFinish("Your Loremaster has the result."); }
     if (a === "keep") { state.notes = (state.notes.trim() ? state.notes.replace(/\s+$/, "") + "\n\n" : "") + (n.k === "whisper" ? d.from + " whispered: " : "") + d.text; paint(); touch(); return lvFinish("Copied to your session notes."); }
@@ -1795,7 +1904,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   }
   function applyState(ns, np) {
     state = fromRaw(ns); recompute(); photo = typeof np === "string" && np.indexOf("data:image/") === 0 && np.length < 900000 ? np : "";
-    lsSave(); savePhoto(); openRow = null; paint(); lvNewHero();
+    editing = !state.name.trim(); editWas = ""; lsSave(); savePhoto(); openRow = null; paint(); lvNewHero();
   }
   async function importObject(obj) {
     if (!obj || obj.app !== "fellowship-sheet" || !obj.state || typeof obj.state !== "object") { toast("That isn't a Fellowship backup.", true); return; }
@@ -1883,10 +1992,14 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       if (el.getAttribute("data-max") === "end") state.endCur = state.endMax; else state.hopeCur = state.hopeMax;
       paint(); touch(); toast(el.getAttribute("data-max") === "end" ? "Endurance set to full." : "Hope set to full."); return;
     }
-    if (t.closest("#addgear")) { state.gearN = Math.min(MAXG, Math.max(state.gearN, state.gear.reduce(function (a, g, i) { return g.n || g.p || g.d || g.i || g.l || g.t ? i + 1 : a; }, 0)) + 1); paint(); touch(); return; }
+    if ((el = t.closest("[data-edit]"))) { setEdit(el.getAttribute("data-edit") === "1"); return; }
+    if ((el = t.closest("[data-delitem]"))) { var di = +el.getAttribute("data-delitem"); undoable("Removed.", function () { state.travel.splice(di, 1); state.travel.push(""); }); return; }
+    if (t.closest("#it-add")) { var nm = document.getElementById("it-n"), sk = document.getElementById("it-s").value; if (!nm.value.trim()) { toast("Give it a name first.", true); return; } var full = nm.value.trim() + (sk ? " (" + sk + ")" : ""); nm.value = ""; document.getElementById("it-s").value = ""; document.getElementById("it-own").hidden = true; undoable("Added.", function () { takeItem({ k: "item", n: full }); }); return; }
+    if (t.closest("#conote-add")) { var cn = document.getElementById("conote"), tx = cn.value.trim(); if (!tx || !LV) return; lvTell("cnote", { t: tx.slice(0, 240) }); cn.value = ""; grow(cn); toast("Shared with the Company."); return; }
+    if ((el = t.closest("[data-delnote]"))) { lvTell("cnotedel", { id: el.getAttribute("data-delnote") }); el.disabled = true; return; }
     if ((el = t.closest("[data-delgear]"))) {
-      var gi = +el.getAttribute("data-delgear"); state.gear.splice(gi, 1); state.gear.push({ n: "", p: "", d: "", i: "", l: "", t: "" });
-      state.gearN = Math.max(1, state.gearN - 1); paint(); touch(); return;
+      var gi = +el.getAttribute("data-delgear"), gw = JSON.stringify(state); state.gear.splice(gi, 1); state.gear.push({ n: "", p: "", d: "", i: "", l: "", t: "", c: false });
+      state.gearN = 1; paint(); touch(); toast("Removed. Tap here to undo.", false, function () { state = fromRaw(JSON.parse(gw)); paint(); touch(); }); return;
     }
     if (t.closest("#portrait")) { if (photo) openDlg("portrait"); else document.getElementById("pfile").click(); return; }
     if (t.closest("#print-open")) { buildPrint(); window.print(); return; }
@@ -1928,6 +2041,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       else { state.cother = false; if (CULT[state.culture]) state.culture = ""; }
       paint(); touch(); return;
     }
+    var pk = el.getAttribute && el.getAttribute("data-pick"); if (pk) { var pv2 = el.value; el.value = ""; pickGear(pk, pv2); return; }
     var pr = el.getAttribute && el.getAttribute("data-preset");
     if (pr) {
       var pp = PRESETS[pr][parseInt(el.value, 10)]; el.value = "";
