@@ -69,6 +69,8 @@
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    #tab-combat:not(.hidden) { display: flex; flex-direction: column; } #tab-combat > * { order: 3; } #combat-head { order: 0; } #foes-box { order: 1; } #turn-box { order: 2; }
+    #tab-combat[data-on] #turn-box { order: 1; } #tab-combat[data-on] #foes-box { order: 9; } #tab-combat:not([data-on]) .in-fight { display: none; }
     .tab-panel { animation: fadeIn 0.2s ease-out; }
   </style>
 </head>
@@ -411,13 +413,13 @@
       <!-- ==================== 2. COMBAT HELPER ==================== -->
       <section id="tab-combat" class="tab-panel hidden space-y-4">
         <!-- Combat Header Controls -->
-        <div class="parchment-card rounded-lg p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div id="combat-head" class="parchment-card rounded-lg p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div class="flex flex-wrap items-center gap-3">
             <div>
               <h2 class="font-serif text-xl font-bold text-forest">Combat Helper</h2>
               <p class="text-xs text-inkMuted">Track stances, Endurance, Load/Weary &amp; quick rolls.</p>
             </div>
-            <div class="flex items-center gap-2 bg-parchmentDark px-3 py-1.5 rounded border border-bronze/40">
+            <div class="in-fight flex items-center gap-2 bg-parchmentDark px-3 py-1.5 rounded border border-bronze/40">
               <span class="text-xs font-semibold uppercase text-inkMuted">Round</span>
               <button id="round-dec" class="w-6 h-6 rounded bg-white border border-bronze/50 font-bold hover:bg-bronze/20">-</button>
               <span id="round-display" class="font-serif font-bold text-lg text-forest w-6 text-center">1</span>
@@ -426,18 +428,16 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <button id="clear-adversaries-btn" class="px-3 py-1.5 rounded border border-crimson/50 text-crimson text-xs font-semibold hover:bg-crimson hover:text-white transition">
-              Clear Foes
-            </button>
-            <span id="round-live" class="flex flex-wrap items-center gap-2 text-xs"><button id="round-ask" type="button" class="px-3 py-1.5 rounded bg-bronze text-forest font-bold"></button><button id="round-skip" type="button" class="px-3 py-1.5 rounded border border-bronze bg-white text-forest font-bold">Start, no volleys</button><button id="round-show" type="button" class="hidden px-3 py-1.5 rounded border border-crimson bg-white text-crimson font-bold" title="Players can then pick who they attack, and Parry fills in for them. They never see the other numbers"></button><button id="round-stop" type="button" class="px-3 py-1.5 rounded border border-bronze bg-white text-forest font-semibold">Fight over</button><span id="round-wait" class="text-inkMuted" aria-live="polite"></span></span>
-            <button id="party-to-combat" type="button" class="px-3 py-1.5 rounded bg-forest text-parchment text-xs font-semibold hover:bg-forestLight">Add all heroes</button>
+            <span id="round-live" class="in-fight flex flex-wrap items-center gap-2 text-xs"><button id="round-ask" type="button" class="px-3 py-1.5 rounded bg-bronze text-forest font-bold"></button><button id="round-skip" type="button" class="px-3 py-1.5 rounded border border-bronze bg-white text-forest font-bold">Start, no volleys</button><button id="round-show" type="button" class="hidden px-3 py-1.5 rounded border border-crimson bg-white text-crimson font-bold" title="Players can then pick who they attack, and Parry fills in for them. They never see the other numbers"></button><button id="round-stop" type="button" class="px-3 py-1.5 rounded border border-bronze bg-white text-forest font-semibold">Fight over</button><span id="round-wait" class="text-inkMuted" aria-live="polite"></span></span>
+            <button id="round-more" type="button" class="in-fight px-3 py-1.5 rounded border border-bronze/60 bg-white text-xs font-semibold">Reinforcements</button>
+            <button id="party-to-combat" type="button" class="hidden px-3 py-1.5 rounded bg-forest text-parchment text-xs font-semibold hover:bg-forestLight">Add all heroes</button>
           </div>
         </div>
 
         <div id="turn-box" class="parchment-card rounded-lg p-4 space-y-3 text-sm" aria-live="polite"></div>
 
         <!-- Add Combatant / Preset Bar -->
-        <div class="parchment-card rounded-lg p-4 space-y-3">
+        <div id="foes-box" class="parchment-card rounded-lg p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="font-serif font-bold text-sm text-forest">Add foes</h3>
             <div class="flex flex-wrap items-center gap-1.5">
@@ -483,6 +483,9 @@
                   <option value="atterncop">Attercop (Level 6, End 26, Hate 6)</option>
                 </optgroup>
               </select>
+              <button id="clear-adversaries-btn" class="order-last ml-3 px-2.5 py-1 rounded border border-crimson/50 text-crimson text-xs font-semibold hover:bg-crimson hover:text-white transition">
+              Clear Foes
+            </button>
               <button type="button" id="add-selected-preset-btn" class="px-2.5 py-1 rounded bg-crimson text-white text-xs font-semibold hover:bg-crimson/90 transition">Add</button>
               <button type="button" data-preset="orc" class="preset-btn px-2 py-1 rounded bg-crimson/10 border border-crimson/40 text-crimson text-xs font-semibold hover:bg-crimson hover:text-white transition">+ Orc</button>
               <button type="button" data-preset="goblin" class="preset-btn px-2 py-1 rounded bg-crimson/10 border border-crimson/40 text-crimson text-xs font-semibold hover:bg-crimson hover:text-white transition">+ Goblin</button>
@@ -491,7 +494,7 @@
             </div>
           </div>
 
-          <p class="text-xs text-inkMuted">Your players' heroes come from the Party tab: press <strong>Add all heroes</strong> above.</p>
+          <p class="text-xs text-inkMuted">Your players' heroes are in step 2, Who’s in?</p>
           <details id="own-box" class="border-t border-bronze/40 pt-3 text-xs"><summary class="cursor-pointer font-bold text-forest text-sm">Make your own foe or ally</summary>
             <div class="flex gap-1.5 mt-3" role="group" aria-label="What to make"><button type="button" data-own="foe" class="px-3 py-1.5 rounded border font-bold">A foe</button><button type="button" data-own="ally" class="px-3 py-1.5 rounded border font-bold">An ally on the heroes' side</button></div>
             <datalist id="own-weapons"></datalist>
@@ -1613,7 +1616,8 @@
         const pick = (v, t) => `<button type="button" data-amb="who:${v}" aria-pressed="${(s?.a.who || '') === v}" class="${B} ${(s?.a.who || '') === v ? on : off}">${t}</button>`;
         let o = pick('', 'Nobody surprised') + pick('heroes', 'Heroes are ambushed') + pick('foes', 'Heroes are ambushing'); if (!s) return o;
         const into = s.a.who === 'heroes', opts = into ? [[1, 'Passed'], [0, 'Failed']] : [[1, 'Passed'], [0, 'Failed'], [2, 'Not taking part']], sent = s.a.id;
-        o += `<span class="basis-full flex flex-wrap items-center gap-1.5 pt-1"><label class="flex items-center gap-1.5">Everyone rolls <select id="amb-skill" class="rounded border border-bronze/60 bg-white px-2 py-1.5">${AMB[s.a.who].map(k => `<option ${k === s.a.skill ? 'selected' : ''}>${k}</option>`).join('')}</select></label>${live && s.all.some(liveOf) ? `<button type="button" data-amb="ask" class="${B} ${sent ? off : on}">${sent ? 'Ask those still waiting again' : 'Send the roll to players'}</button>` : ''}<button type="button" data-amb="auto" class="${B} ${off}">No roll: ${into ? 'all are surprised' : 'it just works'}</button></span>`;
+        const asks = live && s.all.some(liveOf), all = s.wait.length === 0 && s.all.length;
+        o += `<span class="basis-full pt-1 font-semibold">${asks ? 'Tap a skill. Players go to their Combat page and are asked to roll it:' : 'Everyone rolls:'}</span><span class="basis-full flex flex-wrap items-center gap-1.5">${AMB[s.a.who].map(k => `<button type="button" data-amb="ask:${k}" aria-pressed="${!!sent && k === s.a.skill}" class="${B} ${sent && k === s.a.skill ? on : 'bg-bronze border-bronze text-forest'}">${asks && !sent ? 'Ask for ' : ''}${k}</button>`).join('')}<button type="button" data-amb="auto" class="${B} ${off}">No roll: ${into ? 'all are surprised' : 'it just works'}</button>${asks && sent && !all ? `<button type="button" data-amb="ask:${s.a.skill}" class="${B} ${off}">Ask those still waiting again</button>` : ''}</span>`;
         o += s.all.map(c => `<span class="basis-full flex flex-wrap items-center gap-1.5"><span class="w-40">${e(turnName(c))}</span>${opts.map(([v, t]) => `<button type="button" data-amb="set:${v}" data-hero="${e(c.id)}" aria-pressed="${s.a.r[c.id] === v}" class="${B} ${s.a.r[c.id] === v ? (v === 0 ? 'bg-crimson border-crimson text-white' : on) : off}">${t}</button>`).join('')}${s.a.r[c.id] === undefined ? `<span class="text-xs text-inkMuted">${sent && liveOf(c) ? 'Waiting…' : ''}</span>` : ''}</span>`).join('') || '<span class="basis-full text-inkMuted">Add the heroes first.</span>';
         const w = s.wait.map(c => e(c.name)).join(', '), f = s.fail.map(c => e(c.name)).join(', '), says = !s.all.length ? '' : into
           ? (s.fail.length ? `<strong>Surprised: ${f}.</strong> No volley, and no action in round 1.` : w ? '' : '<strong>Nobody is caught out.</strong>') + (w ? ` Still to roll: ${w}. If you start now, they count as ready.` : '')
@@ -1625,11 +1629,13 @@
         const chip = c => { const d = hasActed(c), n = turnsOf(c), k = c.r?.acted || 0, now = !d && ((t.s === 'heroes' && t.up.includes(c)) || (t.s === 'foes' && t.fl[0] === c)); return `<button type="button" data-acted="${e(c.id)}" aria-pressed="${d}" class="px-2.5 py-1.5 rounded border text-xs font-semibold ${d ? 'bg-forest/10 border-forest/30 text-inkMuted' : now ? 'bg-bronze border-bronze text-forest' : 'bg-white border-bronze/60'}">${d ? '✓ ' : ''}${e(turnName(c))}${t.v ? '' : ` · ${stanceName(c.stance)}`}${surprised(c) ? ' · surprised' : ''}${gettingUp(c) ? ' · getting up' : n > 1 ? ` · ${k} of ${n} attacks` : ''}</button>`; };
         const step = (on, done, label, body) => `<li class="flex flex-wrap items-center gap-2 rounded px-2 py-1.5 ${on ? 'bg-bronze/20' : ''}"><strong class="${on ? 'text-forest' : 'text-inkMuted'} w-28 shrink-0">${done ? '✓ ' : ''}${label}</strong><span class="flex flex-wrap items-center gap-1.5 flex-1">${body}</span></li>`;
         const head = (a, b) => `<div><h3 class="font-serif font-bold text-lg text-forest">${a}</h3><div class="text-inkMuted mt-0.5">${b}</div></div>`;
-        if (t.s === 'start') {
-          const f = foesAlive().length, h = heroesUp().length;
-          box.innerHTML = head('Getting ready', 'Do these in order, then the fight guides itself.') + `<ol class="space-y-1">${step(!f, f, '1. Foes', f ? `${f} added` : 'Add them below. Your saved fights are on the Campaign page.')}${step(f && !state.rosterOk, state.rosterOk && h, '2. Who’s in?', rosterBody())}${step(f && state.rosterOk && !state.amb, !!state.amb && !ambState().wait.length, '3. Surprise?', ambBody())}${step(f && state.rosterOk && (!state.amb || !ambState().wait.length), false, '4. Start', 'Press <strong>Start with volleys</strong> if the two sides start apart, or <strong>Start, no volleys</strong> if they meet face to face.')}</ol>`; return;
-        }
+        document.getElementById('tab-combat').toggleAttribute('data-on', t.s !== 'start');
         const go = (id, txt, main = 1) => `<button type="button" data-go="${id}" class="px-3 py-1.5 rounded text-xs font-bold ${main ? 'bg-forest text-parchment' : 'border border-bronze bg-white text-forest'}">${txt}</button>`;
+        if (t.s === 'start') {
+          const kinds = {}; foesAlive().forEach(c => { kinds[c.name] = (kinds[c.name] || 0) + 1; });
+          const f = foesAlive().length, h = heroesUp().length;
+          box.innerHTML = head('Getting ready', 'Do these in order, then the fight guides itself.') + `<ol class="space-y-1">${step(!f, f, '1. Foes', f ? e(Object.entries(kinds).map(([k, n]) => n > 1 ? `${k} × ${n}` : k).join(', ')) : 'Add them above. Your saved fights are on the Campaign page.')}${step(f && !state.rosterOk, state.rosterOk && h, '2. Who’s in?', rosterBody())}${step(f && state.rosterOk && !state.amb, !!state.amb && !ambState().wait.length, '3. Surprise?', ambBody())}${step(f && state.rosterOk && (!state.amb || !ambState().wait.length), false, '4. Start', `${go('round-ask', 'Start with volleys')}${go('round-skip', 'Start, no volleys', 0)}<span class="basis-full text-xs text-inkMuted">Volleys are for when the two sides start apart. Skip them if they meet face to face.${live ? ' Either way, players are asked for what they need to do.' : ''}</span>`)}</ol>`; return;
+        }
         const foe = t.fl[0], tgt = foe && foeTarget(foe);
         const h = {
           won: ['All the foes are down', go('round-stop', 'Fight over')], lost: ['No heroes are standing', go('party-to-combat', 'Add all heroes') + ' ' + go('round-stop', 'Fight over', 0)],
@@ -1643,7 +1649,7 @@
           : [step(t.s === 'stance', !t.wait.length, '1. Stances', t.wait.length ? `Waiting for ${names(t.wait)}` : 'Everyone has one.'), step(t.s === 'pair', !t.alone.length, '2. Pair up', t.alone.length ? `No one to fight: ${names(t.alone)}` : 'Every foe has a target.'), step(t.s === 'heroes', !t.heroes.some(c => !hasActed(c)), '3. Heroes', t.heroes.map(chip).join('')), step(t.s === 'foes', !t.fl.length, '4. Foes', t.foes.map(chip).join(''))];
         box.innerHTML = head(...h) + `<ol class="space-y-1">${rows.join('')}</ol><p class="text-xs text-inkMuted">${live ? 'Connected players are ticked off when they use the buttons on their sheet. ' : ''}Tap a name to tick or untick it yourself.</p>${(l => l.length ? `<div class="flex flex-wrap items-center gap-1.5 text-xs border-t border-bronze/30 pt-2"><span class="text-inkMuted">Connected, but not in this fight:</span>${l.map(x => `<button type="button" data-roster="${e(x.id)}" class="px-2.5 py-1.5 rounded border border-bronze/60 bg-white font-semibold">Bring in ${e(heroLabel(x))}</button>`).join('')}</div>` : '')(liveParty().filter(x => !inFight(x)))}`;
       }
-      document.getElementById('turn-box').addEventListener('change', ev => { if (ev.target.id !== 'amb-skill' || !state.amb) return; Object.assign(state.amb, { skill: ev.target.value, id: '', r: {} }); saveState(); renderRound(); });
+      document.getElementById('round-more').addEventListener('click', () => document.getElementById('foes-box').scrollIntoView({ block: 'center' }));
       document.getElementById('turn-box').addEventListener('click', ev => {
         const rb = ev.target.closest('[data-roster]');
         if (rb) {
@@ -1659,7 +1665,10 @@
           else if (!a) return;
           else if (k === 'set') { if (a.r[ab.dataset.hero] === Number(v)) delete a.r[ab.dataset.hero]; else a.r[ab.dataset.hero] = Number(v); }
           else if (k === 'auto') heroesUp().forEach(c => { if (a.r[c.id] !== 2) a.r[c.id] = a.who === 'heroes' ? 0 : 1; });
-          else if (k === 'ask') { a.id = a.id || Live.newId(); let n = 0; ambState().wait.forEach(c => { const h = liveOf(c); if (h) { tell(h, 'amb', { w: a.who, sk: a.skill.toLowerCase(), id: a.id }); n++; } }); showToast(n ? `Sent to ${n} player${n > 1 ? 's' : ''}.` : 'Nobody connected is left to ask.'); }
+          else if (k === 'ask') {
+            if (!AMB[a.who].includes(v)) return; if (!a.id || a.skill !== v) { a.skill = v; a.r = Object.fromEntries(Object.entries(a.r).filter(([, x]) => !a.id || x === 2)); a.id = Live.newId(); }
+            if (!live) { saveState(); renderRound(); return; }
+            state.rosterOk = true; bringConnected(); liveTable(); let n = 0; ambState().wait.forEach(c => { const h = liveOf(c); if (h) { tell(h, 'amb', { w: a.who, sk: a.skill.toLowerCase(), id: a.id }); n++; } }); showToast(n ? `Sent to ${n} player${n > 1 ? 's' : ''}.` : 'Nobody connected is left to ask.'); }
           saveState(); renderRound(); return;
         }
         const g = ev.target.closest('[data-go]'); if (g) { document.getElementById(g.dataset.go).click(); return; }
@@ -3402,6 +3411,7 @@
           free: !!live.free,
           fp: (f => ({ l: f.left, m: f.max }))(fellowship()),
           fel: live.fel ? { k: live.fel, y: live.yule ? 1 : 0 } : null, pg: pageNow(),
+          pre: preFight() ? { id: state.amb.id, inn: heroesUp().map(c => state.party.find(h => h.id === c.heroId)?.liveId).filter(Boolean) } : null,
           co: { n: state.company.n, p: state.company.p, s: state.company.s, m: state.party.filter(h => String(h.name || '').trim()).slice(0, 12).map(h => { const r = Object.entries({ guide: 'Guide', scout: 'Scout', hunter: 'Hunter', lookout: 'Look-out' }).filter(([k]) => state.journey[k] === h.name).map(([, v]) => v).join(', '); return `${h.name}${h.player ? ` (${h.player})` : ''}${r ? ` · ${r}` : ''}`; }), t: state.company.t.slice(-25).map(x => ({ i: x.i, h: state.party.find(h => h.id === x.h)?.liveId || '', w: x.w, t: x.t })) },
           items: state.made.filter(x => x.on).slice(0, 30).map(({ i, n, k, p, d, j, l, t, s }) => ({ i, n, k, p, d, j, l, t, s })) // never z, your own note
         };
@@ -3517,13 +3527,15 @@
       }
 
       // ---- which page the players' phones light up. Fights, councils and the Fellowship Phase say so themselves
-      function pageNow() { return live?.fight ? 'combat' : state.council.shared ? 'council' : live?.fel ? 'fellow' : live?.page === 'journey' ? 'journey' : ''; }
+      function pageNow() { return live?.fight || preFight() ? 'combat' : state.council.shared ? 'council' : live?.fel ? 'fellow' : live?.page === 'journey' ? 'journey' : ''; }
+      function preFight() { return !!(live && !fighting() && state.amb?.id); } // the ambush roll has been asked for: the fight has begun as far as players are concerned
       function pageBar() {
         const on = pageNow(); return `<div class="space-y-1"><p class="font-bold text-forest">Now playing</p><div class="flex flex-wrap gap-1.5">${[['', 'Free play'], ['journey', 'Journey'], ['council', 'Council'], ['combat', 'Combat'], ['fellow', 'Fellowship']].map(([k, t]) => `<button type="button" data-nowp="${k}" aria-pressed="${on === k}" class="px-2.5 py-1.5 rounded border font-bold ${on === k ? 'bg-forest border-forest text-parchment' : 'border-bronze bg-white text-forest'}">${t}</button>`).join('')}</div><p class="text-inkMuted">This page lights up for players, and the others go grey.</p></div>`;
       }
       document.addEventListener('click', e => {
         const b = e.target.closest('[data-nowp]'); if (!b || !live) return; const k = b.dataset.nowp; if (k === pageNow()) return;
         if (live.fight) { showToast('A fight is running. Press Fight over on the Combat page first.', 'error'); return; }
+        if (preFight()) { showToast('A fight is about to start. Start it on the Combat page, or choose Nobody surprised.', 'error'); return; }
         if (live.fel) { showToast('Close the Fellowship Phase first. The button is under Players.', 'error'); openDrawer(true); return; }
         if (k === 'combat') { goTab('combat'); showToast('This lights up for players when you start the fight.'); return; }
         if (k === 'fellow') { openDrawer(true); showToast('Press Start Fellowship or Start Yule, under The whole Company.'); return; }

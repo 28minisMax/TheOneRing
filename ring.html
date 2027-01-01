@@ -853,6 +853,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   function surp() { var f = LV && lvTab && lvTab.fight; return !!(f && Array.isArray(f.sur) && f.sur.indexOf(LV.id) >= 0); }
   LIVE.turn = function () {
     if (LV && lvTab && lvTab.away && state.name.trim()) return '<div class="card turn"><p><b>Others are in a fight.</b> ' + escH(state.name.trim()) + " isn't part of it.</p></div>";
+    if (LV && lvTab && !lvTab.fight && lvTab.pre && state.name.trim()) return '<div class="card turn mine"><p><b>A fight is about to start.</b> Roll when you\'re asked, then wait for your Loremaster.</p></div>';
     var f = LV && lvTab && lvTab.fight; if (!f || !f.now || !state.name.trim()) return ""; var w = f.now, up = Array.isArray(w.up) ? w.up : [], me = up.some(function (x) { return x && x.i === LV.id; });
     if (surp()) return '<div class="card turn mine"><p><b>You\u2019re surprised!</b> ' + (f.v ? "You can't shoot, and you can't act in round 1." : "You can't act this round.") + ' Foes can still attack you. You can act from round 2.</p></div>';
     var t = w.s === "foes" ? "<b>The foes are acting.</b> Keep an eye out for hits." : me ? "<b>Your turn.</b> " + (f.v ? "Shoot or throw now, if you can." : "Attack, or try your stance's combat task.") : up.length ? "<b>Acting now:</b> " + up.map(function (x) { return escH(x.n); }).join(", ") + "." : w.s === "next" ? "Everyone has acted. The next round is coming." : "";
@@ -1501,7 +1502,11 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     var t = null; try { t = JSON.parse(text); } catch (e) {} if (!t || typeof t !== "object") t = {};
     t.foes = Array.isArray(t.foes) ? t.foes.filter(function (f) { return f && f.i; }) : []; t.who = Array.isArray(t.who) ? t.who.filter(function (x) { return x && x.i && x.n; }) : [];
     if (LV && t.fight && Array.isArray(t.fight.inn) && t.fight.inn.indexOf(LV.id) < 0) { t.away = true; t.fight = null; t.foes = []; if (t.pg === "combat") t.pg = ""; } /* others are fighting, this hero isn't there */
+    if (LV && !t.fight && t.pre && (!Array.isArray(t.pre.inn) || t.pre.inn.indexOf(LV.id) < 0)) { t.away = true; t.pre = null; if (t.pg === "combat") t.pg = ""; }
     lvTab = t; if (!LV) return; var toFight = false;
+    /* an ambush roll is being asked for: go to Combat once, and drop the question if it is called off */
+    if (!t.fight) { if (t.pre && t.pre.id !== LV.pre) { LV.pre = t.pre.id; lvSave(); if (state.name.trim() && tab !== "create") toFight = true; } else if (!t.pre && LV.pre) { LV.pre = ""; lvSave(); lvDropAmb(); } }
+    else if (LV.pre) { LV.pre = ""; lvSave(); }
     if (!t.foes.some(function (f) { return f.i === lvFoe; })) lvFoe = "";
     var mine = t.foes.filter(function (f) { return f.o === LV.id && f.h !== "Down"; }), picked = lvPicked(); if (picked && picked.h === "Down") { lvFoe = ""; state.foeParry = 0; }
     if (!lvFoe && mine.length === 1) lvFoe = mine[0].i;
