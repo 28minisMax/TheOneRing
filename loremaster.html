@@ -1632,7 +1632,7 @@
       let turnWas = '';
       function renderTurn() {
         const box = document.getElementById('turn-box'), t = turnNow(), e = escapeHtml, names = l => l.map(c => e(turnName(c))).join(', ');
-        const chip = c => { const d = hasActed(c), n = turnsOf(c), k = c.r?.acted || 0, now = !d && ((t.s === 'heroes' && t.up.includes(c)) || (t.s === 'foes' && t.fl[0] === c)); return `<button type="button" data-acted="${e(c.id)}" aria-pressed="${d}" class="px-2.5 py-1.5 rounded border text-xs font-semibold ${d ? 'bg-forest/10 border-forest/30 text-inkMuted' : now ? 'bg-bronze border-bronze text-forest' : 'bg-white border-bronze/60'}">${d ? '✓ ' : ''}${e(turnName(c))}${t.v ? '' : ` · ${stanceName(c.stance)}`}${surprised(c) ? ' · surprised' : ''}${gettingUp(c) ? ' · getting up' : n > 1 ? ` · ${k} of ${n} attacks` : ''}</button>`; };
+        const chip = c => { const d = hasActed(c), n = turnsOf(c), k = c.r?.acted || 0, now = !d && ((t.s === 'heroes' && t.up.includes(c)) || (t.s === 'foes' && t.fl[0] === c)); return `<button type="button" data-acted="${e(c.id)}" aria-pressed="${d}" class="px-2.5 py-1.5 rounded border text-xs font-semibold ${d ? 'bg-forest/10 border-forest/30 text-inkMuted' : now ? 'bg-bronze border-bronze text-forest' : 'bg-white border-bronze/60'}">${d ? '✓ ' : ''}${e(turnName(c))}${t.v ? '' : ` · ${c.side === 'Hero' ? stanceName(c.stance) : c.stance === 'Rearward' ? 'standing back' : t.alone.includes(c) ? 'needs an opponent' : `on ${e(foeTarget(c).name)}`}`}${surprised(c) ? ' · surprised' : ''}${gettingUp(c) ? ' · getting up' : n > 1 ? ` · ${k} of ${n} attacks` : ''}</button>`; };
         const step = (on, done, label, body) => `<li class="flex flex-wrap items-center gap-2 rounded px-2 py-1.5 ${on ? 'bg-bronze/20' : ''}"><strong class="${on ? 'text-forest' : 'text-inkMuted'} w-28 shrink-0">${done ? '✓ ' : ''}${label}</strong><span class="flex flex-wrap items-center gap-1.5 flex-1">${body}</span></li>`;
         const head = (a, b) => `<div><h3 class="font-serif font-bold text-lg text-forest">${a}</h3><div class="text-inkMuted mt-0.5">${b}</div></div>`;
         document.getElementById('tab-combat').toggleAttribute('data-on', t.s !== 'start');
@@ -1663,7 +1663,7 @@
         if (ev.target.closest('[data-fundo]')) { fightUndo(); return; }
         if (ev.target.closest('[data-autopair]')) { autoPair(); return; }
         const gb = ev.target.closest('[data-gnd], [data-gset]');
-        if (gb) { if (gb.dataset.gset) { const [h, f] = gb.dataset.gset.split(',').map(Number); state.ground = { h, f }; } else { const [k, n] = gb.dataset.gnd.split(':'); state.ground[k] = Number(n); } saveState(); renderRound(); return; }
+        if (gb) { if (gb.dataset.gset) { const [h, f] = gb.dataset.gset.split(',').map(Number); state.ground = { h, f }; } else { const [k, n] = gb.dataset.gnd.split(':'); state.ground[k] = Number(n); } saveState(); renderCombat(); return; }
         const fb = ev.target.closest('[data-fear]');
         if (fb) {
           const [i, cost] = fb.dataset.fear.split(':'), f = state.combatants.find(c => c.id === i); if (!f) return; fightMark(`${f.name}’s fear`); if (cost === '1') f.resolve = Math.max(0, f.resolve - 1); else f.fear = true;
@@ -1724,7 +1724,10 @@
         saveState(); renderCombat();
       }
       // Foes in a melee move with the hero they are fighting.
-      function followHero(c) { if (c.side === 'Hero' && CLOSE.includes(c.stance)) state.combatants.forEach(f => { if (f.side !== 'Hero' && f.targetId === c.id && f.stance !== 'Rearward') f.stance = c.stance; }); }
+      function followHero(c) {
+        if (c.side === 'Hero' && c.stance === 'Rearward' && fighting() && !isVolley()) { const free = foesAlive().filter(f => f.targetId === c.id && CLOSE.includes(f.stance)); if (free.length) showToast(`${c.name} has dropped back to Rearward, so ${free.map(f => f.name).join(', ')} ${free.length > 1 ? 'need' : 'needs'} a new opponent. See Pair up.`); }
+        if (c.side === 'Hero' && CLOSE.includes(c.stance)) state.combatants.forEach(f => { if (f.side !== 'Hero' && f.targetId === c.id && f.stance !== 'Rearward') f.stance = c.stance; });
+      }
       function engage(foe, hero) {
         foe.targetId = hero.id; if (hero.stance === 'Rearward' && fighting() && !isVolley()) foe.stance = 'Rearward'; /* nobody can engage a hero in Rearward */ else if (CLOSE.includes(hero.stance) && !(isVolley() && foe.stance === 'Volley')) foe.stance = hero.stance; saveState(); renderCombat();
         const on = state.combatants.filter(f => f.side !== 'Hero' && f.targetId === hero.id && f.endurance > 0), n = on.length, tooMany = on.reduce((t, f) => t + (isLarge(f) ? 1.5 : 1), 0) > 3; // three human-sized, or two large
@@ -1904,6 +1907,18 @@
         foe.endurance = Math.max(0, foe.endurance - n); saveState(); renderCombat();
         showToast(foe.endurance ? `${foe.name}: ${n} off, ${foe.endurance} left.` : /Hideous Toughness/.test(foe.notes) ? `${foe.name} is at 0: Hideous Toughness turns this into a Piercing Blow.` : /Deathless/.test(foe.notes) ? `${foe.name} is at 0: it can spend 1 Hate to come back at full.` : `${foe.name} is out of the fight.`);
       }
+      // everything that changes one foe's dice for one attack, each with its reason
+      function foeBits(foe, hero, name) {
+        const close = foe.stance !== 'Rearward' && !(foe.stance === 'Volley' && fighting()) && !/bow/i.test(name); // stances only change close attacks
+        return [close && hero?.stance === 'Forward' && ['Forward', 1], close && hero?.stance === 'Defensive' && ['Defensive', -1], foe.r?.lose && ['Shield Thrust', -foe.r.lose], surprised(foe) && !isVolley() && ['surprised', -1], state.ground.f && ['ground', state.ground.f], hero?.r?.guard && ['protected', -hero.r.guard], foe.xd && ['extra', foe.xd]].filter(Boolean);
+      }
+      const STANCE_DICE = { Forward: 'foe +1d', Open: 'no change', Defensive: 'foe −1d' };
+      // where a foe is, in the circle's own words. Foes have no stance: they are engaged with a hero, or standing back
+      function foePlace(c) {
+        if (!fighting() || isVolley()) return `<span class="text-xs font-semibold text-inkMuted">${fighting() ? 'At a distance' : 'Waiting for the fight'}</span>`;
+        const h = foeTarget(c), back = c.stance === 'Rearward', can = h && CLOSE.includes(h.stance);
+        return `<select data-id="${c.id}" aria-label="Where ${escapeHtml(c.name)} is" class="combat-stance rounded border border-bronze/60 bg-white px-2 py-1 text-xs font-semibold"><option value="${can ? h.stance : c.stance}" ${back ? '' : 'selected'} ${back && !can ? 'disabled' : ''}>${can ? `Engaged, ${h.stance}: ${STANCE_DICE[h.stance]}` : 'Not engaged yet'}</option><option value="Rearward" ${back ? 'selected' : ''}>Standing back: ranged only</option></select>`;
+      }
       function renderCombat() {
         document.getElementById('real-dice').checked = !!state.realDice; renderStep();
         document.getElementById('round-display').textContent = isVolley() ? '–' : state.round;
@@ -1932,9 +1947,7 @@
                   ${linked ? '<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-bronze text-forest" title="Kept up to date by the player">Live</span>' : ''}${chipsOf(c)}
                 </div>
                 <div class="flex items-center gap-2">
-                  <select data-id="${c.id}" class="combat-stance rounded border border-bronze/60 bg-white px-2 py-1 text-xs font-semibold">
-                    ${['Volley', 'Forward', 'Open', 'Defensive', 'Rearward'].map(s => `<option value="${s}" ${c.stance === s ? 'selected' : ''}>${stanceName(s)}</option>`).join('')}
-                  </select>
+                  ${isHero ? `<select data-id="${c.id}" class="combat-stance rounded border border-bronze/60 bg-white px-2 py-1 text-xs font-semibold">${['Volley', 'Forward', 'Open', 'Defensive', 'Rearward'].map(s => `<option value="${s}" ${c.stance === s ? 'selected' : ''}>${stanceName(s)}</option>`).join('')}</select>` : foePlace(c)}
                   <button data-id="${c.id}" class="remove-combatant text-xs text-inkMuted hover:text-crimson font-bold px-1.5" title="Remove">✕</button>
                 </div>
               </div>
@@ -1984,11 +1997,11 @@
               ${isHero ? '' : `<form data-id="${c.id}" class="foe-damage flex flex-wrap items-center gap-1.5 text-xs"><label class="font-semibold text-inkMuted">Damage dealt <input name="n" type="number" min="1" max="200" inputmode="numeric" class="w-16 rounded border border-bronze/60 bg-white px-2 py-1 text-ink text-center font-bold" /></label><button class="px-3 py-1 rounded bg-forest text-parchment font-bold">Take off</button><label class="font-semibold text-inkMuted ml-2">Injury <input name="inj" type="number" min="1" max="30" inputmode="numeric" class="w-14 rounded border border-bronze/60 bg-white px-2 py-1 text-ink text-center font-bold" /></label><button type="button" data-id="${c.id}" class="foe-armour px-3 py-1 rounded border border-bronze bg-white text-forest font-bold">Armour roll</button></form>`}
 
               ${!isHero && c.attacks?.length ? `<div class="flex flex-wrap items-center gap-1.5 text-xs">
-                <label class="font-semibold text-inkMuted">Attack <select data-id="${c.id}" class="foe-target rounded border border-bronze/60 bg-white px-1.5 py-1 text-ink" ${heroes.length ? '' : 'disabled'}>${heroes.length > 1 ? '<option value="">Nobody yet</option>' : ''}${heroes.map(h => `<option value="${h.id}" ${foeTarget(c) === h ? 'selected' : ''}>${escapeHtml(h.name)}${playerOf(h) ? ` (${escapeHtml(playerOf(h))})` : ''}</option>`).join('') || '<option>No heroes yet</option>'}</select></label>
+                <label class="font-semibold text-inkMuted">Attack <select data-id="${c.id}" class="foe-target rounded border border-bronze/60 bg-white px-1.5 py-1 text-ink" ${heroes.length ? '' : 'disabled'}>${heroes.length > 1 ? '<option value="">Nobody yet</option>' : ''}${heroes.map(h => `<option value="${h.id}" ${foeTarget(c) === h ? 'selected' : ''}>${escapeHtml(h.name)}${playerOf(h) ? ` (${escapeHtml(playerOf(h))})` : ''}${fighting() && !isVolley() ? `: ${h.stance}` : ''}</option>`).join('') || '<option>No heroes yet</option>'}</select></label>
                 <button type="button" data-id="${c.id}" class="foe-real px-2 py-1 rounded border font-semibold ${usesReal(c) ? 'bg-forest text-parchment border-forest' : 'bg-white border-bronze/60 text-ink'}" aria-pressed="${usesReal(c)}" ${state.realDice ? 'disabled title="Real dice are on for everything"' : 'title="Roll this foe with real dice"'}>Real dice${usesReal(c) ? ': on' : ''}</button>
                 <label class="font-semibold text-inkMuted" title="High ground, darkness, spending Hate and so on. Back to 0 each round.">Extra dice <input type="number" min="-6" max="6" data-id="${c.id}" class="foe-xd w-12 rounded border border-bronze/60 bg-white px-1 py-1 text-center text-ink" value="${c.xd || 0}" /></label>
-                ${c.attacks.map((a, i) => `<button data-id="${c.id}" data-attack="${i}" class="foe-attack px-2 py-1 rounded bg-crimson text-white text-[11px] font-semibold hover:bg-crimson/90 disabled:opacity-40" ${heroes.length && !(isVolley() && surprised(c)) && !((shooting() || c.stance === 'Rearward') && !isRanged(a[0])) ? '' : 'disabled'} ${(shooting() || c.stance === 'Rearward') && !isRanged(a[0]) ? 'title="Only bows and thrown weapons from a distance"' : ''}>${escapeHtml(a[0])} ${a[1]}d (${a[2]}/${a[3]}${a[4] ? ', ' + escapeHtml(a[4]) : ''})</button>`).join('')}
-              </div>` : ''}
+                ${c.attacks.map((a, i) => `<button data-id="${c.id}" data-attack="${i}" class="foe-attack px-2 py-1 rounded bg-crimson text-white text-[11px] font-semibold hover:bg-crimson/90 disabled:opacity-40" ${heroes.length && !(isVolley() && surprised(c)) && !((shooting() || c.stance === 'Rearward') && !isRanged(a[0])) ? '' : 'disabled'} ${(shooting() || c.stance === 'Rearward') && !isRanged(a[0]) ? 'title="Only bows and thrown weapons from a distance"' : ''}>${escapeHtml(a[0])} ${Math.max(0, a[1] + foeBits(c, foeTarget(c), a[0]).reduce((t, b) => t + b[1], 0))}d (${a[2]}/${a[3]}${a[4] ? ', ' + escapeHtml(a[4]) : ''})</button>`).join('')}
+              </div>${(l => l.length ? `<p class="text-xs text-inkMuted">${l.join('<br>')}</p>` : '')([...new Set(c.attacks.map(a => { const b = foeBits(c, foeTarget(c), a[0]); return b.length ? `Dice for ${escapeHtml(a[0])}: usually ${a[1]}, ${b.map(([w, n]) => `${n > 0 ? '+' : '−'}${Math.abs(n)} ${w}`).join(', ')}` : ''; }).filter(Boolean))])}` : ''}
               ${isHero && !linked && c.attacks?.length ? `<div class="flex flex-wrap items-center gap-1.5 text-xs"><label class="font-semibold text-inkMuted">Attack <select class="ally-target rounded border border-bronze/60 bg-white px-1.5 py-1 text-ink">${foesUp.map(f => `<option value="${f.id}" ${f.targetId === c.id ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('') || '<option value="">No foes yet</option>'}</select></label>${c.attacks.map((a, i) => `<button data-id="${c.id}" data-attack="${i}" class="ally-attack px-2 py-1 rounded bg-forest text-parchment text-[11px] font-semibold disabled:opacity-40" ${foesUp.length ? '' : 'disabled'}>${escapeHtml(a[0])} ${a[1]}d (${a[2]}/${a[3]})</button>`).join('')}</div>` : ''}
               ${!isHero && live ? `<div class="flex flex-wrap items-center gap-2 text-xs"><button data-id="${c.id}" class="foe-show px-2 py-1 rounded border font-semibold ${c.shown ? 'bg-forest text-parchment border-forest' : 'bg-white border-bronze/60 text-ink'}" aria-pressed="${!!c.shown}">${c.shown ? '👁 Players can see it' : 'Hidden from players: show it'}</button>${c.shown ? `<label class="text-inkMuted">as <input data-id="${c.id}" class="foe-alias w-40 rounded border border-bronze/60 bg-white px-2 py-1 text-ink" maxlength="40" value="${escapeHtml(c.alias)}" placeholder="${escapeHtml(c.name)}" /></label>` : ''}</div>` : ''}
               ${c.notes ? `<div class="text-xs text-inkMuted italic">${escapeHtml(c.notes)}</div>` : ''}
@@ -2031,8 +2044,7 @@
           const hero = foe && foeTarget(foe);
           if (!hero) { showToast('Pick who it is attacking first.', 'error'); return; }
           const [name, dice, damage, injury] = foe.attacks[b.dataset.attack];
-          const close = foe.stance !== 'Rearward' && !(foe.stance === 'Volley' && fighting()) && !/bow/i.test(name); // stances only change close attacks
-          const bits = [close && hero.stance === 'Forward' && ['Forward', 1], close && hero.stance === 'Defensive' && ['Defensive', -1], foe.r?.lose && ['Shield Thrust', -foe.r.lose], surprised(foe) && !isVolley() && ['surprised', -1], state.ground.f && ['ground', state.ground.f], hero.r?.guard && ['protected', -hero.r.guard], foe.xd && ['extra', foe.xd]].filter(Boolean);
+          const bits = foeBits(foe, hero, name), close = foe.stance !== 'Rearward' && !isVolley() && !/bow/i.test(name);
           const mod = bits.reduce((t, b) => t + b[1], 0), stance = bits.length ? ` (${bits.map(([w, n]) => `${w}: ${n > 0 ? '+' : '−'}${Math.abs(n)}d`).join(', ')})` : '';
           if (close && hero.stance === 'Rearward') showToast(`${hero.name} is in Rearward, so normally only arrows and thrown weapons can reach them.`, 'error');
           const parry = Number(hero.r?.parry) || 0; if (hero.r?.guard) { hero.r.guard = 0; setTimeout(() => { saveState(); renderCombat(); }); } // it covers one attack
@@ -2045,7 +2057,7 @@
           rollOrAsk(state.realDice, (c.tn || 14) + (Number(foe.parry) || 0), Math.max(0, dice + mod), `${c.name}: ${name} vs ${foe.name}`, { weary: isWearyHero(c), miserable: isMiserableHero(c), foe: false, damage, injury });
         }));
         list.querySelectorAll('.foe-real').forEach(b => b.addEventListener('click', () => { const f = state.combatants.find(x => x.id === b.dataset.id); if (f) { f.real = !f.real; saveState(); renderCombat(); } }));
-        list.querySelectorAll('.foe-xd').forEach(i => i.addEventListener('change', () => { const f = state.combatants.find(x => x.id === i.dataset.id); if (f) { f.xd = Math.max(-6, Math.min(6, parseInt(i.value, 10) || 0)); saveState(); } }));
+        list.querySelectorAll('.foe-xd').forEach(i => i.addEventListener('change', () => { const f = state.combatants.find(x => x.id === i.dataset.id); if (f) { f.xd = Math.max(-6, Math.min(6, parseInt(i.value, 10) || 0)); saveState(); setTimeout(renderCombat); } }));
         list.querySelectorAll('.round-chip').forEach(b => b.addEventListener('click', () => { const c = state.combatants.find(x => x.id === b.dataset.id); if (!c) return; if (b.dataset.chip === 'kb') c.kb = 0; else if (b.dataset.chip === 'sur') c.sur = false; else during(c)[b.dataset.chip] = 0; saveState(); renderCombat(); }));
         list.querySelectorAll('.foe-armour').forEach(b => b.addEventListener('click', () => {
           const foe = state.combatants.find(x => x.id === b.dataset.id), inj = parseInt(b.form.elements.inj.value, 10); if (!foe || !inj) { showToast('Type the weapon’s Injury first.', 'error'); return; }
