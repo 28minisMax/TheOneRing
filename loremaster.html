@@ -516,7 +516,7 @@
                 <label class="font-semibold text-inkMuted">Armour dice<input name="armour" type="number" min="0" max="8" value="2" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label>
               </div>
               <fieldset><legend class="font-bold text-forest mb-1">Attacks <span class="font-normal text-inkMuted">Pick a weapon from the list and it fills in the rest.</span></legend><div id="own-attacks" class="space-y-2"></div><button type="button" id="own-more" class="mt-2 px-2.5 py-1.5 rounded border border-bronze bg-white text-forest font-bold">Add another attack</button></fieldset>
-              <div><label class="block font-semibold text-inkMuted">Fell Abilities and notes<input name="notes" maxlength="300" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label><div id="own-chips" class="flex flex-wrap gap-1 mt-1.5"></div></div>
+              <div><label class="block font-semibold text-inkMuted">Fell Abilities and notes<input name="notes" maxlength="300" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label><p class="text-inkMuted mt-1.5">Tap an ability to add it and see what it does. Tap it again to take it off.</p><div id="own-chips" class="flex flex-wrap gap-1 mt-1.5"></div><ul id="own-abil" class="mt-2 space-y-1"></ul><details id="own-all" class="mt-2"><summary class="cursor-pointer font-semibold text-forest">What do they all do?</summary><dl class="mt-1.5 space-y-1.5"></dl></details></div>
               <label class="block font-semibold text-inkMuted">Its story, for your eyes only<textarea name="lore" rows="3" maxlength="1500" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal"></textarea></label>
               <div class="flex flex-wrap items-center gap-3"><label data-fightonly class="flex items-center gap-1.5 font-semibold">How many <input name="n" type="number" min="1" max="12" value="1" class="w-16 rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-center" /></label><label data-fightonly class="flex items-center gap-1.5 font-semibold"><input name="keep" type="checkbox" class="accent-forest w-4 h-4" /> Save in My foes for next time</label><button id="own-go" class="px-4 py-2 rounded bg-crimson text-white font-bold">Add to the fight</button><button type="button" id="own-cancel" class="hidden px-3 py-2 rounded border border-bronze bg-white text-forest font-bold">Cancel</button><button type="button" id="own-forget" class="hidden px-2.5 py-1.5 rounded border border-crimson/60 text-crimson font-bold">Delete from My foes</button></div>
             </form>
@@ -1192,7 +1192,7 @@
         const t = v => typeof v === 'string' ? v : v === undefined || v === null || typeof v === 'object' ? '' : String(v), list = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [], id = (v, p) => /^[\w-]{1,40}$/.test(v) ? v : campId(p);
         const ticks = v => list(v).slice(0, 60).map(x => ({ t: t(x.t), done: !!x.done }));
         for (const k of Object.keys(o.big)) o.big[k] = t(c.big?.[k]);
-        o.people = list(c.people).map(p => ({ id: id(p.id, 'p'), name: t(p.name), want: t(p.want), quirk: t(p.quirk) }));
+        o.people = list(c.people).map(p => ({ id: id(p.id, 'p'), name: t(p.name), want: t(p.want), quirk: t(p.quirk), tough: ['1', '2', '3'].includes(p.tough) ? p.tough : '1' }));
         o.places = list(c.places).map(p => ({ id: id(p.id, 'l'), name: t(p.name), note: t(p.note) }));
         o.threads = list(c.threads).map(p => ({ id: id(p.id, 't'), t: t(p.t), state: ['open', 'hot', 'done'].includes(p.state) ? p.state : 'open' }));
         o.sessions = list(c.sessions).map((s, i) => ({ ...newSession(Number(s.n) || i + 1), id: id(s.id, 's'), title: t(s.title), date: /^\d{4}-\d\d-\d\d$/.test(s.date) ? s.date : '', done: !!s.done, open: t(s.open), scenes: ticks(s.scenes), secrets: ticks(s.secrets), who: (Array.isArray(s.who) ? s.who : []).filter(x => o.people.some(p => p.id === x)), hero: t(s.hero), moment: t(s.moment), recap: t(s.recap), promises: t(s.promises), next: t(s.next),
@@ -2156,7 +2156,7 @@
                     🎲 Roll
                   </button></div>`)}
               ${!isHero && live ? `<div class="flex flex-wrap items-center gap-2 text-xs"><button data-id="${c.id}" class="foe-show px-2 py-1 rounded border font-semibold ${c.shown ? 'bg-forest text-parchment border-forest' : 'bg-white border-bronze/60 text-ink'}" aria-pressed="${!!c.shown}">${c.shown ? '👁 Players can see it' : 'Hidden from players: show it'}</button>${c.shown ? `<label class="text-inkMuted">as <input data-id="${c.id}" class="foe-alias w-40 rounded border border-bronze/60 bg-white px-2 py-1 text-ink" maxlength="40" value="${escapeHtml(c.alias)}" placeholder="${escapeHtml(c.name)}" /></label>` : ''}</div>` : ''}
-              ${!c.notes ? '' : isHero ? `<div class="text-xs text-inkMuted italic">${escapeHtml(c.notes)}</div>` : abilNotes(c)}${isHero ? '' : storyOf(c)}
+              ${!c.notes ? '' : isHero ? `<div class="text-xs text-inkMuted italic">${escapeHtml(c.notes)}</div>` : abilNotes(c)}${storyOf(c)}
             </div>
           `;
         }).join('');
@@ -2287,13 +2287,21 @@
       const WEAPONS = { Scimitar: [3, 16, ''], Sword: [4, 16, ''], 'Short Sword': [3, 16, ''], Spear: [3, 14, 'Pierce'], Axe: [5, 18, 'Break Shield'], Club: [6, 16, 'Break Shield'], Cudgel: [3, 12, ''], Knife: [2, 14, ''], Bow: [3, 14, 'Pierce'], Bite: [3, 14, 'Pierce'], Claws: [3, 14, 'Seize'], Crush: [6, 12, 'Seize'] };
       const ABILITIES = Object.keys(ABIL).filter(k => k !== 'Howl of Triumph' && k !== 'Poison').map(k => k === 'Hatred' ? 'Hatred (Dwarves)' : k);
       document.getElementById('own-chips').innerHTML = ABILITIES.map(a => `<button type="button" data-ability="${a}" class="px-2 py-1 rounded-full border border-bronze/60 bg-white text-ink">${a}</button>`).join('');
+      // what the chosen abilities do, kept in step with the notes box
+      function ownAbil() {
+        const f = ownFoe.elements, w = f.resolveLabel.value, name = t => Object.keys(ABIL).find(k => can({ notes: t }, k)), got = f.notes.value.split(' · ')[0].split(',').map(x => x.trim()).filter(name), row = (t, k) => `<strong class="text-crimson">${escapeHtml(t)}</strong>: ${abilText(k, w)}`;
+        document.querySelectorAll('#own-chips [data-ability]').forEach(b => { const k = name(b.dataset.ability), on = got.some(t => name(t) === k || (/poison/i.test(t) && /poison/i.test(k))); b.setAttribute('aria-pressed', on); b.title = abilText(k, w); ['bg-bronze', 'text-forest', 'font-bold'].forEach(c => b.classList.toggle(c, on)); ['bg-white', 'text-ink'].forEach(c => b.classList.toggle(c, !on)); });
+        document.getElementById('own-abil').innerHTML = got.map(t => `<li class="rounded bg-white/70 border border-bronze/40 px-2 py-1.5">${row(t, name(t))}</li>`).join('');
+        document.querySelector('#own-all dl').innerHTML = ABILITIES.map(t => `<div>${row(t, name(t))}</div>`).join('');
+      }
+      ownFoe.addEventListener('input', e => { if (e.target.name === 'notes' || e.target.name === 'resolveLabel') ownAbil(); });
       function ownRow(a = ['', 3, '', '', '']) {
         const d = document.createElement('div'); d.className = 'grid grid-cols-4 md:grid-cols-[2fr_1fr_1fr_1fr_1.4fr_auto] gap-2 items-end rounded bg-parchmentDark/50 p-2';
         const c = 'w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal', l = 'font-semibold text-inkMuted';
         d.innerHTML = `<label class="${l} col-span-4 md:col-span-1">Weapon<input data-a="0" list="own-weapons" maxlength="40" placeholder="Pick one or type your own" class="${c}" /></label><label class="${l}">Dice<input data-a="1" type="number" min="0" max="8" class="${c}" /></label><label class="${l}">Damage<input data-a="2" type="number" min="0" max="20" class="${c}" /></label><label class="${l}">Injury<input data-a="3" type="number" min="0" max="24" class="${c}" /></label><label class="${l} col-span-3 md:col-span-1">Special<select data-a="4" class="${c}"><option value="">None</option><option>Pierce</option><option>Break Shield</option><option>Seize</option></select></label><button type="button" data-drop aria-label="Remove this attack" class="h-9 w-8 font-bold text-inkMuted hover:text-crimson">✕</button>`;
         d.querySelectorAll('[data-a]').forEach(i => { i.value = a[i.dataset.a]; }); ownRows.append(d);
       }
-      const fillOwn = p => { for (const k of ['level', 'endurance', 'might', 'resolve', 'resolveLabel', 'parry', 'armour']) ownFoe.elements[k].value = p[k]; ownFoe.elements.large.value = p.large ? '1' : ''; ownFoe.elements.notes.value = p.notes || ''; ownFoe.elements.lore.value = p.lore || ''; ownRows.innerHTML = ''; (p.attacks.length ? p.attacks : [['', 3, '', '', '']]).forEach(ownRow); };
+      const fillOwn = p => { for (const k of ['level', 'endurance', 'might', 'resolve', 'resolveLabel', 'parry', 'armour']) ownFoe.elements[k].value = p[k]; ownFoe.elements.large.value = p.large ? '1' : ''; ownFoe.elements.notes.value = p.notes || ''; ownFoe.elements.lore.value = p.lore || ''; ownAbil(); ownRows.innerHTML = ''; (p.attacks.length ? p.attacks : [['', 3, '', '', '']]).forEach(ownRow); };
       function typical(l, large) { // read off the pattern of the book's own foes
         return { level: l, endurance: large ? Math.max(40, l * 8) : l * 4, might: large ? 2 : 1, resolve: l, resolveLabel: ownFoe.elements.resolveLabel.value, parry: large ? 0 : l >= 5 ? 2 : l >= 3 ? 1 : 0, armour: l <= 2 ? 1 : l <= 4 ? 2 : 3, large, notes: ownFoe.elements.notes.value, lore: ownFoe.elements.lore.value,
           attacks: large ? [['Club', 3, 6, 16, 'Break Shield'], ['Crush', 2, 6, 12, 'Seize']] : [['Sword', 3, l >= 6 ? 5 : l >= 4 ? 4 : 3, 16, ''], ['Spear', 2, l >= 6 ? 5 : l >= 4 ? 4 : 3, 14, 'Pierce']] };
@@ -2315,7 +2323,7 @@
         ownHome(true); const p = foeOf(key); ownEdit = p && !copy ? key : ''; ownFight = fight; ownFoe.elements.from.value = p && Object.hasOwn(state.myFoes, key) ? key : ''; fillOwn(p || { level: 3, endurance: 12, might: 1, resolve: 3, resolveLabel: 'Hate', parry: 0, armour: 2, notes: '', attacks: [] });
         ownFoe.elements.name.value = p ? copy ? `${p.name} copy` : p.name : ''; ownFoe.classList.remove('hidden'); foeHost.classList.remove('hidden'); foeNew.classList.add('hidden'); document.getElementById('own-forget').classList.add('hidden'); foeHost.scrollIntoView({ block: 'start' }); ownFoe.elements.name.focus({ preventScroll: true });
       }
-      const storyOf = p => p.lore ? `<details class="mt-1 text-xs"><summary class="cursor-pointer text-forest font-semibold">Its story</summary><p class="mt-1 whitespace-pre-line text-ink">${escapeHtml(p.lore)}</p></details>` : '';
+      const storyOf = p => p.lore ? `<details class="mt-1 text-xs"><summary class="cursor-pointer text-forest font-semibold">${p.pid ? 'About them' : 'Its story'}</summary><p class="mt-1 whitespace-pre-line text-ink">${escapeHtml(p.lore)}</p></details>` : '';
       function shutFoe() { foeHost.classList.add('hidden'); foeNew.classList.remove('hidden'); ownEdit = ''; ownFight = null; }
       function renderMyFoes() {
         const B = 'px-2.5 py-1 rounded border border-bronze bg-white text-forest font-bold';
@@ -2403,7 +2411,10 @@
       document.getElementById('own-box').addEventListener('click', e => { const m = e.target.closest('[data-own]'); if (m) ownMode(m.dataset.own); });
       ownFoe.addEventListener('click', e => {
         const t = e.target, a = t.closest('[data-ability]');
-        if (a) { const n = ownFoe.elements.notes, list = n.value.split(',').map(x => x.trim()).filter(Boolean); n.value = (list.includes(a.dataset.ability) ? list.filter(x => x !== a.dataset.ability) : [...list, a.dataset.ability]).join(', '); }
+        if (a) {
+          const n = ownFoe.elements.notes, [head, ...rest] = n.value.split(' · '), k = Object.keys(ABIL).find(x => can({ notes: a.dataset.ability }, x)), list = head.split(',').map(x => x.trim()).filter(Boolean), less = list.filter(x => !can({ notes: x }, k));
+          n.value = [(less.length < list.length ? less : [...list, a.dataset.ability]).join(', '), ...rest].filter(Boolean).join(' · '); ownAbil();
+        }
         if (t.closest('[data-drop]')) t.closest('.grid').remove();
         if (t.id === 'own-more') ownRow(); if (t.id === 'own-typical') fillOwn(typical(Math.max(1, Math.min(12, Number(ownFoe.elements.level.value) || 3)), !!ownFoe.elements.large.value));
         if (t.id === 'own-forget') { const k = ownFoe.elements.from.value; if (Object.hasOwn(state.myFoes, k)) dropFoe(k); }
@@ -3466,7 +3477,7 @@
               ${area('s.promises', 'What I promised or made up', s.promises, 'The blacksmith is called Tolman. He owes them a favour.')}${area('s.next', 'What the villain does next. This opens your next session’s page.', s.next, 'Now warned, he moves the prisoners north')}</div>
             <div class="flex flex-wrap gap-2 border-t border-bronze/40 pt-3"><button type="button" data-ca="done" class="${CB}">${s.done ? 'Mark as not played' : 'Mark as played'}</button><button type="button" data-ca="new" class="${CG}">Plan the next session</button><button type="button" data-ca="delsession" class="ml-auto px-2.5 py-1.5 rounded border border-crimson/60 text-crimson font-bold">Delete this session</button></div>
           </div>`;
-        const people = card('People', 'A name, what they want, and one thing to play up.', `${c.people.map(p => `<div class="rounded border border-bronze/50 bg-white/70 p-2 space-y-1.5"><div class="flex gap-1"><input data-cp="people.${p.id}.name" value="${e(p.name)}" aria-label="Name" placeholder="Name" class="${CI} font-semibold" />${x(`del.people.${p.id}`, p.name)}</div><input data-cp="people.${p.id}.want" value="${e(p.want)}" aria-label="What they want" placeholder="Wants…" class="${CI}" /><input data-cp="people.${p.id}.quirk" value="${e(p.quirk)}" aria-label="Quirk" placeholder="Never looks at you directly" class="${CI}" /></div>`).join('')}<button type="button" data-ca="add.people" class="${CB}">Add a person</button>`);
+        const people = card('People', 'A name, what they want, and one thing to play up.', `${c.people.map(p => `<div class="rounded border border-bronze/50 bg-white/70 p-2 space-y-1.5"><div class="flex gap-1"><input data-cp="people.${p.id}.name" value="${e(p.name)}" aria-label="Name" placeholder="Name" class="${CI} font-semibold" />${x(`del.people.${p.id}`, p.name)}</div><input data-cp="people.${p.id}.want" value="${e(p.want)}" aria-label="What they want" placeholder="Wants…" class="${CI}" /><input data-cp="people.${p.id}.quirk" value="${e(p.quirk)}" aria-label="Quirk" placeholder="Never looks at you directly" class="${CI}" /><div class="flex flex-wrap items-center gap-1.5 pt-0.5"><span class="font-semibold text-inkMuted">In a fight:</span><select data-cp="people.${p.id}.tough" aria-label="How good in a fight" class="rounded border border-bronze/60 bg-white px-1.5 py-1">${['Ordinary person', 'Trained fighter', 'Dangerous'].map((t, n) => `<option value="${n + 1}" ${String(n + 1) === p.tough ? 'selected' : ''}>${t}</option>`).join('')}</select><button type="button" data-ca="scrap.${p.id}.foe" class="px-2.5 py-1 rounded bg-crimson text-white font-bold">Foe</button><button type="button" data-ca="scrap.${p.id}.ally" class="px-2.5 py-1 rounded bg-forest text-parchment font-bold">Ally</button></div></div>`).join('')}<button type="button" data-ca="add.people" class="${CB}">Add a person</button>`);
         const T = { open: ['Open', 'bg-white border-bronze/60 text-ink'], hot: ['Active', 'bg-bronze border-bronze text-forest'], done: ['Finished', 'bg-forest/10 border-forest/30 text-inkMuted'] };
         const threads = card('Loose threads', 'Tap the label to change it.', `${[...c.threads].sort((a, b) => ['hot', 'open', 'done'].indexOf(a.state) - ['hot', 'open', 'done'].indexOf(b.state)).map(t => `<div class="flex items-center gap-1.5"><button type="button" data-ca="thread.${t.id}" class="shrink-0 w-[68px] py-1 rounded-full border font-semibold ${T[t.state][1]}">${T[t.state][0]}</button><input data-cp="threads.${t.id}.t" value="${e(t.t)}" aria-label="Thread" class="${CI} ${t.state === 'done' ? 'line-through text-inkMuted' : ''}" />${x(`del.threads.${t.id}`, t.t)}</div>`).join('')}<form data-cadd="threads" class="flex gap-2"><input name="t" aria-label="New thread" placeholder="Who stole the map?" autocomplete="off" class="${CI}" /><button class="${CB}">Add</button></form>`);
         const hexes = Object.entries(state.me.edits).filter(([, h]) => h.name || h.note);
@@ -3497,6 +3508,21 @@
         if (t.dataset.cfoe && t.value) { const f = campNow().fights[t.dataset.cfoe], q = f.foes.find(x => x.key === t.value); if (q) q.n = Math.min(12, q.n + 1); else f.foes.push({ key: t.value, n: 1 }); campDo(); return; }
         if (/^(s\.title|s\.hero|big\.(name|when)|people\.\w+\.\w+)$/.test(t.dataset.cp || '')) campSoon(); // headings and lists that repeat this text
       });
+      // A person from the campaign joins the fight, on either side. Foes follow the book's Ruffians and Southerners: they fight with Resolve
+      const SCRAP = {
+        foe: { 1: { level: 2, endurance: 8, resolve: 2, parry: 0, armour: 0, notes: 'Craven', attacks: [['Cudgel', 2, 3, 12, '']] }, 2: { level: 4, endurance: 16, resolve: 4, parry: 1, armour: 2, notes: '', attacks: [['Sword', 3, 4, 16, ''], ['Short Spear', 2, 3, 14, 'Pierce']] }, 3: { level: 6, endurance: 24, resolve: 6, parry: 2, armour: 3, notes: 'Fierce Folk', attacks: [['Sword', 3, 5, 16, ''], ['Spear', 3, 4, 14, 'Pierce']] } },
+        ally: { 1: { endurance: 16, load: 3, resolve: 6, parry: 12, tn: 16, armour: 0, attacks: [['Cudgel', 1, 3, 12, '']] }, 2: { endurance: 24, load: 8, resolve: 10, parry: 15, tn: 14, armour: 2, attacks: [['Sword', 3, 4, 16, '']] }, 3: { endurance: 30, load: 12, resolve: 12, parry: 17, tn: 13, armour: 3, attacks: [['Sword', 4, 5, 16, '']] } }
+      };
+      function scrap(p, side) {
+        if (!p) return; const name = p.name.trim() || 'Somebody', foe = side === 'foe', was = state.combatants.find(c => c.pid === p.id && c.endurance > 0);
+        if (was && (was.side !== 'Hero') === foe) { goTab('combat'); showToast(`${name} is already in the fight as ${foe ? 'a foe' : 'an ally'}.`, 'error'); return; }
+        fightMark(`${name} joining the fight`); const b = structuredClone(SCRAP[side][p.tough] || SCRAP[side][1]), lore = [p.want.trim() && `Wants: ${p.want.trim()}`, p.quirk.trim() && `Quirk: ${p.quirk.trim()}`].filter(Boolean).join('\n');
+        if (was) state.combatants = state.combatants.filter(c => c !== was); // they have changed sides, and keep the harm they have taken
+        if (foe) addFoes({ ...cleanFoe({ ...b, name, might: 1, resolveLabel: 'Resolve', lore }), pid: p.id });
+        else state.combatants.push(arrive({ ...b, id: combatId(), pid: p.id, name, side: 'Hero', stance: 'Open', maxEndurance: b.endurance, might: 1, level: 0, resolveLabel: 'Hate', wounded: false, lore, notes: b.armour ? `Protection ${b.armour}d` : '' }));
+        const now = state.combatants.at(-1); if (was) { now.endurance = Math.max(1, now.maxEndurance - Math.max(0, was.maxEndurance - was.endurance)); state.combatants.forEach(c => { if (c.targetId === was.id) c.targetId = ''; if (c.pick === was.id) c.pick = ''; }); }
+        saveState(); renderCombat(); goTab('combat'); showToast(`${name} ${was ? 'changes sides' : foe ? 'is now a foe' : 'joins the heroes'}.${foe ? ' Attacking someone who isn’t a servant of the Shadow may be a Misdeed (p. 138).' : ''}`);
+      }
       campBox.addEventListener('submit', e => {
         e.preventDefault(); const k = e.target.dataset.cadd, v = e.target.elements.t.value.trim(); if (!v) return;
         if (k === 'threads') state.camp.threads.push({ id: campId('t'), t: v, state: 'open' }); else campNow()[k].push({ t: v, done: false });
@@ -3512,9 +3538,10 @@
           const last = c.sessions.at(-1), carry = last ? last.secrets.filter(x => !x.done && x.t).map(x => ({ t: x.t, done: false })) : [], q = newSession((last?.n || 0) + 1, last?.next || '', carry);
           c.sessions.push(q); c.cur = q.id; campBigOpen = campBigOpen ?? false; campDo(carry.length ? `Session ${q.n}: ${carry.length} unfound secret${carry.length > 1 ? 's' : ''} carried over.` : ''); campBox.querySelector('[data-cp="s.title"]').focus();
         }
+        if (a === 'scrap') { scrap(c.people.find(x => x.id === k), n); return; }
         if (a === 'who') { s.who = s.who.includes(k) ? s.who.filter(x => x !== k) : [...s.who, k]; campDo(); }
         if (a === 'thread') { const t = c.threads.find(x => x.id === k); t.state = { open: 'hot', hot: 'done', done: 'open' }[t.state]; campDo(); }
-        if (a === 'add') { const o = { id: campId('x'), name: '', ...(k === 'people' ? { want: '', quirk: '' } : { note: '' }) }; c[k].push(o); campDo(); campBox.querySelector(`[data-cp="${k}.${o.id}.name"]`).focus(); }
+        if (a === 'add') { const o = { id: campId('x'), name: '', ...(k === 'people' ? { want: '', quirk: '', tough: '1' } : { note: '' }) }; c[k].push(o); campDo(); campBox.querySelector(`[data-cp="${k}.${o.id}.name"]`).focus(); }
         if (a === 'del' || a === 'delfight' || a === 'delsession') {
           const was = JSON.stringify(c);
           if (a === 'delfight') s.fights.splice(+k, 1); else if (a === 'delsession') { c.sessions = c.sessions.filter(x => x !== s); c.cur = c.sessions.at(-1)?.id || ''; }
