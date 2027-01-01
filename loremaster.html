@@ -1994,7 +1994,7 @@
                 </div>
               </div>`}
               ${isHero && !linked ? '</details>' : ''}
-              ${isHero ? '' : `<form data-id="${c.id}" class="foe-damage flex flex-wrap items-center gap-1.5 text-xs"><label class="font-semibold text-inkMuted">Damage dealt <input name="n" type="number" min="1" max="200" inputmode="numeric" class="w-16 rounded border border-bronze/60 bg-white px-2 py-1 text-ink text-center font-bold" /></label><button class="px-3 py-1 rounded bg-forest text-parchment font-bold">Take off</button><label class="font-semibold text-inkMuted ml-2">Injury <input name="inj" type="number" min="1" max="30" inputmode="numeric" class="w-14 rounded border border-bronze/60 bg-white px-2 py-1 text-ink text-center font-bold" /></label><button type="button" data-id="${c.id}" class="foe-armour px-3 py-1 rounded border border-bronze bg-white text-forest font-bold">Armour roll</button></form>`}
+              ${isHero ? '' : `<form data-id="${c.id}" class="foe-damage flex flex-wrap items-center gap-1.5 text-xs"><label class="font-semibold text-inkMuted">Damage dealt <input name="n" type="number" min="1" max="200" inputmode="numeric" class="w-16 rounded border border-bronze/60 bg-white px-2 py-1 text-ink text-center font-bold" /></label><button class="px-3 py-1 rounded bg-forest text-parchment font-bold">Take off</button><label class="font-semibold text-inkMuted ml-2">Injury <input name="inj" type="number" min="1" max="30" inputmode="numeric" class="w-14 rounded border border-bronze/60 bg-white px-2 py-1 text-ink text-center font-bold" /></label><button type="button" data-id="${c.id}" class="foe-armour px-3 py-1 rounded border border-bronze bg-white text-forest font-bold" title="A Piercing Blow is a 10 or ᚠ on the hero’s Feat die">Armour roll</button><span class="text-inkMuted">only for a Piercing Blow (10 or ᚠ)</span></form>`}
 
               ${!isHero && c.attacks?.length ? `<div class="flex flex-wrap items-center gap-1.5 text-xs">
                 <label class="font-semibold text-inkMuted">Attack <select data-id="${c.id}" class="foe-target rounded border border-bronze/60 bg-white px-1.5 py-1 text-ink" ${heroes.length ? '' : 'disabled'}>${heroes.length > 1 ? '<option value="">Nobody yet</option>' : ''}${heroes.map(h => `<option value="${h.id}" ${foeTarget(c) === h ? 'selected' : ''}>${escapeHtml(h.name)}${playerOf(h) ? ` (${escapeHtml(playerOf(h))})` : ''}${fighting() && !isVolley() ? `: ${h.stance}` : ''}</option>`).join('') || '<option>No heroes yet</option>'}</select></label>
@@ -3626,6 +3626,12 @@
       });
 
       // ---- messages from players
+      // a hero with nobody on them may go after a foe that is standing back. It is then in the fight with them, and can't shoot
+      function drawIn(mine, id) {
+        const f = state.combatants.find(x => x.id === id && x.side === 'Adversary'); if (!f || !mine || f.stance !== 'Rearward' || f.endurance <= 0 || !fighting() || isVolley() || !CLOSE.includes(mine.stance)) return;
+        if (foesAlive().some(x => x.targetId === mine.id && CLOSE.includes(x.stance))) return;
+        f.targetId = mine.id; f.stance = mine.stance; saveState(); renderCombat(); showToast(`${mine.name} went for ${f.name}, so it is now fighting them hand to hand.`);
+      }
       function liveMail(data) {
         const list = Object.entries(data).filter(([id, m]) => m && !liveSeen.has(id)).sort((a, b) => a[1].t - b[1].t);
         for (const [id, m] of list) {
@@ -3636,7 +3642,7 @@
           if (m.k === 'council') { councilResult(hero, d); mailDone(id); continue; }
           const mine = state.combatants.find(x => x.heroId === hero.id);
           if (m.k === 'task') { applyTask(hero, d); markActed(mine, d.f); mailDone(id); continue; }
-          if (m.k === 'acted') { if (d.how === 'miss') { const f = state.combatants.find(x => x.id === d.foe); showToast(`${heroLabel(hero)} missed${f ? ` ${f.name}` : ''}.`); } if (d.how === 'task') showToast(`${heroLabel(hero)}’s combat task failed.`); markActed(mine, d.f); mailDone(id); continue; }
+          if (m.k === 'acted') { if (d.how === 'miss') { if (!d.f || d.f === live.fight) drawIn(mine, d.foe); const f = state.combatants.find(x => x.id === d.foe); showToast(`${heroLabel(hero)} missed${f ? ` ${f.name}` : ''}.`); } if (d.how === 'task') showToast(`${heroLabel(hero)}’s combat task failed.`); markActed(mine, d.f); mailDone(id); continue; }
           if (m.k === 'did') { markActed(mine, d.f); liveReq.push({ id, k: 'did', hero, d: { t: String(d.t || '').slice(0, 120) } }); continue; }
           if (m.k === 'pick') { // who a player has chosen to fight. A foe nobody has claimed is theirs (p. 97)
             const f = state.combatants.find(x => x.id === d.foe && x.side === 'Adversary'); if (mine && fighting() && !isVolley()) {
@@ -3656,7 +3662,7 @@
           if (m.k === 'edited') { const w = (Array.isArray(d.w) ? d.w : []).map(x => String(x).slice(0, 40)).slice(0, 30).join(', '); sheetLog = [`${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} ${heroLabel(hero)} used Edit my hero: ${w}`, ...sheetLog].slice(0, 30); renderLog(); showToast(`${heroLabel(hero)} edited their hero: ${w}.`); mailDone(id); continue; }
           if (m.k === 'took') { showToast(`${heroLabel(hero)} ${d.ok ? 'took' : 'left'} ${String(d.n || 'it').slice(0, 60)}.`); mailDone(id); continue; }
           if (m.k === 'ambres') { if (state.amb && mine && !fighting() && d.id === state.amb.id) { state.amb.r[mine.id] = [0, 1, 2].includes(d.ok) ? d.ok : 0; saveState(); renderRound(); showToast(`${heroLabel(hero)} ${d.ok === 1 ? 'passed' : d.ok === 2 ? 'isn’t taking part' : 'failed'}.`); } mailDone(id); continue; }
-          if (m.k === 'dmg') markActed(mine, d.f);
+          if (m.k === 'dmg') { if (!d.f || d.f === live.fight) drawIn(mine, d.foe); markActed(mine, d.f); }
           if (m.k === 'kb') { const c = state.combatants.find(x => x.heroId === hero.id); if (c) { c.kb = 2; saveState(); renderCombat(); } mailDone(id); continue; }
           if (m.k === 'out') { showToast(`${heroLabel(hero)} ${d.dying ? 'is down and dying' : d.wound ? 'is Wounded' : 'is at 0 Endurance'}.`, 'error'); mailDone(id); continue; }
           if (m.k === 'wquiet') { showToast(`${heroLabel(hero)}’s whisper went unnoticed.`); mailDone(id); continue; }
@@ -3697,8 +3703,8 @@
           const n = `<strong>${escapeHtml(r.hero ? heroLabel(r.hero) : r.who || '')}</strong>`; let h = '';
           if (r.k === 'dmg') {
             const foe = state.combatants.find(c => c.id === r.d.foe), dmg = Math.max(0, Math.min(200, Number(r.d.d) || 0)), inj = Math.max(0, Number(r.d.i) || 0);
-            h = foe ? `<p>${n} hits <strong>${escapeHtml(foe.name)}</strong> with ${escapeHtml(r.d.w)}.${inj ? ` <strong class="text-crimson">Piercing Blow</strong>, Injury ${inj}.` : ''}${Number(r.d.fend) ? ` Fend Off: +${Number(r.d.fend)} Parry this round.` : ''}${r.d.thrust ? ' Shield Thrust.' : ''}</p>${r.armour === 'ask' ? `<div class="rounded border border-bronze/60 bg-bronze/10 p-2 space-y-1.5"><p>Roll its armour: <strong>${diceWords(foe.armour || 0)}</strong>. Needs <strong>${inj}</strong> or more.${isWearyHero(foe) || foe.r?.weary ? ' <strong class="text-crimson">Weary: 1, 2 and 3 count as 0.</strong>' : ''} An Eye always holds.</p><div class="flex gap-1.5">${btn('held', 'It held')}${btn('failed', 'It failed')}</div></div>` : r.armour ? `<p class="font-bold ${r.armour === 'held' ? 'text-forest' : 'text-crimson'}">${r.armour === 'held' ? 'Its armour held.' : r.armour === 'cut' ? 'Wounded.' : 'Its armour failed.'}</p>` : ''}
-              <div class="flex flex-wrap items-center gap-1.5"><label>Damage <input data-dmg type="number" min="0" max="200" value="${dmg}" class="w-14 rounded border border-bronze/60 px-1 py-1 text-center font-bold" /></label>${btn('dmg', 'Accept', go)}${inj && !r.armour ? btn('armour', `Armour ${foe.armour || 0}d vs ${inj}`) : ''}${r.armour === 'failed' ? btn('cut', 'Wound it', 'bg-crimson text-white') : ''}${btn('no', 'Dismiss')}</div>` : `<p>${n} hit a foe that is gone.</p>${btn('no', 'Dismiss')}`;
+            h = foe ? `<p>${n} hits <strong>${escapeHtml(foe.name)}</strong> with ${escapeHtml(r.d.w)}.${inj ? ` <strong class="text-crimson">Piercing Blow</strong>, Injury ${inj}: it rolls its armour or takes a Wound.` : ''}${Number(r.d.fend) ? ` Fend Off: +${Number(r.d.fend)} Parry this round.` : ''}${r.d.thrust ? ' Shield Thrust.' : ''}</p>${r.armour === 'ask' ? `<div class="rounded border border-bronze/60 bg-bronze/10 p-2 space-y-1.5"><p>Roll its armour: <strong>${diceWords(foe.armour || 0)}</strong>. Needs <strong>${inj}</strong> or more.${isWearyHero(foe) || foe.r?.weary ? ' <strong class="text-crimson">Weary: 1, 2 and 3 count as 0.</strong>' : ''} An Eye always holds.</p><div class="flex gap-1.5">${btn('held', 'It held')}${btn('failed', 'It failed')}</div></div>` : r.armour ? `<p class="font-bold ${r.armour === 'held' ? 'text-forest' : 'text-crimson'}">${r.armour === 'held' ? 'Its armour held.' : r.armour === 'cut' ? 'Wounded.' : 'Its armour failed.'}</p>` : ''}
+              <div class="flex flex-wrap items-center gap-1.5"><label>Damage <input data-dmg type="number" min="0" max="200" value="${dmg}" class="w-14 rounded border border-bronze/60 px-1 py-1 text-center font-bold" /></label>${inj && !r.armour ? btn('armour', `Roll its armour: ${foe.armour || 0}d vs ${inj}`, 'bg-crimson text-white') : ''}${r.armour === 'failed' ? btn('cut', 'Wound it', 'bg-crimson text-white') : ''}${inj && (!r.armour || r.armour === 'failed') ? btn('dmg', 'Damage only') : r.armour === 'ask' ? '' : btn('dmg', 'Accept', go)}${btn('no', 'Dismiss')}</div>${inj ? '' : `<p class="text-inkMuted">Not a Piercing Blow, so no armour roll.${Number(r.d.j) ? ` ${btn('pierced', 'It was: 10 or ᚠ')}` : ''}</p>`}` : `<p>${n} hit a foe that is gone.</p>${btn('no', 'Dismiss')}`;
           }
           if (r.k === 'wask') h = `<p>${n} wants to whisper to <strong>${escapeHtml(r.d.to)}</strong>.</p><div class="flex flex-wrap items-center gap-1.5">
               <select data-wskill aria-label="Skill" class="rounded border border-bronze/60 bg-white px-1 py-1">${['stealth', 'riddle', ...Object.keys(HERO_SKILLS).filter(k => !['stealth', 'riddle'].includes(k))].map(k => `<option value="${k}">${HERO_SKILLS[k]}</option>`).join('')}</select>
@@ -3722,6 +3728,7 @@
           if (r.d.thrust) { if (Number(r.hero?.strength) > (foe.level || 0)) during(foe).lose = 1; else showToast(`${foe.name} is too strong for a Shield Thrust.`, 'error'); }
           if (foe.endurance > 0 || !r.armour) dealDamage(foe, n); else { saveState(); renderCombat(); }
         } }
+        if (a === 'pierced') { r.d.d = parseInt(card.querySelector('[data-dmg]').value, 10) || 0; r.d.i = Math.max(1, Math.min(40, Number(r.d.j) || 1)); renderReq(); return; }
         if (a === 'held' || a === 'failed') { r.d.d = parseInt(card.querySelector('[data-dmg]').value, 10) || 0; r.armour = a; renderReq(); return; }
         if (a === 'cut') { const foe = state.combatants.find(c => c.id === r.d.foe); r.d.d = parseInt(card.querySelector('[data-dmg]').value, 10) || 0; if (foe) woundFoe(foe); r.armour = 'cut'; renderReq(); return; }
         if (a === 'armour') { const foe = state.combatants.find(c => c.id === r.d.foe); r.d.d = parseInt(card.querySelector('[data-dmg]').value, 10) || 0; r.armour = usesReal(foe) ? 'ask' : performRoll(Number(r.d.i), foe.armour || 0, `${foe.name}: Protection against Injury ${r.d.i}`, { weary: isWearyHero(foe) || !!foe.r?.weary, miserable: false, foe: true }) ? 'held' : 'failed'; renderReq(); return; }
