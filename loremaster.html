@@ -1629,6 +1629,7 @@
           : s.fail.length ? `<strong>They’ve been spotted</strong>, because of ${f}. The fight starts as normal.` : w ? `Everyone taking part must pass. Still to roll: ${w}. If you start now, the ambush fails.` : s.works ? '<strong>The ambush works.</strong> The foes get no volley and lose 1d in round 1. Heroes still get theirs.' : 'Nobody is taking part, so nobody is surprised.';
         return o + `<span id="amb-says" class="basis-full">${says}</span>`;
       }
+      let turnWas = '';
       function renderTurn() {
         const box = document.getElementById('turn-box'), t = turnNow(), e = escapeHtml, names = l => l.map(c => e(turnName(c))).join(', ');
         const chip = c => { const d = hasActed(c), n = turnsOf(c), k = c.r?.acted || 0, now = !d && ((t.s === 'heroes' && t.up.includes(c)) || (t.s === 'foes' && t.fl[0] === c)); return `<button type="button" data-acted="${e(c.id)}" aria-pressed="${d}" class="px-2.5 py-1.5 rounded border text-xs font-semibold ${d ? 'bg-forest/10 border-forest/30 text-inkMuted' : now ? 'bg-bronze border-bronze text-forest' : 'bg-white border-bronze/60'}">${d ? '✓ ' : ''}${e(turnName(c))}${t.v ? '' : ` · ${stanceName(c.stance)}`}${surprised(c) ? ' · surprised' : ''}${gettingUp(c) ? ' · getting up' : n > 1 ? ` · ${k} of ${n} attacks` : ''}</button>`; };
@@ -1641,13 +1642,14 @@
           const f = foesAlive().length, h = heroesUp().length;
           box.innerHTML = `<div class="flex flex-wrap items-start justify-between gap-2">${head('Getting ready', 'Do these in order, then the fight guides itself.')}${state.after ? '' : undoBtn2()}</div>` + `<ol class="space-y-1">${step(!f, f, '1. Foes', f ? e(Object.entries(kinds).map(([k, n]) => n > 1 ? `${k} × ${n}` : k).join(', ')) : 'Add them above. Your saved fights are on the Campaign page.')}${step(f && !state.rosterOk, state.rosterOk && h, '2. Who’s in?', rosterBody())}${step(f && state.rosterOk && !state.amb, !!state.amb && !ambState().wait.length, '3. Surprise?', ambBody())}${step(f && state.rosterOk && (!state.amb || !ambState().wait.length), false, '4. Start', `${go('round-ask', 'Start with volleys')}${go('round-skip', 'Start, no volleys', 0)}<span class="basis-full text-xs text-inkMuted">Volleys are for when the two sides start apart. Skip them if they meet face to face.${live ? ' Either way, players are asked for what they need to do.' : ''}</span>`)}</ol>${groundBody()}`; return;
         }
-        const foe = t.fl[0], tgt = foe && foeTarget(foe);
+        const foe = t.fl[0], tgt = foe && foeTarget(foe), hits = liveReq.filter(r => r.k === 'dmg').length;
+        if (t.s === 'foes' && turnWas === 'heroes' && live) showToast(hits ? 'All the heroes have acted. Apply their hits, then it’s the foes’ turn.' : 'All the heroes have acted. It’s the foes’ turn.'); turnWas = t.s;
         const h = {
           won: ['All the foes are down', go('round-stop', 'Fight over')], lost: ['No heroes are standing', go('party-to-combat', 'Add all heroes') + ' ' + go('round-stop', 'Fight over', 0)],
           stance: [`Waiting for a stance: ${names(t.wait)}`, 'Everyone picks a stance before anyone acts.'],
           pair: [`Pair up: ${names(t.alone)}`, `Drag each foe onto the hero it fights. At most 3 foes on one hero, or 2 large ones. ${heroesUp().filter(c => CLOSE.includes(c.stance)).length >= t.foes.length ? '<strong>There are enough heroes to go round, so the players choose:</strong> each taps a foe on their sheet, and it pairs up here.' : 'There are more foes than heroes, so you choose.'}<div class="mt-1.5"><button type="button" data-autopair class="px-3 py-1.5 rounded bg-forest text-parchment text-xs font-bold">Pair them up for me</button></div>`],
           heroes: t.v ? [`Heroes shoot: ${names(t.up)}`, `One shot each with a bow or a thrown spear. ${t.heroes.some(surprised) ? 'The foes set this ambush, so let them shoot first if you like.' : 'Allow more if they start far apart.'}`] : [`Now: ${names(t.up)}`, `${t.up[0] ? `${stanceName(t.up[0].stance)}. ${CAN_DO[t.up[0].stance]}.` : ''}`],
-          foes: foe ? [`Now: ${e(foe.name)}${tgt ? `, ${t.v || foe.stance === 'Rearward' ? 'shooting at' : 'attacking'} ${e(turnName(tgt))}` : ''}`, `${tgt ? '' : 'Pick who it is attacking first. '}Use ${turnsOf(foe) > 1 ? `its ${turnsOf(foe)} attacks` : 'its attack'} on its card below.${!t.v && surprised(foe) ? ' It’s surprised, so it loses 1d.' : ''}`] : [],
+          foes: foe ? [`Now: ${e(foe.name)}${tgt ? `, ${t.v || foe.stance === 'Rearward' ? 'shooting at' : 'attacking'} ${e(turnName(tgt))}` : ''}`, `${tgt ? '' : 'Pick who it is attacking first. '}Use ${turnsOf(foe) > 1 ? `its ${turnsOf(foe)} attacks` : 'its attack'} on its card below.${!t.v && surprised(foe) ? ' It’s surprised, so it loses 1d.' : ''}${hits ? ` <strong class="text-crimson">First apply the ${hits} hit${hits > 1 ? 's' : ''} waiting under Players.</strong>` : ''}`] : [],
           next: t.v ? ['Volleys are done', go('round-ask', 'Start round 1')] : ['Everyone has acted', go('round-ask', 'Next round')]
         }[t.s];
         const rows = t.v ? [step(t.s === 'heroes', t.s !== 'heroes', '1. Heroes', t.heroes.map(chip).join('')), step(t.s === 'foes', t.s === 'next', '2. Foes', t.foes.map(chip).join('') || (foesAlive().some(surprised) ? 'They’re surprised, so they can’t shoot.' : 'None of them can shoot.'))]
@@ -3400,7 +3402,7 @@
           own: { d: live.dev, t: live.since },
           who: liveParty().map(h => { let s = {}; try { s = JSON.parse(h.raw) || {}; } catch {} return { i: h.liveId, n: h.name, p: h.player || '', c: String(s.calling || '').slice(0, 40), k: SKILL_ORDER.map(k => Math.max(0, Math.min(9, Number(s.skills?.[k]) || 0))).join('') }; }), // skill ranks let a new player see what the group is missing
           fight: live.fight ? { key: live.fight, eng: Object.fromEntries(state.combatants.filter(c => c.side === 'Hero').map(c => [state.party.find(h => h.id === c.heroId)?.liveId, foesAlive().filter(f => f.targetId === c.id && CLOSE.includes(f.stance)).length]).filter(([k, n]) => k && n)), gr: state.ground.h || 0, id: live.fid || 0, round: state.round, v: isVolley() ? 1 : 0, rally: state.rally.now, rear: rearwardOk() ? 1 : 0, inn: state.combatants.filter(c => c.side === 'Hero').map(c => state.party.find(h => h.id === c.heroId)?.liveId).filter(Boolean), // not liveParty: straight after a reload nobody has been heard from yet
-            sur: state.combatants.filter(c => c.side === 'Hero' && surprised(c)).map(c => liveOf(c)?.liveId).filter(Boolean), fsur: foesAlive().some(surprised) ? 1 : 0, now: (w => ({ s: w.s, up: w.s === 'heroes' ? w.up.map(c => ({ i: liveOf(c)?.liveId || '', n: turnName(c) })) : [] }))(turnNow()) } : null, ref: state.ref,
+            sur: state.combatants.filter(c => c.side === 'Hero' && surprised(c)).map(c => liveOf(c)?.liveId).filter(Boolean), fsur: foesAlive().some(surprised) ? 1 : 0, now: (w => ({ s: w.s, up: w.s === 'heroes' ? w.up.map(c => ({ i: liveOf(c)?.liveId || '', n: turnName(c) })) : [], done: heroesUp().filter(c => (c.r?.acted || 0) > 0).map(c => liveOf(c)?.liveId).filter(Boolean) }))(turnNow()) } : null, ref: state.ref,
           foes: state.combatants.filter(c => c.side !== 'Hero' && c.shown).map(c => ({ i: c.id, n: c.alias || c.name, p: c.parry, h: hurtWord(c), o: target(c), e: CLOSE.includes(c.stance) ? 1 : 0 })),
           council: state.council.shared ? { g: state.council.goal, s: state.council.successes, a: state.council.attempts, m: state.council.mood || 0, i: !!state.council.intro } : null,
           free: !!live.free,
@@ -3622,6 +3624,7 @@
           const mine = state.combatants.find(x => x.heroId === hero.id);
           if (m.k === 'task') { applyTask(hero, d); markActed(mine, d.f); mailDone(id); continue; }
           if (m.k === 'acted') { if (d.how === 'miss') { const f = state.combatants.find(x => x.id === d.foe); showToast(`${heroLabel(hero)} missed${f ? ` ${f.name}` : ''}.`); } if (d.how === 'task') showToast(`${heroLabel(hero)}’s combat task failed.`); markActed(mine, d.f); mailDone(id); continue; }
+          if (m.k === 'did') { markActed(mine, d.f); liveReq.push({ id, k: 'did', hero, d: { t: String(d.t || '').slice(0, 120) } }); continue; }
           if (m.k === 'pick') { // who a player has chosen to fight. A foe nobody has claimed is theirs (p. 97)
             const f = state.combatants.find(x => x.id === d.foe && x.side === 'Adversary'); if (mine && fighting() && !isVolley()) {
               mine.pick = f ? f.id : ''; if (f && f.endurance > 0 && CLOSE.includes(mine.stance)) {
@@ -3647,10 +3650,10 @@
           if (['dmg', 'wask', 'heard', 'evres', 'fell'].includes(m.k)) liveReq.push({ id, k: m.k, hero, d }); else mailDone(id);
         }
         if (list.length && liveReq.length && drawer.classList.contains('hidden')) { drawerAuto = true; openDrawer(true); }
-        renderReq();
+        renderReq(); if (list.length) renderRound();
       }
       const mailDone = id => { if (live && id) Live.put(`${live.room}/lm/${id}`, null); };
-      function dropReq(r) { liveReq = liveReq.filter(x => x !== r); mailDone(r.id); renderReq(); if (drawerAuto && !liveReq.length && !drawer.querySelector('textarea').value && !drawer.contains(document.activeElement?.closest('form'))) openDrawer(false); }
+      function dropReq(r) { liveReq = liveReq.filter(x => x !== r); mailDone(r.id); renderReq(); renderRound(); if (drawerAuto && !liveReq.length && !drawer.querySelector('textarea').value && !drawer.contains(document.activeElement?.closest('form'))) openDrawer(false); }
 
       // ---- the drawer: requests, and things to send
       const drawer = $id('live-drawer'), reqBox = $id('ld-req'); let drawerAuto = false; // it opened itself, so it can close itself
@@ -3690,6 +3693,7 @@
               ${btn('wroll', 'Ask for a roll', go)}${btn('wok', 'No roll needed')}${btn('wno', 'Not possible')}</div>`;
           if (r.k === 'heard') h = `<p>${n} failed to keep a whisper to <strong>${escapeHtml(r.d.to)}</strong> quiet. You catch:</p><blockquote class="border-l-4 border-bronze pl-2 italic break-words">${escapeHtml(r.d.text)}</blockquote>${btn('no', 'Done')}`;
           if (r.k === 'fell') { const n = Math.max(1, Math.min(9, Number(r.d.n) || 1)), left = fellowship().left; h = `<p>${n_(r)} wants to spend <strong>${n}</strong> Fellowship ${r.d.hope ? `to regain ${n} Hope` : 'on your Patron’s ability'}. ${left} left. Has everyone agreed?</p><div class="flex gap-1.5">${n <= left ? btn('fellyes', 'Yes, spend it', go) : ''}${btn('fellno', 'Not now')}</div>`; }
+          if (r.k === 'did') h = `<p>${n}, as their main action:</p><blockquote class="border-l-4 border-bronze pl-2 italic break-words">${escapeHtml(r.d.t)}</blockquote><p class="text-inkMuted">Ask for a roll out loud if it needs one. Ground and weather can hold any dice it gives.</p>${btn('no', 'Got it', go)}`;
           if (r.k === 'backup') h = `<p><strong>Session over.</strong> Save a copy of your campaign?</p><div class="flex gap-1.5">${btn('backup', 'Save a backup', go)}${btn('no', 'Later')}</div>`;
           if (r.k === 'evres') h = `<p><strong>${escapeHtml(r.d.title)}:</strong> ${n} ${r.d.ok ? 'succeeded' : 'failed'}. ${escapeHtml(eventFx(r.d.title, r.d.ok).text)}</p><div class="flex gap-1.5">${btn('evgo', 'Send to phones', go)}${btn('no', 'Dismiss')}</div>`;
           if (r.k === 'evask') h = `<p><strong>${escapeHtml(r.d.title)}:</strong> nobody connected is the ${escapeHtml(r.d.role)}. How did the ${escapeHtml(r.d.skill)} roll go?</p><div class="flex gap-1.5">${btn('evyes', 'Succeeded', go)}${btn('evfail', 'Failed', go)}${btn('no', 'Dismiss')}</div>`;
