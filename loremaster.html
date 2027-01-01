@@ -517,7 +517,8 @@
               </div>
               <fieldset><legend class="font-bold text-forest mb-1">Attacks <span class="font-normal text-inkMuted">Pick a weapon from the list and it fills in the rest.</span></legend><div id="own-attacks" class="space-y-2"></div><button type="button" id="own-more" class="mt-2 px-2.5 py-1.5 rounded border border-bronze bg-white text-forest font-bold">Add another attack</button></fieldset>
               <div><label class="block font-semibold text-inkMuted">Fell Abilities and notes<input name="notes" maxlength="300" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal" /></label><div id="own-chips" class="flex flex-wrap gap-1 mt-1.5"></div></div>
-              <div class="flex flex-wrap items-center gap-3"><label class="flex items-center gap-1.5 font-semibold">How many <input name="n" type="number" min="1" max="12" value="1" class="w-16 rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-center" /></label><label class="flex items-center gap-1.5 font-semibold"><input name="keep" type="checkbox" class="accent-forest w-4 h-4" /> Save in My foes for next time</label><button class="px-4 py-2 rounded bg-crimson text-white font-bold">Add to the fight</button><button type="button" id="own-forget" class="hidden px-2.5 py-1.5 rounded border border-crimson/60 text-crimson font-bold">Delete from My foes</button></div>
+              <label class="block font-semibold text-inkMuted">Its story, for your eyes only<textarea name="lore" rows="3" maxlength="1500" class="w-full rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-ink font-normal"></textarea></label>
+              <div class="flex flex-wrap items-center gap-3"><label data-fightonly class="flex items-center gap-1.5 font-semibold">How many <input name="n" type="number" min="1" max="12" value="1" class="w-16 rounded border border-bronze/60 bg-white px-2 py-1.5 text-sm text-center" /></label><label data-fightonly class="flex items-center gap-1.5 font-semibold"><input name="keep" type="checkbox" class="accent-forest w-4 h-4" /> Save in My foes for next time</label><button id="own-go" class="px-4 py-2 rounded bg-crimson text-white font-bold">Add to the fight</button><button type="button" id="own-cancel" class="hidden px-3 py-2 rounded border border-bronze bg-white text-forest font-bold">Cancel</button><button type="button" id="own-forget" class="hidden px-2.5 py-1.5 rounded border border-crimson/60 text-crimson font-bold">Delete from My foes</button></div>
             </form>
             <form id="own-ally" class="space-y-3 mt-3 hidden">
               <p class="text-inkMuted">For a friend you play yourself, such as a Ranger who joins them for one fight.</p>
@@ -733,6 +734,13 @@
       <!-- ==================== CAMPAIGN PLANNER ==================== -->
       <section id="tab-campaign" class="tab-panel hidden space-y-4">
         <div id="camp-box" class="space-y-4"></div>
+        <div id="my-foes" class="parchment-card rounded-lg p-4 text-xs space-y-3">
+          <div><h3 class="font-serif font-bold text-lg text-forest">My foes</h3><p class="text-inkMuted">Make your own foes ahead of time. They’re saved here, and appear in every “Add a foe” list. Players never see this.</p></div>
+          <div id="my-foes-list" class="space-y-1.5"></div>
+          <div class="flex flex-wrap items-center gap-2"><button type="button" id="my-foes-new" class="px-3 py-2 rounded bg-forest text-parchment font-bold text-sm">Make a foe</button><button type="button" id="my-foes-thing" class="px-3 py-2 rounded border border-bronze bg-white text-forest font-bold text-sm">🎲 Roll a Nameless Thing</button><span class="text-inkMuted">An ancient horror from the deep places, with its own story.</span></div>
+          <div id="thing-box" class="hidden"></div>
+          <div id="my-foes-form" class="hidden border-t border-bronze/40 pt-1"></div>
+        </div>
         <div id="made-box" class="parchment-card rounded-lg p-4 text-sm space-y-3"></div>
         <div id="camp-undo" role="status" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded bg-forest text-parchment text-sm shadow-xl flex items-center gap-3"><span></span><button type="button" class="px-2.5 py-1 rounded bg-bronze text-forest font-bold">Undo</button></div>
       </section>
@@ -1056,7 +1064,7 @@
         troll: { name: "Stone-troll Robber", stance: 'Forward', level: 8, endurance: 60, might: 2, resolve: 8, resolveLabel: 'Hate', parry: 0, armour: 3, attacks: [["Club", 3, 6, 16, "Break Shield"], ["Crush", 2, 6, 12, "Seize"]], notes: "Hatred (Dwarves), Horrible Strength, Hideous Toughness (back to half Endurance), Dull-witted · p. 152" },
         stone_chief: { name: "Stone-troll Chief", stance: 'Forward', level: 9, endurance: 70, might: 2, resolve: 9, resolveLabel: 'Hate', parry: 0, armour: 3, attacks: [["Club", 3, 6, 16, "Break Shield"], ["Crush", 2, 6, 12, "Seize"]], notes: "Hatred (Dwarves), Horrible Strength, Yell of Triumph, Hideous Toughness (back to half Endurance), Dull-witted · p. 153" },
         cave_slinker: { name: "Cave-troll Slinker", stance: 'Forward', level: 6, endurance: 50, might: 2, resolve: 6, resolveLabel: 'Hate', parry: 0, armour: 3, attacks: [["Club", 3, 6, 16, "Break Shield"], ["Bite", 2, 6, 14, "Pierce"]], notes: "Denizen of the Dark, Fear of Fire, Thick Hide, Hideous Toughness (back to half Endurance), Dull-witted · p. 152" },
-        cave_troll: { name: "Great Cave-troll", stance: 'Forward', level: 10, endurance: 80, might: 2, resolve: 10, resolveLabel: 'Hate', parry: 0, armour: 3, attacks: [["Crush", 3, 6, 12, "Seize"], ["Bite", 2, 6, 14, "Pierce"]], notes: "Strike Fear, Thick Hide, Hideous Toughness (back to half Endurance), Dull-witted · p. 152" },
+        cave_troll: { name: "Great Cave-troll", stance: 'Forward', level: 10, endurance: 80, might: 2, resolve: 10, resolveLabel: 'Hate', parry: 0, armour: 3, attacks: [["Crush", 3, 6, 12, "Seize"], ["Bite", 2, 6, 14, "Pierce"]], notes: "Strike Fear (2 Shadow), Thick Hide, Hideous Toughness (back to half Endurance), Dull-witted · p. 152" },
         wight: { name: "Barrow-wight", stance: 'Open', level: 6, endurance: 24, might: 1, resolve: 6, resolveLabel: 'Hate', parry: 0, armour: 3, attacks: [["Ancient Sword", 3, 5, 16, "Pierce"], ["Chilling Touch", 2, 6, 12, "Seize"]], notes: "Deathless, Heartless, Thing of Terror, Denizen of the Dark, Dreadful Spells, Hate Sunlight · p. 154" },
         fell_spirit: { name: "Fell Wraith", stance: 'Open', level: 4, endurance: 16, might: 1, resolve: 4, resolveLabel: 'Hate', parry: 1, armour: 2, attacks: [["Pitted Blade", 3, 4, 16, ""], ["Cruel Spear", 2, 4, 14, "Pierce"]], notes: "Deathless, Heartless, Thing of Terror, Denizen of the Dark, Fear of Fire · p. 155" },
         marsh_dweller: { name: "Marsh-dweller", stance: 'Open', level: 3, endurance: 12, might: 1, resolve: 3, resolveLabel: 'Hate', parry: 0, armour: 1, attacks: [["Bite", 3, 3, 14, "Pierce"], ["Claws", 2, 3, 14, "Seize"]], notes: "Deathless, Heartless, Thing of Terror, Fear of Fire, Hate Sunlight · p. 155" },
@@ -1152,7 +1160,7 @@
       const DEFAULT_STATE = {
         saveVersion: SAVE_VERSION,
         round: 1,
-        amb: null, ground: { h: 0, f: 0 }, after: null, fled: [], sitOut: [], rosterOk: false, made: [], company: { n: '', p: '', s: '', t: [] }, phase: 'Opening Volley', fight: false, realDice: false, rally: { now: [], next: [] }, myFoes: {}, ref: { on: true, off: [] },
+        amb: null, ground: { h: 0, f: 0, light: '' }, after: null, fled: [], sitOut: [], rosterOk: false, made: [], company: { n: '', p: '', s: '', t: [] }, phase: 'Opening Volley', fight: false, realDice: false, rally: { now: [], next: [] }, myFoes: {}, ref: { on: true, off: [] },
         council: { successes: 0, goal: 6, attempts: 4, introNote: '' },
         fellow: { spent: 0, bonus: 0 }, camp: { big: { name: '', threat: '', doom: '', base: '', patron: '', when: '' }, sessions: [], people: [], places: [], threads: [], cur: '' },
         eye: { on: true, add: 0, famous: 0, region: 'auto', wizard: false, discreet: false, renown: false, hunted: false },
@@ -1176,7 +1184,7 @@
       const foeOf = k => Object.hasOwn(ADVERSARY_PRESETS, k) ? ADVERSARY_PRESETS[k] : Object.hasOwn(state.myFoes, k) ? state.myFoes[k] : null;
       function cleanFoe(p) {
         const n = (v, lo, hi, d) => { const x = parseInt(v, 10); return Number.isFinite(x) ? Math.max(lo, Math.min(hi, x)) : d; }, t = (v, m) => String(v ?? '').slice(0, m), e = n(p.endurance, 1, 400, 12);
-        return { name: t(p.name, 60) || 'Unnamed foe', side: 'Adversary', stance: 'Open', large: !!p.large, level: n(p.level, 1, 12, 3), endurance: e, maxEndurance: e, might: n(p.might, 1, 4, 1), resolve: n(p.resolve, 0, 20, 3), resolveLabel: p.resolveLabel === 'Resolve' ? 'Resolve' : 'Hate', parry: n(p.parry, 0, 8, 0), armour: n(p.armour, 0, 8, 0), load: 0, wounded: false, notes: t(p.notes, 300),
+        return { name: t(p.name, 60) || 'Unnamed foe', side: 'Adversary', stance: 'Open', large: !!p.large, level: n(p.level, 1, 12, 3), endurance: e, maxEndurance: e, might: n(p.might, 1, 4, 1), resolve: n(p.resolve, 0, 20, 3), resolveLabel: p.resolveLabel === 'Resolve' ? 'Resolve' : 'Hate', parry: n(p.parry, 0, 8, 0), armour: n(p.armour, 0, 8, 0), load: 0, wounded: false, notes: t(p.notes, 300), lore: t(p.lore, 1500),
           attacks: (Array.isArray(p.attacks) ? p.attacks : []).filter(a => Array.isArray(a) && String(a[0] ?? '').trim()).slice(0, 6).map(a => [t(a[0], 40), n(a[1], 0, 8, 2), n(a[2], 0, 20, 3), n(a[3], 0, 24, 14), ['Pierce', 'Break Shield', 'Seize'].includes(a[4]) ? a[4] : '']) };
       }
       function cleanCamp(c, mine = state.myFoes) {
@@ -1209,7 +1217,7 @@
         merged.party = objects(parsed.party, base.party).map(cleanHero); merged.archive = objects(parsed.archive, []).map(h => ({ ...cleanHero(h), archived: num(h.archived) }));
         merged.combatants = objects(parsed.combatants, base.combatants).map(c => ({
           ...c, id: safeId(c.id, 'c_'), name: text(c.name), notes: text(c.notes), side: c.side === 'Hero' ? 'Hero' : 'Adversary',
-          stance: ['Volley', 'Forward', 'Open', 'Defensive', 'Rearward'].includes(c.stance) ? c.stance : 'Open', back: ['Forward', 'Open', 'Defensive', 'Rearward'].includes(c.back) ? c.back : 'Open', shield: num(c.shield), tn: num(c.tn, 14), real: !!c.real, cuts: num(c.cuts), was: num(c.was), kb: num(c.kb), xd: num(c.xd), sur: !!c.sur, pick: typeof c.pick === 'string' ? c.pick : '', fear: !!c.fear, r: { parry: num(c.r?.parry), lose: num(c.r?.lose), guard: num(c.r?.guard), weary: !!c.r?.weary, acted: num(c.r?.acted) }, wounded: !!c.wounded,
+          stance: ['Volley', 'Forward', 'Open', 'Defensive', 'Rearward'].includes(c.stance) ? c.stance : 'Open', back: ['Forward', 'Open', 'Defensive', 'Rearward'].includes(c.back) ? c.back : 'Open', shield: num(c.shield), tn: num(c.tn, 14), real: !!c.real, cuts: num(c.cuts), was: num(c.was), kb: num(c.kb), xd: num(c.xd), sur: !!c.sur, pick: typeof c.pick === 'string' ? c.pick : '', fear: !!c.fear, r: { parry: num(c.r?.parry), lose: num(c.r?.lose), guard: num(c.r?.guard), weary: !!c.r?.weary, acted: num(c.r?.acted), hate: num(c.r?.hate), spent: num(c.r?.spent), snake: num(c.r?.snake), reek: num(c.r?.reek), leap: text(c.r?.leap) }, torch: !!c.torch, asleep: !!c.asleep, full: num(c.full), ask: c.ask && ['tough', 'dead', 'wound'].includes(c.ask.k) ? { k: c.ask.k, inj: num(c.ask.inj) } : null, dry: c.dry === 0 ? 0 : 1, wounded: !!c.wounded,
           endurance: num(c.endurance), maxEndurance: num(c.maxEndurance, 1), load: num(c.load), resolve: num(c.resolve), shadow: num(c.shadow), shown: !!c.shown, alias: text(c.alias),
           parry: c.side !== 'Hero' && c.might === undefined && num(c.parry) >= 10 ? 0 : num(c.parry), // foes in old saves had 12-15; it is a modifier
           level: num(c.level), might: num(c.might, 1), armour: num(c.armour), resolveLabel: c.resolveLabel === 'Resolve' ? 'Resolve' : 'Hate',
@@ -1247,7 +1255,7 @@
         const rl = v => (Array.isArray(v) ? v : []).filter(x => ['Forward', 'Open', 'Defensive'].includes(x)); merged.rally = { now: rl(parsed.rally?.now), next: rl(parsed.rally?.next) };
         merged.made = objects(parsed.made, []).filter(x => text(x.n).trim() && MADE[x.k]).slice(0, 200).map(cleanMade);
         merged.company = (c => ({ n: text(c.n).slice(0, 60), p: text(c.p).slice(0, 120), s: text(c.s).slice(0, 120), t: objects(c.t, []).slice(-60).map(x => ({ i: safeId(x.i, 'n_'), h: text(x.h), w: text(x.w).slice(0, 40), t: text(x.t).slice(0, 240) })) }))(parsed.company && typeof parsed.company === 'object' ? parsed.company : {});
-        merged.ground = { h: Math.max(-2, Math.min(2, num(parsed.ground?.h))), f: Math.max(-2, Math.min(2, num(parsed.ground?.f))) };
+        merged.ground = { light: ['sun', 'dark'].includes(parsed.ground?.light) ? parsed.ground.light : '', h: Math.max(-2, Math.min(2, num(parsed.ground?.h))), f: Math.max(-2, Math.min(2, num(parsed.ground?.f))) };
         merged.after = (a => a && Array.isArray(a.ids) ? { ids: a.ids.filter(x => typeof x === 'string').slice(0, 20), fled: (Array.isArray(a.fled) ? a.fled : []).filter(x => typeof x === 'string').slice(0, 20), what: text(a.what).slice(0, 1500), aid: a.aid && typeof a.aid === 'object' ? Object.fromEntries(Object.entries(a.aid).filter(([, v]) => ['asked', 'ok', 'fail'].includes(v))) : {} } : null)(parsed.after);
         merged.fled = (Array.isArray(parsed.fled) ? parsed.fled : []).filter(x => typeof x === 'string').slice(0, 20);
         merged.sitOut = (Array.isArray(parsed.sitOut) ? parsed.sitOut : []).filter(x => typeof x === 'string').slice(0, 60); merged.rosterOk = !!parsed.rosterOk;
@@ -1374,17 +1382,19 @@
 
       // Under a foe's successful attack: send it to the player's phone, if they are connected
       function hitForm(cond, pierce) {
-        const hero = cond.hero && liveOf(cond.hero); if (!hero) return '';
-        return `<div class="w-full rounded border border-crimson/40 bg-white/80 p-2 mb-2 text-xs space-y-1.5"><div class="flex items-center justify-center gap-3"><label>Damage <input data-hit-d type="number" min="0" max="99" value="${cond.damage}" class="w-14 rounded border border-bronze/60 px-1 py-1 text-center font-bold" /></label><label class="flex items-center gap-1"><input data-hit-p type="checkbox" ${pierce ? 'checked' : ''} class="accent-crimson" /> Piercing</label></div>${cond.level ? `<button type="button" data-heavy="${cond.level}" class="w-full py-1.5 rounded border border-crimson/60 bg-white text-crimson font-bold">Heavy Blow: +${cond.level} for a Tengwar</button>` : ''}<button type="button" data-hit="${hero.id}" data-injury="${Number(cond.injury) || 0}" data-from="${escapeHtml(cond.from)}" class="w-full py-1.5 rounded bg-crimson text-white font-bold disabled:opacity-60">Send hit to ${escapeHtml(hero.name)}</button></div>`;
+        const hero = cond.hero && liveOf(cond.hero), by = cond.by, str = by && can(by, 'Horrible Strength') && hateLeft(by) > 0, poi = by && can(by, 'poison'), dw = by && can(by, 'Deadly Wound');
+        if (!hero) return by ? [str && 'Horrible Strength: spend 1 Hate for an Ill-favoured armour roll.', poi && 'A Wound also poisons them.', dw && 'Deadly Wound: an Ill-favoured roll for how bad it is.'].filter(Boolean).map(x => `<p class="text-xs mb-1">${x}</p>`).join('') : '';
+        return `<div class="w-full rounded border border-crimson/40 bg-white/80 p-2 mb-2 text-xs space-y-1.5"><div class="flex items-center justify-center gap-3"><label>Damage <input data-hit-d type="number" min="0" max="99" value="${cond.damage}" class="w-14 rounded border border-bronze/60 px-1 py-1 text-center font-bold" /></label><label class="flex items-center gap-1"><input data-hit-p type="checkbox" ${pierce ? 'checked' : ''} class="accent-crimson" /> Piercing</label></div>${str ? `<label class="flex items-center gap-1 justify-center"><input data-hit-ill type="checkbox" class="accent-crimson" /> Horrible Strength: if it pierces, spend 1 ${hateWord(by)} and their armour roll is Ill-favoured</label>` : ''}${poi || dw ? `<p class="text-center text-inkMuted">A Wound also ${[poi && 'poisons them', dw && 'makes their injury roll Ill-favoured'].filter(Boolean).join(' and ')}. Their sheet says so.</p>` : ''}${cond.level ? `<button type="button" data-heavy="${cond.level}" class="w-full py-1.5 rounded border border-crimson/60 bg-white text-crimson font-bold">Heavy Blow: +${cond.level} for a Tengwar</button>` : ''}<button type="button" data-hit="${hero.id}" data-by="${by?.id || ''}" data-injury="${Number(cond.injury) || 0}" data-from="${escapeHtml(cond.from)}" class="w-full py-1.5 rounded bg-crimson text-white font-bold disabled:opacity-60">Send hit to ${escapeHtml(hero.name)}</button></div>`;
       }
 
       // Real dice at the table: say what to roll, then ask how it went
       const usesReal = foe => !!(state.realDice || foe?.real);
       const diceWords = n => `${n > 0 ? `${n} Success ${n === 1 ? 'die' : 'dice'} and ` : ''}the Feat die`;
       let realNow = null;
+      const featOf = cond => cond?.feat ? (featMode !== 'normal' && featMode !== cond.feat ? 'normal' : cond.feat) : featMode; // one of each cancels out
       function askRoll(tn, dice, label, cond, done) {
         realNow = { cond, done, label };
-        const twice = { favoured: 'Favoured: roll two Feat dice, keep the better.', ill: 'Ill-favoured: roll two Feat dice, keep the worse.' }[featMode], b = 'w-full py-2 rounded font-bold text-sm';
+        const twice = { favoured: 'Favoured: roll two Feat dice, keep the better.', ill: 'Ill-favoured: roll two Feat dice, keep the worse.' }[featOf(cond)], b = 'w-full py-2 rounded font-bold text-sm';
         document.getElementById('dice-result').innerHTML = `<div class="w-full text-sm space-y-2">
           <div class="text-[11px] uppercase tracking-wider font-bold text-bronzeDark">${escapeHtml(label)}</div>
           <p>Roll <strong>${diceWords(dice)}</strong>.<br>Needs <strong class="text-lg text-forest">${tn}</strong> or more.</p>
@@ -1409,12 +1419,12 @@
         const miserable = cond ? cond.miserable : document.getElementById('dice-miserable').checked;
 
         let featRolls = [rollD12()];
-        if (featMode === 'favoured' || featMode === 'ill') featRolls.push(rollD12());
+        const mode = featOf(cond); if (mode === 'favoured' || mode === 'ill') featRolls.push(rollD12());
 
         let chosenFeat = featRolls[0];
         if (featRolls.length === 2) {
           const s0 = featScore(featRolls[0], cond?.foe), s1 = featScore(featRolls[1], cond?.foe);
-          chosenFeat = featMode === 'favoured' ? (s0 >= s1 ? featRolls[0] : featRolls[1]) : (s0 <= s1 ? featRolls[0] : featRolls[1]);
+          chosenFeat = mode === 'favoured' ? (s0 >= s1 ? featRolls[0] : featRolls[1]) : (s0 <= s1 ? featRolls[0] : featRolls[1]);
         }
 
         const best = cond?.foe ? 11 : 12, worst = cond?.foe ? 12 : 11;
@@ -1560,13 +1570,145 @@
       const isLarge = c => c.large ?? /troll|olog/i.test(c.name), isRanged = name => /bow|spear|javelin|sling|dart/i.test(name);
       const shooting = () => fighting() && isVolley(), fighting = () => live ? !!live.fight : !!state.fight, combatId = () => 'c_' + Date.now() + Math.random().toString(36).slice(2, 7);
       const arrive = c => { if (!fighting() || isVolley()) { c.back = c.stance === 'Volley' ? 'Open' : c.stance; c.stance = 'Volley'; } return c; };
-      function addFoes(p, n = 1) { for (let i = 1; i <= n; i++) { const c = { ...structuredClone(p), id: combatId() }; if (n > 1) c.name += ` ${i}`; state.combatants.push(arrive(c)); } }
+      function addFoes(p, n = 1) { for (let i = 1; i <= n; i++) { const c = { ...structuredClone(p), id: combatId(), full: p.resolve }; if (n > 1) c.name += ` ${i}`; state.combatants.push(arrive(c)); } }
       // What lasts only for this round: Fend Off, Shield Thrust, Intimidate Foe, Protect Companion. Rally counts next round.
       const CHIPS = { parry: n => `Fend Off: Parry +${n}`, lose: n => `Shield Thrust: −${n}d`, weary: () => 'Intimidated: Weary', guard: n => `Protected: next attack −${n}d` };
       const during = c => c.r && typeof c.r === 'object' ? c.r : (c.r = {});
       const chipsOf = c => Object.keys(CHIPS).filter(k => c.r?.[k]).map(k => `<button type="button" data-id="${c.id}" data-chip="${k}" class="round-chip px-2 py-0.5 rounded-full bg-bronze/30 border border-bronze text-[11px] font-semibold" title="Tap to remove">${CHIPS[k](c.r[k])} ✕</button>`).join('') + (c.kb ? `<button type="button" data-id="${c.id}" data-chip="kb" class="round-chip px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[11px] font-semibold" title="Tap to remove">${c.kb === 2 ? 'Knocked back' : 'Getting up: no main action'} ✕</button>` : '') + (surprised(c) ? `<button type="button" data-id="${c.id}" data-chip="sur" class="round-chip px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[11px] font-semibold" title="Tap to remove">Surprised: ${c.side === 'Hero' ? 'can’t act until round 2' : isVolley() ? 'can’t shoot' : '−1d this round'} ✕</button>` : '');
+      // ---------- Fell Abilities (p. 143-157, with errata). A foe has one when its name is in the foe's notes
+      const can = (c, n) => new RegExp('\\b' + n.replace(/[- ]/g, '[- ]?'), 'i').test(c?.notes || '');
+      const ABIL = {
+        'Craven': 'Intimidate Foe also costs it 1 point. This happens by itself when a player sends the task.',
+        'Hate Sunlight': 'In full sun it loses 1 point at the start of each round. Set the light under Ground, weather and light.',
+        'Fear of Fire': 'It loses 1 point at the start of each round it’s fighting a hero who holds a torch or something burning. Tap Torch on that hero’s card.',
+        'Great Leap': 'Spend 1 point to attack any hero, in any stance, Rearward included.',
+        'Snake-like Speed': 'Spend 1 point when a hero attacks it, and their roll is Ill-favoured. Connected players are told on their sheet.',
+        'Horrible Strength': 'On a Piercing Blow, spend 1 point and the hero’s armour roll is Ill-favoured. Tick it before you send the hit.',
+        'Strike Fear': 'Spend 1 point to send every hero in sight a Dread test. Anyone who fails can’t spend Hope this fight. The button is in the turn guide.',
+        'Thing of Terror': 'In round 1 every hero in sight faces 3 Shadow (Dread). Anyone who fails can’t spend Hope this fight. The button is in the turn guide.',
+        'Yell of Triumph': 'Spend 1 point to give 1 back to all the others of its kind.',
+        'Howl of Triumph': 'Spend 1 point to give 1 back to all the other Wargs.',
+        'Hideous Toughness': 'Unarmed attacks do nothing. At 0 Endurance it takes a Piercing Blow instead. If it lives, it goes back to half Endurance. You’re asked when it happens.',
+        'Deathless': 'Spend 1 point to cancel a Wound, or to come back at full Endurance when it drops to 0. You’re asked when it happens. It doesn’t work against a weapon enchanted for the Bane of the Undead.',
+        'Heartless': 'Intimidate Foe does nothing to it, unless the hero scored a Magical success.',
+        'Denizen of the Dark': 'In darkness its rolls are Favoured. Set the light under Ground, weather and light.',
+        'Thick Hide': 'Spend 1 point for +2d, not +1d, on an armour roll.',
+        'Dreadful Spells': 'Spend 1 point to send one hero 3 Shadow (Sorcery). If they fail the test or are Miserable, they fall unconscious for an hour, or until a Song roll wakes them.',
+        'Hatred': 'Its attacks on the people it hates are Favoured. This happens by itself.',
+        'Dull-witted': 'A hero in Forward can outwit it with Riddle: it loses 1 point, plus 1 for each Tengwar. Their sheet shows the button.',
+        'Fierce Folk': 'Spending 1 point on an attack also makes it Favoured.',
+        'Deadly Wound': 'Anyone it Wounds rolls Ill-favoured to see how bad the injury is. Their sheet tells them.',
+        'Orc-poison': 'Anyone it Wounds is also poisoned. Their sheet marks it.',
+        'Poison': 'Anyone it Wounds is also poisoned. Their sheet marks it.',
+        'Foul Reek': 'Spend 1 point and every hero fighting it loses 1d on all rolls this round.'
+      };
+      const openAbil = new Map();
+      const abilText = (k, w) => ABIL[k].replace(/\bpoint\b/g, w);
+      function abilNotes(c) {
+        const [list, ...rest] = c.notes.split(' · '), open = openAbil.get(c.id);
+        return `<div class="text-xs text-inkMuted flex flex-wrap items-center gap-1.5">${list.split(/,\s*/).map(t => { const k = Object.keys(ABIL).find(x => can({ notes: t }, x)); return k ? `<button type="button" data-ab="${escapeHtml(k)}" data-of="${c.id}" aria-expanded="${open === k}" class="px-2 py-0.5 rounded-full border border-bronze/60 font-semibold ${open === k ? 'bg-bronze text-forest' : 'bg-white text-ink'}">${escapeHtml(t)}</button>` : `<span class="italic">${escapeHtml(t)}</span>`; }).join('')}${rest.length ? `<span class="italic">${escapeHtml(rest.join(' · '))}</span>` : ''}</div>${open && can(c, open) ? `<p class="text-xs">${abilText(open, hateWord(c))}</p>` : ''}`;
+      }
+      const cultureOf = h => String(state.party.find(x => x.id === h?.heroId)?.culture || '');
+      function hates(foe, h) { const m = /Hatred \(([^)]+)\)/i.exec(foe.notes || ''), c = cultureOf(h).toLowerCase(); if (!m || !c) return false; const w = m[1].trim().toLowerCase(); return /^men/.test(w) ? !/dwar|hobbit|el(f|ves)/.test(c) : c.includes(w.slice(0, 4).replace(/^elve$/, 'el')); }
+      // why a foe's roll is Favoured, if it is
+      function favWhy(foe, hero, attack) {
+        return [state.ground.light === 'dark' && can(foe, 'Denizen of the Dark') && 'darkness', hero && (attack || isLarge(foe)) && hates(foe, hero) && 'hatred', attack && foe.r?.hate && can(foe, 'Fierce Folk') && 'Fierce Folk'].filter(Boolean).join(', ');
+      }
+      const atkTarget = foe => state.combatants.find(h => h.side === 'Hero' && h.endurance > 0 && h.id === foe.r?.leap) || foeTarget(foe);
+      function spendHate(c, why) {
+        if (hateLeft(c) < 1) { showToast(c.resolve > 0 ? `${c.name} can’t spend more ${hateWord(c)} this round: its Might is ${c.might || 1}.` : `${c.name} has no ${hateWord(c)} left.`, 'error'); return false; }
+        fightMark(`${c.name}: ${why}`); c.resolve--; const r = during(c); r.spent = (r.spent || 0) + 1; return true;
+      }
+      const unspend = c => { c.resolve++; during(c).spent = Math.max(0, (c.r.spent || 0) - 1); };
+      const KIN = [/orc|goblin|snaga|uruk/i, /troll|olog/i, /wolf|warg/i, /ruffian|footpad|robber|brigand/i, /southerner/i, /wight|wraith|marsh-dweller/i, /spider|attercop/i]; // a Nameless Thing is one of a kind
+
+      function kin(c) { const k = KIN.find(r => r.test(c.name)); return foesAlive().filter(f => f !== c && (k ? k.test(f.name) : f.resolveLabel === c.resolveLabel)); }
+      const fullHate = c => c.full || Object.values(ADVERSARY_PRESETS).find(p => c.name.startsWith(p.name))?.resolve || 99;
+      // the abilities a foe can choose to use now
+      function abilBtns(c) {
+        if (!fighting() || isVolley() || c.endurance <= 0) return ''; const B = 'px-2 py-1 rounded border border-crimson/50 bg-white text-crimson font-semibold', on = 'px-2 py-1 rounded border bg-bronze border-bronze text-forest font-semibold', w = hateWord(c), ok = hateLeft(c) > 0, out = [], r = c.r || {};
+        const pick = (k, t, l) => l.length ? `<select data-abpick="${k}" data-of="${c.id}" aria-label="${t}" class="${B}"><option value="">${t}: 1 ${w}</option>${l.map(h => `<option value="${h.id}">on ${escapeHtml(turnName(h))}</option>`).join('')}</select>` : '', btn = (k, t, x = B) => `<button type="button" data-abuse="${k}" data-of="${c.id}" class="${x}">${t}</button>`;
+        if (can(c, 'Great Leap')) { const h = r.leap && atkTarget(c); if (h) out.push(btn('leap', `Leaping at ${escapeHtml(h.name)}. Undo`, on)); else if (ok) out.push(pick('leap', 'Great Leap', heroesUp().filter(x => !(x === foeTarget(c) && CLOSE.includes(c.stance) && CLOSE.includes(x.stance))))); }
+        if (can(c, 'Snake-like Speed')) { if (r.snake) out.push(btn('snake', 'Next attack on it is Ill-favoured. Undo', on)); else if (ok) out.push(btn('snake', `Snake-like Speed: 1 ${w}`)); }
+        if (can(c, 'of Triumph') && ok && kin(c).some(f => f.resolve < fullHate(f))) out.push(btn('yell', `${can(c, 'Howl') ? 'Howl' : 'Yell'} of Triumph: 1 ${w}`));
+        if (can(c, 'Dreadful Spells') && ok) out.push(pick('spell', 'Dreadful Spells', heroesUp().filter(h => !h.asleep)));
+        if (can(c, 'Foul Reek')) { if (r.reek) out.push(`<span class="${on}">Foul Reek: heroes fighting it lose 1d</span>`); else if (ok) out.push(btn('reek', `Foul Reek: 1 ${w}`)); }
+        if (r.awed) out.push(btn('magic', 'Heartless, so not intimidated. It was a Magical success'));
+        return out.length ? `<div class="flex flex-wrap items-center gap-1.5 text-xs">${out.join('')}</div>` : '';
+      }
+      function useAbility(c, k, hid) {
+        const r = during(c), h = state.combatants.find(x => x.id === hid);
+        if (k === 'leap' && r.leap) { r.leap = ''; unspend(c); }
+        else if (k === 'snake' && r.snake) { r.snake = 0; unspend(c); }
+        else if (k === 'magic') { r.awed = 0; r.weary = true; }
+        else {
+          const why = { leap: 'Great Leap', snake: 'Snake-like Speed', yell: 'Triumph', spell: 'Dreadful Spells', reek: 'Foul Reek' }[k]; if (!why || !spendHate(c, why)) return;
+          if (k === 'leap') { during(c).leap = hid; showToast(`${c.name} leaps at ${h?.name}. Use any of its attacks.`); }
+          if (k === 'snake') { during(c).snake = 1; showToast(`The next attack on ${c.name} is Ill-favoured.`); }
+          if (k === 'reek') during(c).reek = 1;
+          if (k === 'yell') { const l = kin(c).filter(f => f.resolve < fullHate(f)); l.forEach(f => { f.resolve++; }); showToast(`${l.length} other${l.length === 1 ? '' : 's'} got 1 ${hateWord(c)} back.`); }
+          if (k === 'spell') { const p = h && liveOf(h); if (p) { tell(p, 'fx', { why: `${c.alias || c.name} casts a dreadful spell on you`, sh: 3, src: 'Sorcery', ko: 1 }); showToast(`${heroLabel(p)} is asked for a Shadow test.`); } else showToast(`${h?.name}: 3 Shadow (Sorcery), resisted with Wisdom. If they fail or are Miserable, they fall unconscious.`); }
+        }
+        saveState(); renderCombat(); renderReq();
+      }
+      // Hideous Toughness and Deathless stop the fight for an answer, at the top of the turn guide
+      function askBody() {
+        const B = 'px-3 py-1.5 rounded text-xs font-bold', go = `${B} bg-crimson text-white`, no = `${B} border border-bronze bg-white text-forest`, b = (c, k, t, x) => `<button type="button" data-ask="${k}" data-of="${c.id}" class="${x}">${t}</button>`;
+        return state.combatants.filter(c => c.side !== 'Hero' && c.ask).map(c => {
+          const n = `<strong>${escapeHtml(c.name)}</strong>`, k = c.ask.k, real = usesReal(c); let h;
+          if (k === 'tough') h = `<p>${n} would drop to 0 Endurance, but <strong>Hideous Toughness</strong> makes it a Piercing Blow instead.</p><div class="flex flex-wrap items-center gap-1.5"><label>Injury <input data-askinj data-of="${c.id}" type="number" min="1" max="30" value="${c.ask.inj || ''}" class="w-14 rounded border border-bronze/60 px-1 py-1 text-center font-bold" /></label>${real ? `<span>Roll ${diceWords(armourDice(c))}.</span>${b(c, 'held', 'It held', no)}${b(c, 'failed', 'It failed', go)}` : b(c, 'roll', `Roll its armour: ${armourDice(c)}d`, go)}${hateBtn(c, 1)}</div>`;
+          else h = `<p>${n} ${k === 'dead' ? 'is at 0 Endurance' : 'has taken a Wound'}, but it is <strong>Deathless</strong>. Not if the weapon is enchanted for the Bane of the Undead.</p><div class="flex flex-wrap gap-1.5">${b(c, 'yes', k === 'dead' ? `Spend 1 ${hateWord(c)}: back to full Endurance` : `Spend 1 ${hateWord(c)}: cancel the Wound`, go)}${b(c, 'no', k === 'dead' ? 'Let it fall' : 'Let it stand', no)}</div>`;
+          return `<div class="rounded border-2 border-crimson bg-white p-2.5 space-y-2 text-sm">${h}</div>`;
+        }).join('');
+      }
+      const halfUp = c => { c.endurance = Math.ceil(c.maxEndurance / 2); };
+      function toughness(c, held) { c.ask = null; if (!held) woundFoe(c); if ((c.cuts || 0) < (c.might || 1)) { halfUp(c); saveState(); renderCombat(); showToast(`${c.name} ${held ? 'shrugs it off' : 'is Wounded but still up'}: back to ${c.endurance} Endurance.`); } }
+      function answerAsk(c, a) {
+        if (!c?.ask) return; const k = c.ask.k;
+        if (k === 'tough') {
+          const inj = parseInt(document.querySelector(`[data-askinj][data-of="${c.id}"]`)?.value, 10) || 0;
+          if (a === 'roll') { if (!inj) { showToast('Type the weapon’s Injury first.', 'error'); return; } const d = armourDice(c), f = favWhy(c, null); useHate(c); const held = performRoll(inj, d, `${c.name}: Protection against Injury ${inj}`, { weary: isWearyHero(c) || !!c.r?.weary, miserable: false, foe: true, feat: f && 'favoured' }); toughness(c, held); }
+          else { useHate(c); toughness(c, a === 'held'); }
+          return;
+        }
+        if (a === 'yes') { const ask = c.ask; if (!spendHate(c, 'Deathless')) return; c.ask = null; if (ask.k === 'dead') c.endurance = c.maxEndurance; else { const dead = (c.cuts || 0) >= (c.might || 1); c.cuts = Math.max(0, (c.cuts || 0) - 1); c.wounded = c.cuts > 0; if (dead && !c.endurance) c.endurance = c.was || 0; if (!c.endurance && hateLeft(c) > 0) { c.ask = { k: 'dead', inj: 0 }; saveState(); renderCombat(); showToast(`The Wound is gone, but ${c.name} is still at 0 Endurance.`); return; } } showToast(`${c.name} ${ask.k === 'dead' ? 'rises again at full Endurance' : 'ignores the Wound'}.`); }
+        c.ask = null; saveState(); renderCombat();
+      }
+      document.addEventListener('click', e => {
+        const b = e.target.closest('[data-ab], [data-abuse], [data-ask], [data-torch], [data-wake]'); if (!b) return; const c = state.combatants.find(x => x.id === b.dataset.of); if (!c) return;
+        if (b.dataset.ab) { openAbil.get(c.id) === b.dataset.ab ? openAbil.delete(c.id) : openAbil.set(c.id, b.dataset.ab); renderCombat(); return; }
+        if (b.dataset.ask) { answerAsk(c, b.dataset.ask); return; }
+        if (b.dataset.abuse) { useAbility(c, b.dataset.abuse); return; }
+        if (b.dataset.torch) c.torch = !c.torch; else c.asleep = false; saveState(); renderCombat();
+      });
+      document.addEventListener('change', e => { const s = e.target.closest?.('[data-abpick]'), c = s && s.value && state.combatants.find(x => x.id === s.dataset.of); if (c) useAbility(c, s.dataset.abpick, s.value); });
+      // light and fire, at the start of a round
+      function roundLoss() {
+        const lost = []; foesAlive().forEach(f => {
+          let n = state.ground.light === 'sun' && can(f, 'Hate Sunlight') ? 1 : 0;
+          if (can(f, 'Fear of Fire') && CLOSE.includes(f.stance) && heroesUp().some(h => h.torch && CLOSE.includes(h.stance) && (f.targetId === h.id || h.pick === f.id))) n++;
+          n = Math.min(n, f.resolve); if (n) { f.resolve -= n; lost.push(`${f.name} −${n}`); }
+        });
+        if (lost.length) showToast(`Lost at the start of the round: ${lost.join(', ')}.`);
+      }
+      // ---- spending Hate (p. 143, errata): 1 point gives 1d on one roll, and a foe can spend no more than its Might in a round
+      const hateWord = c => c.resolveLabel === 'Resolve' ? 'Resolve' : 'Hate', hateLeft = c => Math.min(c.resolve, Math.max(0, (c.might || 1) - (c.r?.spent || 0)));
+      function hateBtn(c, armour) {
+        if (!fighting() || c.endurance <= 0) return ''; const on = !!c.r?.hate, w = hateWord(c);
+        if (!on && c.resolve <= 0) return `<span class="text-inkMuted">No ${w} left${isWearyHero(c) ? '' : ': Weary from next round'}</span>`;
+        if (!on && hateLeft(c) < 1) return `<span class="text-inkMuted">No more ${w} this round</span>`;
+        return `<button type="button" data-hate="${c.id}" aria-pressed="${on}" class="px-2 py-1 rounded border font-semibold ${on ? 'bg-bronze border-bronze text-forest' : 'bg-white border-crimson/50 text-crimson'}">${on ? `1 ${w} spent: ${armour && can(c, 'Thick Hide') ? '+2d on this roll' : '+1d on its next roll'}. Undo` : `Spend 1 ${w}: ${armour && can(c, 'Thick Hide') ? '+2d (Thick Hide)' : `+1d${!armour && can(c, 'Fierce Folk') ? ' and Favoured' : ''}`}`}</button>`;
+      }
+      document.addEventListener('click', e => {
+        const b = e.target.closest('[data-hate]'), c = b && state.combatants.find(x => x.id === b.dataset.hate); if (!c) return; const r = during(c);
+        if (r.hate) { r.hate = 0; r.spent = Math.max(0, (r.spent || 0) - 1); c.resolve++; } else { if (hateLeft(c) < 1) return; fightMark(`${c.name} spending ${hateWord(c)}`); r.hate = 1; r.spent = (r.spent || 0) + 1; c.resolve--; }
+        saveState(); renderCombat(); renderReq();
+      });
+      const useHate = c => { if (c.r?.hate) { c.r.hate = 0; setTimeout(() => { saveState(); renderCombat(); renderReq(); }); } };
       function newRound(end) {
-        state.combatants.forEach(c => { c.r = {}; c.xd = 0; c.kb = end ? 0 : Math.max(0, (c.kb || 0) - 1); });
+        state.combatants.forEach(c => { if (c.r?.hate) c.resolve++; if (c.r?.leap) c.resolve++; /* set aside but never used */ c.r = {}; if (end) { c.asleep = false; c.ask = null; } });
+        if (!end && !isVolley()) roundLoss();
+        state.combatants.forEach(c => { c.dry = c.resolve <= 0 ? 1 : 0; c.xd = 0; c.kb = end ? 0 : Math.max(0, (c.kb || 0) - 1); });
         state.rally = { now: end ? [] : state.rally.next, next: [] };
       }
       const heroesUp = () => state.combatants.filter(c => c.side === 'Hero' && c.endurance > 0), foesAlive = () => state.combatants.filter(c => c.side !== 'Hero' && c.endurance > 0);
@@ -1574,12 +1716,13 @@
       // A foe dies when its Wounds match its Might
       function woundFoe(foe) {
         fightMark(`Wound on ${foe.name}`);
-        foe.cuts = (foe.cuts || 0) + 1; foe.wounded = true; const dead = foe.cuts >= (foe.might || 1); if (dead) { foe.was = foe.endurance; foe.endurance = 0; } saveState(); renderCombat();
-        showToast(dead ? `${foe.name} is slain.${/Deathless/.test(foe.notes) ? ' Deathless: it can spend 1 Hate to shrug this off.' : ''}` : `${foe.name} is Wounded: ${foe.cuts} of ${foe.might}.`);
+        foe.cuts = (foe.cuts || 0) + 1; foe.wounded = true; const dead = foe.cuts >= (foe.might || 1); if (dead) { foe.was = foe.endurance; foe.endurance = 0; } if (can(foe, 'Deathless') && hateLeft(foe) > 0) foe.ask = { k: 'wound', inj: 0 }; saveState(); renderCombat();
+        showToast(dead ? `${foe.name} is slain.` : `${foe.name} is Wounded: ${foe.cuts} of ${foe.might}.`);
       }
       function applyTask(hero, d) { // a combat task that a player succeeded at
         const c = state.combatants.find(x => x.heroId === hero.id), n = Math.max(0, Math.min(3, Number(d.n) || 0)), who = heroLabel(hero); let msg = ''; fightMark(`${hero.name}’s combat task`);
-        if (d.s === 'awe') { const hit = foesAlive().filter(f => n >= 2 || (f.might || 1) <= 1 + n); let craven = 0; hit.forEach(f => { during(f).weary = true; if (/Craven/.test(f.notes)) { f.resolve = Math.max(0, f.resolve - 1); craven++; } }); msg = `${who} intimidates: ${hit.length} foe${hit.length === 1 ? '' : 's'} Weary this round${craven ? `, ${craven} Craven lost 1 Hate` : ''}.`; }
+        if (d.s === 'awe') { const hit = foesAlive().filter(f => n >= 2 || (f.might || 1) <= 1 + n); let craven = 0; const cold = hit.filter(f => can(f, 'Heartless')); cold.forEach(f => { during(f).awed = 1; hit.splice(hit.indexOf(f), 1); }); hit.forEach(f => { during(f).weary = true; if (/Craven/.test(f.notes)) { f.resolve = Math.max(0, f.resolve - 1); craven++; } }); msg = `${who} intimidates: ${hit.length} foe${hit.length === 1 ? '' : 's'} Weary this round${craven ? `, ${craven} Craven lost 1 Hate` : ''}.${cold.length ? ` ${cold.map(f => f.name).join(', ')}: Heartless, so not affected.` : ''}`; }
+        if (d.s === 'riddle') { const f = state.combatants.find(x => x.id === d.foe && x.side !== 'Hero'); if (!f) return; const l = Math.min(f.resolve, 1 + n); f.resolve -= l; msg = `${who} outwits ${f.name}: it loses ${l} ${hateWord(f)}.`; }
         if (d.s === 'enhearten') { state.rally.next = CLOSE.filter((s, i) => i <= Math.min(2, n)); msg = `${who} rallies: +1d next round for ${state.rally.next.join(', ')}.`; }
         if (d.s === 'athletics') { const h = state.party.find(x => x.liveId === d.who), t = h && state.combatants.find(x => x.heroId === h.id); if (!t) return; during(t).guard = 1 + n; msg = `${who} protects ${heroLabel(h)}: the next attack loses ${1 + n}d.`; }
         if (d.s === 'scan') msg = `${who} takes aim: +${1 + n}d on their next shot.`;
@@ -1594,7 +1737,7 @@
         const a = state.amb; if (!a) return null; const all = heroesUp(), wait = all.filter(c => a.r[c.id] === undefined), fail = all.filter(c => a.r[c.id] === 0), pass = all.filter(c => a.r[c.id] === 1);
         return { a, all, wait, fail, pass, works: a.who === 'foes' && pass.length > 0 && !fail.length && !wait.length };
       }
-      const turnsOf = c => c.side === 'Hero' ? 1 : Math.max(1, c.might || 1), gettingUp = c => c.side === 'Hero' && c.kb === 1 && !isVolley(), hasActed = c => gettingUp(c) || (c.side === 'Hero' && surprised(c)) || (c.r?.acted || 0) >= turnsOf(c);
+      const turnsOf = c => c.side === 'Hero' ? 1 : Math.max(1, c.might || 1), gettingUp = c => c.side === 'Hero' && c.kb === 1 && !isVolley(), hasActed = c => gettingUp(c) || !!c.asleep || (c.side === 'Hero' && surprised(c)) || (c.r?.acted || 0) >= turnsOf(c);
       const turnName = c => c.name + (c.side === 'Hero' && playerOf(c) ? ` (${playerOf(c)})` : '');
       function markActed(c, key) { if (!c || !fighting() || (key && live && key !== live.fight)) return; during(c).acted = Math.min(turnsOf(c), (during(c).acted || 0) + 1); saveState(); renderRound(); }
       function turnNow() {
@@ -1632,7 +1775,7 @@
       let turnWas = '';
       function renderTurn() {
         const box = document.getElementById('turn-box'), t = turnNow(), e = escapeHtml, names = l => l.map(c => e(turnName(c))).join(', ');
-        const chip = c => { const d = hasActed(c), n = turnsOf(c), k = c.r?.acted || 0, now = !d && ((t.s === 'heroes' && t.up.includes(c)) || (t.s === 'foes' && t.fl[0] === c)); return `<button type="button" data-acted="${e(c.id)}" aria-pressed="${d}" class="px-2.5 py-1.5 rounded border text-xs font-semibold ${d ? 'bg-forest/10 border-forest/30 text-inkMuted' : now ? 'bg-bronze border-bronze text-forest' : 'bg-white border-bronze/60'}">${d ? '✓ ' : ''}${e(turnName(c))}${t.v ? '' : ` · ${c.side === 'Hero' ? stanceName(c.stance) : c.stance === 'Rearward' ? 'standing back' : t.alone.includes(c) ? 'needs an opponent' : `on ${e(foeTarget(c).name)}`}`}${surprised(c) ? ' · surprised' : ''}${gettingUp(c) ? ' · getting up' : n > 1 ? ` · ${k} of ${n} attacks` : ''}</button>`; };
+        const chip = c => { const d = hasActed(c), n = turnsOf(c), k = c.r?.acted || 0, now = !d && ((t.s === 'heroes' && t.up.includes(c)) || (t.s === 'foes' && t.fl[0] === c)); return `<button type="button" data-acted="${e(c.id)}" aria-pressed="${d}" class="px-2.5 py-1.5 rounded border text-xs font-semibold ${d ? 'bg-forest/10 border-forest/30 text-inkMuted' : now ? 'bg-bronze border-bronze text-forest' : 'bg-white border-bronze/60'}">${d ? '✓ ' : ''}${e(turnName(c))}${t.v ? '' : ` · ${c.side === 'Hero' ? stanceName(c.stance) : c.stance === 'Rearward' ? 'standing back' : t.alone.includes(c) ? 'needs an opponent' : `on ${e(foeTarget(c).name)}`}`}${surprised(c) ? ' · surprised' : ''}${c.asleep ? ' · unconscious' : gettingUp(c) ? ' · getting up' : n > 1 ? ` · ${k} of ${n} attacks` : ''}</button>`; };
         const step = (on, done, label, body) => `<li class="flex flex-wrap items-center gap-2 rounded px-2 py-1.5 ${on ? 'bg-bronze/20' : ''}"><strong class="${on ? 'text-forest' : 'text-inkMuted'} w-28 shrink-0">${done ? '✓ ' : ''}${label}</strong><span class="flex flex-wrap items-center gap-1.5 flex-1">${body}</span></li>`;
         const head = (a, b) => `<div><h3 class="font-serif font-bold text-lg text-forest">${a}</h3><div class="text-inkMuted mt-0.5">${b}</div></div>`;
         document.getElementById('tab-combat').toggleAttribute('data-on', t.s !== 'start');
@@ -1655,7 +1798,7 @@
         if (t.s === 'heroes' && live && hiddenFoes().length) h[1] += `<div class="mt-1.5 flex flex-wrap items-center gap-2"><strong class="text-crimson">Players can’t pick a target yet.</strong>${go('round-show', hiddenFoes().length > 1 ? `Show them all ${hiddenFoes().length} foes` : 'Show them the foe')}</div>`;
         const rows = t.v ? [step(t.s === 'heroes', t.s !== 'heroes', '1. Heroes', t.heroes.map(chip).join('')), step(t.s === 'foes', t.s === 'next', '2. Foes', t.foes.map(chip).join('') || (foesAlive().some(surprised) ? 'They’re surprised, so they can’t shoot.' : 'None of them can shoot.'))]
           : [step(t.s === 'stance', !t.wait.length, '1. Stances', t.wait.length ? `Waiting for ${names(t.wait)}` : 'Everyone has one.'), step(t.s === 'pair', !t.alone.length, '2. Pair up', t.alone.length ? `No one to fight: ${names(t.alone)}` : 'Every foe has a target.'), step(t.s === 'heroes', !t.heroes.some(c => !hasActed(c)), '3. Heroes', t.heroes.map(chip).join('')), step(t.s === 'foes', !t.fl.length, '4. Foes', t.foes.map(chip).join(''))];
-        box.innerHTML = `<div class="flex flex-wrap items-start justify-between gap-2">${head(...h)}${undoBtn2()}</div>` + `<ol class="space-y-1">${rows.join('')}</ol>${(x => x ? `<div class="flex flex-wrap gap-1.5">${x}</div>` : '')(fearBody())}${groundBody()}<p class="text-xs text-inkMuted">${live ? 'Connected players are ticked off when they use the buttons on their sheet. ' : ''}Tap a name to tick or untick it yourself.</p>${(l => l.length ? `<div class="flex flex-wrap items-center gap-1.5 text-xs border-t border-bronze/30 pt-2"><span class="text-inkMuted">Connected, but not in this fight:</span>${l.map(x => `<button type="button" data-roster="${e(x.id)}" class="px-2.5 py-1.5 rounded border border-bronze/60 bg-white font-semibold">Bring in ${e(heroLabel(x))}</button>`).join('')}</div>` : '')(liveParty().filter(x => !inFight(x)))}`;
+        box.innerHTML = askBody() + `<div class="flex flex-wrap items-start justify-between gap-2">${head(...h)}${undoBtn2()}</div>` + `<ol class="space-y-1">${rows.join('')}</ol>${(x => x ? `<div class="flex flex-wrap gap-1.5">${x}</div>` : '')(fearBody())}${groundBody()}<p class="text-xs text-inkMuted">${live ? 'Connected players are ticked off when they use the buttons on their sheet. ' : ''}Tap a name to tick or untick it yourself.</p>${(l => l.length ? `<div class="flex flex-wrap items-center gap-1.5 text-xs border-t border-bronze/30 pt-2"><span class="text-inkMuted">Connected, but not in this fight:</span>${l.map(x => `<button type="button" data-roster="${e(x.id)}" class="px-2.5 py-1.5 rounded border border-bronze/60 bg-white font-semibold">Bring in ${e(heroLabel(x))}</button>`).join('')}</div>` : '')(liveParty().filter(x => !inFight(x)))}`;
       }
       document.getElementById('turn-box').addEventListener('toggle', e => { if (e.target.matches?.('[data-gbox]')) gndOpen = e.target.open; }, true);
       document.getElementById('round-more').addEventListener('click', () => document.getElementById('foes-box').scrollIntoView({ block: 'center' }));
@@ -1663,11 +1806,12 @@
         if (ev.target.closest('[data-fundo]')) { fightUndo(); return; }
         if (ev.target.closest('[data-autopair]')) { autoPair(); return; }
         const gb = ev.target.closest('[data-gnd], [data-gset]');
-        if (gb) { if (gb.dataset.gset) { const [h, f] = gb.dataset.gset.split(',').map(Number); state.ground = { h, f }; } else { const [k, n] = gb.dataset.gnd.split(':'); state.ground[k] = Number(n); } saveState(); renderCombat(); return; }
+        if (gb) { if (gb.dataset.gset) { const [h, f] = gb.dataset.gset.split(',').map(Number); state.ground = { ...state.ground, h, f, ...(h || f ? {} : { light: '' }) }; } else { const [k, n] = gb.dataset.gnd.split(':'); state.ground[k] = Number(n); } saveState(); renderCombat(); return; }
+        const lb = ev.target.closest('[data-light]'); if (lb) { state.ground.light = lb.dataset.light; saveState(); renderCombat(); return; }
         const fb = ev.target.closest('[data-fear]');
         if (fb) {
-          const [i, cost] = fb.dataset.fear.split(':'), f = state.combatants.find(c => c.id === i); if (!f) return; fightMark(`${f.name}’s fear`); if (cost === '1') f.resolve = Math.max(0, f.resolve - 1); else f.fear = true;
-          const l = liveParty().filter(inFight); l.forEach(h => tell(h, 'fx', { why: cost === '1' ? `${f.alias || f.name} strikes fear into you` : `${f.alias || f.name} is a thing of terror`, sh: 3, src: 'Dread', dn: live.fid || 1 })); saveState(); renderCombat(); showToast(`${l.length} ${l.length === 1 ? 'hero is' : 'heroes are'} asked for a Dread test. Anyone who fails can’t spend Hope this fight.`); return;
+          const [i, cost] = fb.dataset.fear.split(':'), f = state.combatants.find(c => c.id === i); if (!f) return; fightMark(`${f.name}’s fear`); if (cost === '1') { f.resolve = Math.max(0, f.resolve - 1); during(f).spent = (during(f).spent || 0) + 1; } else f.fear = true;
+          const l = liveParty().filter(inFight); l.forEach(h => tell(h, 'fx', { why: cost === '1' ? `${f.alias || f.name} strikes fear into you` : `${f.alias || f.name} is a thing of terror`, sh: cost === '1' ? Number(/Strike Fear \((\d)/i.exec(f.notes)?.[1]) || 3 : 3, src: 'Dread', dn: live.fid || 1 })); saveState(); renderCombat(); showToast(`${l.length} ${l.length === 1 ? 'hero is' : 'heroes are'} asked for a Dread test. Anyone who fails can’t spend Hope this fight.`); return;
         }
         const rb = ev.target.closest('[data-roster]');
         if (rb) {
@@ -1896,22 +2040,28 @@
       }
 
       // Heroes tire with Endurance; foes are Weary when they start a round with no Hate or Resolve left.
-      const isWearyHero = c => c.side === 'Hero' ? c.endurance <= c.load : c.resolve <= 0;
+      const isWearyHero = c => c.side === 'Hero' ? c.endurance <= c.load : c.resolve <= 0 && c.dry !== 0; // dry: it had none when the round began
       const isMiserableHero = c => c.side === 'Hero' && c.resolve <= (c.shadow || 0);
 
       const openCards = new Set();
       // Who a foe is fighting. With only one hero there is no question.
       function foeTarget(foe) { const heroes = state.combatants.filter(c => c.side === 'Hero'); return heroes.find(h => h.id === foe.targetId) || (heroes.length === 1 ? heroes[0] : null); }
-      function dealDamage(foe, n) {
+      function dealDamage(foe, n, inj = 0, rolled = '') { // rolled: this hit's own Piercing Blow has been settled already, so that one roll covers Hideous Toughness too
         fightMark(`${n} damage to ${foe.name}`);
+        if (n >= foe.endurance && foe.endurance > 0 && can(foe, 'Hideous Toughness')) {
+          if (rolled) { halfUp(foe); saveState(); renderCombat(); showToast(`${foe.name} should have dropped, but Hideous Toughness puts it back to ${foe.endurance} Endurance.`); return; }
+          foe.ask = { k: 'tough', inj }; saveState(); renderCombat(); showToast(`Hideous Toughness: ${foe.name} isn’t down yet. Roll its armour at the top of the turn guide.`, 'error'); return;
+        }
+        if (n >= foe.endurance && foe.endurance > 0 && can(foe, 'Deathless') && hateLeft(foe) > 0) foe.ask = { k: 'dead', inj: 0 };
         foe.endurance = Math.max(0, foe.endurance - n); saveState(); renderCombat();
-        showToast(foe.endurance ? `${foe.name}: ${n} off, ${foe.endurance} left.` : /Hideous Toughness/.test(foe.notes) ? `${foe.name} is at 0: Hideous Toughness turns this into a Piercing Blow.` : /Deathless/.test(foe.notes) ? `${foe.name} is at 0: it can spend 1 Hate to come back at full.` : `${foe.name} is out of the fight.`);
+        showToast(foe.endurance ? `${foe.name}: ${n} off, ${foe.endurance} left.` : foe.ask ? `${foe.name} is at 0, but it is Deathless. Choose at the top of the turn guide.` : `${foe.name} is out of the fight.`);
       }
       // everything that changes one foe's dice for one attack, each with its reason
       function foeBits(foe, hero, name) {
-        const close = foe.stance !== 'Rearward' && !(foe.stance === 'Volley' && fighting()) && !/bow/i.test(name); // stances only change close attacks
-        return [close && hero?.stance === 'Forward' && ['Forward', 1], close && hero?.stance === 'Defensive' && ['Defensive', -1], foe.r?.lose && ['Shield Thrust', -foe.r.lose], surprised(foe) && !isVolley() && ['surprised', -1], state.ground.f && ['ground', state.ground.f], hero?.r?.guard && ['protected', -hero.r.guard], foe.xd && ['extra', foe.xd]].filter(Boolean);
+        const close = ((foe.r?.leap && foe.r.leap === hero?.id) || (foe.stance !== 'Rearward' && !(foe.stance === 'Volley' && fighting()))) && !/bow/i.test(name); // stances only change close attacks
+        return [close && hero?.stance === 'Forward' && ['Forward', 1], close && hero?.stance === 'Defensive' && ['Defensive', -1], foe.r?.lose && ['Shield Thrust', -foe.r.lose], surprised(foe) && !isVolley() && ['surprised', -1], state.ground.f && ['ground', state.ground.f], hero?.r?.guard && ['protected', -hero.r.guard], foe.r?.hate && [`${hateWord(foe)} spent`, 1], foe.xd && ['extra', foe.xd]].filter(Boolean);
       }
+      const armourDice = foe => (foe.armour || 0) + (foe.r?.hate ? can(foe, 'Thick Hide') ? 2 : 1 : 0);
       const STANCE_DICE = { Forward: 'foe +1d', Open: 'no change', Defensive: 'foe −1d' };
       // where a foe is, in the circle's own words. Foes have no stance: they are engaged with a hero, or standing back
       function foePlace(c) {
@@ -1944,7 +2094,7 @@
                   ${isMiserable ? `<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-crimson/20 text-crimson">Miserable</span>` : ''}
                   ${c.wounded ? `<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-crimson text-white">Wounded</span>` : ''}
                   ${isHero ? `<span class="text-xs text-inkMuted">Parry <strong class="text-ink">${c.parry}</strong> · Endurance <strong class="text-ink">${c.endurance}/${c.maxEndurance}</strong> · Hope <strong class="text-ink">${c.resolve}</strong></span>` : ''}
-                  ${linked ? '<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-bronze text-forest" title="Kept up to date by the player">Live</span>' : ''}${chipsOf(c)}
+                  ${linked ? '<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-bronze text-forest" title="Kept up to date by the player">Live</span>' : ''}${isHero && liveOf(c)?.poison ? '<span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-crimson/20 text-crimson">Poisoned</span>' : ''}${isHero && (c.torch || foesAlive().some(f => can(f, 'Fear of Fire'))) ? `<button type="button" data-torch="1" data-of="${c.id}" aria-pressed="${!!c.torch}" class="px-2 py-0.5 rounded-full border text-[11px] font-semibold ${c.torch ? 'bg-bronze border-bronze text-forest' : 'bg-white border-bronze/60'}">${c.torch ? '🔥 Has a torch' : 'Torch?'}</button>` : ''}${c.asleep ? `<button type="button" data-wake="1" data-of="${c.id}" class="px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[11px] font-semibold">Unconscious: tap when they wake</button>` : ''}${chipsOf(c)}
                 </div>
                 <div class="flex items-center gap-2">
                   ${isHero ? `<select data-id="${c.id}" class="combat-stance rounded border border-bronze/60 bg-white px-2 py-1 text-xs font-semibold">${['Volley', 'Forward', 'Open', 'Defensive', 'Rearward'].map(s => `<option value="${s}" ${c.stance === s ? 'selected' : ''}>${stanceName(s)}</option>`).join('')}</select>` : foePlace(c)}
@@ -1985,26 +2135,28 @@
                   <button data-id="${c.id}" class="toggle-wounded px-2 py-1 rounded border text-[11px] font-semibold ${c.wounded ? 'bg-crimson text-white border-crimson' : 'bg-white border-bronze/60 text-ink'}">
                     ${isHero ? (c.wounded ? 'Heal Wound' : 'Wound') : (c.cuts || 0) >= (c.might || 1) ? 'Undo Wound' : (c.might || 1) > 1 ? `Wound (${c.cuts || 0} of ${c.might})` : 'Wound (kills it)'}
                   </button>
-                  <button data-name="${escapeHtml(c.name)}" class="roll-severity-btn px-2 py-1 rounded border border-crimson/50 bg-crimson/10 text-crimson text-[11px] font-semibold hover:bg-crimson hover:text-white transition" title="Roll Feat die for Injury Severity">
+                  ${isHero ? `<button data-name="${escapeHtml(c.name)}" class="roll-severity-btn px-2 py-1 rounded border border-crimson/50 bg-crimson/10 text-crimson text-[11px] font-semibold hover:bg-crimson hover:text-white transition" title="Roll Feat die for Injury Severity">
                     Severity
                   </button>
                   <button data-id="${c.id}" data-name="${escapeHtml(c.name)}" class="quick-attack-btn px-2 py-1 rounded bg-forest text-parchment text-[11px] font-semibold hover:bg-forestLight">
                     🎲 Roll
-                  </button>
+                  </button>` : ''}
                 </div>
               </div>`}
               ${isHero && !linked ? '</details>' : ''}
-              ${isHero ? '' : `<form data-id="${c.id}" class="foe-damage flex flex-wrap items-center gap-1.5 text-xs"><label class="font-semibold text-inkMuted">Damage dealt <input name="n" type="number" min="1" max="200" inputmode="numeric" class="w-16 rounded border border-bronze/60 bg-white px-2 py-1 text-ink text-center font-bold" /></label><button class="px-3 py-1 rounded bg-forest text-parchment font-bold">Take off</button><label class="font-semibold text-inkMuted ml-2">Injury <input name="inj" type="number" min="1" max="30" inputmode="numeric" class="w-14 rounded border border-bronze/60 bg-white px-2 py-1 text-ink text-center font-bold" /></label><button type="button" data-id="${c.id}" class="foe-armour px-3 py-1 rounded border border-bronze bg-white text-forest font-bold" title="A Piercing Blow is a 10 or ᚠ on the hero’s Feat die">Armour roll</button><span class="text-inkMuted">only for a Piercing Blow (10 or ᚠ)</span></form>`}
 
               ${!isHero && c.attacks?.length ? `<div class="flex flex-wrap items-center gap-1.5 text-xs">
                 <label class="font-semibold text-inkMuted">Attack <select data-id="${c.id}" class="foe-target rounded border border-bronze/60 bg-white px-1.5 py-1 text-ink" ${heroes.length ? '' : 'disabled'}>${heroes.length > 1 ? '<option value="">Nobody yet</option>' : ''}${heroes.map(h => `<option value="${h.id}" ${foeTarget(c) === h ? 'selected' : ''}>${escapeHtml(h.name)}${playerOf(h) ? ` (${escapeHtml(playerOf(h))})` : ''}${fighting() && !isVolley() ? `: ${h.stance}` : ''}</option>`).join('') || '<option>No heroes yet</option>'}</select></label>
-                <button type="button" data-id="${c.id}" class="foe-real px-2 py-1 rounded border font-semibold ${usesReal(c) ? 'bg-forest text-parchment border-forest' : 'bg-white border-bronze/60 text-ink'}" aria-pressed="${usesReal(c)}" ${state.realDice ? 'disabled title="Real dice are on for everything"' : 'title="Roll this foe with real dice"'}>Real dice${usesReal(c) ? ': on' : ''}</button>
-                <label class="font-semibold text-inkMuted" title="High ground, darkness, spending Hate and so on. Back to 0 each round.">Extra dice <input type="number" min="-6" max="6" data-id="${c.id}" class="foe-xd w-12 rounded border border-bronze/60 bg-white px-1 py-1 text-center text-ink" value="${c.xd || 0}" /></label>
-                ${c.attacks.map((a, i) => `<button data-id="${c.id}" data-attack="${i}" class="foe-attack px-2 py-1 rounded bg-crimson text-white text-[11px] font-semibold hover:bg-crimson/90 disabled:opacity-40" ${heroes.length && !(isVolley() && surprised(c)) && !((shooting() || c.stance === 'Rearward') && !isRanged(a[0])) ? '' : 'disabled'} ${(shooting() || c.stance === 'Rearward') && !isRanged(a[0]) ? 'title="Only bows and thrown weapons from a distance"' : ''}>${escapeHtml(a[0])} ${Math.max(0, a[1] + foeBits(c, foeTarget(c), a[0]).reduce((t, b) => t + b[1], 0))}d (${a[2]}/${a[3]}${a[4] ? ', ' + escapeHtml(a[4]) : ''})</button>`).join('')}
-              </div>${(l => l.length ? `<p class="text-xs text-inkMuted">${l.join('<br>')}</p>` : '')([...new Set(c.attacks.map(a => { const b = foeBits(c, foeTarget(c), a[0]); return b.length ? `Dice for ${escapeHtml(a[0])}: usually ${a[1]}, ${b.map(([w, n]) => `${n > 0 ? '+' : '−'}${Math.abs(n)} ${w}`).join(', ')}` : ''; }).filter(Boolean))])}` : ''}
+                ${c.attacks.map((a, i) => `<button data-id="${c.id}" data-attack="${i}" class="foe-attack px-2 py-1 rounded bg-crimson text-white text-[11px] font-semibold hover:bg-crimson/90 disabled:opacity-40" ${heroes.length && !(isVolley() && surprised(c)) && !((shooting() || c.stance === 'Rearward') && !c.r?.leap && !isRanged(a[0])) ? '' : 'disabled'} ${(shooting() || c.stance === 'Rearward') && !c.r?.leap && !isRanged(a[0]) ? 'title="Only bows and thrown weapons from a distance"' : ''}>${escapeHtml(a[0])} ${Math.max(0, a[1] + foeBits(c, atkTarget(c), a[0]).reduce((t, b) => t + b[1], 0))}d (${a[2]}/${a[3]}${a[4] ? ', ' + escapeHtml(a[4]) : ''})</button>`).join('')}
+                ${hateBtn(c)}
+              </div>${(l => l.length ? `<p class="text-xs text-inkMuted">${l.join('<br>')}</p>` : '')([...new Set(c.attacks.map(a => { const b = foeBits(c, atkTarget(c), a[0]); return b.length ? `Dice for ${escapeHtml(a[0])}: usually ${a[1]}, ${b.map(([w, n]) => `${n > 0 ? '+' : '−'}${Math.abs(n)} ${w}`).join(', ')}` : ''; }).filter(Boolean)), ...(w => w ? [`Favoured (${w}): it rolls the Feat die twice and keeps the better`] : [])(favWhy(c, atkTarget(c), 1))])}` : ''}
+              ${isHero ? '' : abilBtns(c)}
               ${isHero && !linked && c.attacks?.length ? `<div class="flex flex-wrap items-center gap-1.5 text-xs"><label class="font-semibold text-inkMuted">Attack <select class="ally-target rounded border border-bronze/60 bg-white px-1.5 py-1 text-ink">${foesUp.map(f => `<option value="${f.id}" ${f.targetId === c.id ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('') || '<option value="">No foes yet</option>'}</select></label>${c.attacks.map((a, i) => `<button data-id="${c.id}" data-attack="${i}" class="ally-attack px-2 py-1 rounded bg-forest text-parchment text-[11px] font-semibold disabled:opacity-40" ${foesUp.length ? '' : 'disabled'}>${escapeHtml(a[0])} ${a[1]}d (${a[2]}/${a[3]})</button>`).join('')}</div>` : ''}
+              ${isHero ? '' : ((open, body) => live ? `<details data-more="${c.id}" class="text-xs" ${open ? 'open' : ''}><summary class="cursor-pointer text-inkMuted">By hand${usesReal(c) ? ' · real dice on' : ''}${c.xd ? ` · extra dice ${c.xd > 0 ? '+' : '−'}${Math.abs(c.xd)}` : ''}</summary><div class="mt-2 space-y-2"><p class="text-inkMuted">For damage that didn’t come from a player’s sheet. Their hits arrive under Players.</p>${body}</div></details>` : `<div class="space-y-2">${body}</div>`)(openCards.has(c.id), `<form data-id="${c.id}" class="foe-damage flex flex-wrap items-center gap-1.5 text-xs"><label class="font-semibold text-inkMuted">Damage dealt <input name="n" type="number" min="1" max="200" inputmode="numeric" class="w-16 rounded border border-bronze/60 bg-white px-2 py-1 text-ink text-center font-bold" /></label><button class="px-3 py-1 rounded bg-forest text-parchment font-bold">Take off</button><label class="font-semibold text-inkMuted ml-2">Injury <input name="inj" type="number" min="1" max="30" inputmode="numeric" class="w-14 rounded border border-bronze/60 bg-white px-2 py-1 text-ink text-center font-bold" /></label><button type="button" data-id="${c.id}" class="foe-armour px-3 py-1 rounded border border-bronze bg-white text-forest font-bold" title="A Piercing Blow is a 10 or ᚠ on the hero’s Feat die">Armour roll</button><span class="text-inkMuted">only for a Piercing Blow (10 or ᚠ)</span></form><div class="flex flex-wrap items-center gap-1.5 text-xs">${c.attacks?.length ? `<button type="button" data-id="${c.id}" class="foe-real px-2 py-1 rounded border font-semibold ${usesReal(c) ? 'bg-forest text-parchment border-forest' : 'bg-white border-bronze/60 text-ink'}" aria-pressed="${usesReal(c)}" ${state.realDice ? 'disabled title="Real dice are on for everything"' : 'title="Roll this foe with real dice"'}>Real dice${usesReal(c) ? ': on' : ''}</button><label class="font-semibold text-inkMuted" title="A bonus or penalty for this foe alone, on every attack this round">Extra dice <input type="number" min="-6" max="6" data-id="${c.id}" class="foe-xd w-12 rounded border border-bronze/60 bg-white px-1 py-1 text-center text-ink" value="${c.xd || 0}" /></label>` : ''}<button data-id="${c.id}" data-name="${escapeHtml(c.name)}" class="quick-attack-btn px-2 py-1 rounded bg-forest text-parchment text-[11px] font-semibold hover:bg-forestLight">
+                    🎲 Roll
+                  </button></div>`)}
               ${!isHero && live ? `<div class="flex flex-wrap items-center gap-2 text-xs"><button data-id="${c.id}" class="foe-show px-2 py-1 rounded border font-semibold ${c.shown ? 'bg-forest text-parchment border-forest' : 'bg-white border-bronze/60 text-ink'}" aria-pressed="${!!c.shown}">${c.shown ? '👁 Players can see it' : 'Hidden from players: show it'}</button>${c.shown ? `<label class="text-inkMuted">as <input data-id="${c.id}" class="foe-alias w-40 rounded border border-bronze/60 bg-white px-2 py-1 text-ink" maxlength="40" value="${escapeHtml(c.alias)}" placeholder="${escapeHtml(c.name)}" /></label>` : ''}</div>` : ''}
-              ${c.notes ? `<div class="text-xs text-inkMuted italic">${escapeHtml(c.notes)}</div>` : ''}
+              ${!c.notes ? '' : isHero ? `<div class="text-xs text-inkMuted italic">${escapeHtml(c.notes)}</div>` : abilNotes(c)}${isHero ? '' : storyOf(c)}
             </div>
           `;
         }).join('');
@@ -2014,7 +2166,7 @@
         list.querySelectorAll('.foe-damage').forEach(f => f.addEventListener('submit', e => {
           e.preventDefault();
           const foe = state.combatants.find(x => x.id === f.dataset.id), n = Math.max(0, parseInt(f.elements.n.value, 10) || 0); if (!foe || !n) return;
-          f.elements.n.blur(); dealDamage(foe, n);
+          f.elements.n.blur(); dealDamage(foe, n, parseInt(f.elements.inj.value, 10) || 0);
         }));
         list.querySelectorAll('.end-btn').forEach(b => b.addEventListener('click', () => {
           const item = state.combatants.find(x => x.id === b.dataset.id);
@@ -2041,15 +2193,15 @@
         }));
         list.querySelectorAll('.foe-attack').forEach(b => b.addEventListener('click', () => {
           const foe = state.combatants.find(x => x.id === b.dataset.id);
-          const hero = foe && foeTarget(foe);
+          const hero = foe && atkTarget(foe), leaping = !!foe?.r?.leap;
           if (!hero) { showToast('Pick who it is attacking first.', 'error'); return; }
           const [name, dice, damage, injury] = foe.attacks[b.dataset.attack];
-          const bits = foeBits(foe, hero, name), close = foe.stance !== 'Rearward' && !isVolley() && !/bow/i.test(name);
-          const mod = bits.reduce((t, b) => t + b[1], 0), stance = bits.length ? ` (${bits.map(([w, n]) => `${w}: ${n > 0 ? '+' : '−'}${Math.abs(n)}d`).join(', ')})` : '';
+          const bits = foeBits(foe, hero, name), fav = favWhy(foe, hero, 1), close = !leaping && foe.stance !== 'Rearward' && !isVolley() && !/bow/i.test(name);
+          const mod = bits.reduce((t, b) => t + b[1], 0), stance = bits.length || fav ? ` (${[...bits.map(([w, n]) => `${w}: ${n > 0 ? '+' : '−'}${Math.abs(n)}d`), fav && `Favoured: ${fav}`].filter(Boolean).join(', ')})` : '';
           if (close && hero.stance === 'Rearward') showToast(`${hero.name} is in Rearward, so normally only arrows and thrown weapons can reach them.`, 'error');
           const parry = Number(hero.r?.parry) || 0; if (hero.r?.guard) { hero.r.guard = 0; setTimeout(() => { saveState(); renderCombat(); }); } // it covers one attack
           const shield = shooting() ? Number(hero.shield) || 0 : 0; // against a volley a shield counts double
-          rollOrAsk(usesReal(foe), hero.parry + shield + parry, Math.max(0, dice + mod), `${foe.name}: ${name} vs ${hero.name}${stance}${shield ? ` (shield +${shield})` : ''}${parry ? ` (Fend Off +${parry})` : ''}`, { weary: isWearyHero(foe) || !!foe.r?.weary, miserable: false, foe: true, damage, injury, hero, from: `${foe.name}: ${name}`, level: foe.level, special: foe.attacks[b.dataset.attack][4] }); markActed(foe);
+          rollOrAsk(usesReal(foe), hero.parry + shield + parry, Math.max(0, dice + mod), `${foe.name}: ${name} vs ${hero.name}${stance}${shield ? ` (shield +${shield})` : ''}${parry ? ` (Fend Off +${parry})` : ''}`, { weary: isWearyHero(foe) || !!foe.r?.weary, miserable: false, foe: true, damage, injury, hero, by: foe, feat: fav && 'favoured', from: `${foe.name}: ${name}`, level: foe.level, special: foe.attacks[b.dataset.attack][4] }); if (leaping) during(foe).leap = ''; useHate(foe); markActed(foe); if (leaping) setTimeout(() => { saveState(); renderCombat(); });
         }));
         list.querySelectorAll('.ally-attack').forEach(b => b.addEventListener('click', () => {
           const c = state.combatants.find(x => x.id === b.dataset.id), foe = state.combatants.find(x => x.id === b.parentElement.querySelector('.ally-target').value); if (!c || !foe) return;
@@ -2061,7 +2213,7 @@
         list.querySelectorAll('.round-chip').forEach(b => b.addEventListener('click', () => { const c = state.combatants.find(x => x.id === b.dataset.id); if (!c) return; if (b.dataset.chip === 'kb') c.kb = 0; else if (b.dataset.chip === 'sur') c.sur = false; else during(c)[b.dataset.chip] = 0; saveState(); renderCombat(); }));
         list.querySelectorAll('.foe-armour').forEach(b => b.addEventListener('click', () => {
           const foe = state.combatants.find(x => x.id === b.dataset.id), inj = parseInt(b.form.elements.inj.value, 10); if (!foe || !inj) { showToast('Type the weapon’s Injury first.', 'error'); return; }
-          rollOrAsk(usesReal(foe), inj, foe.armour || 0, `${foe.name}: Protection against Injury ${inj}`, { weary: isWearyHero(foe) || !!foe.r?.weary, miserable: false, foe: true }, held => showToast(held ? 'Its armour holds.' : 'Its armour fails: press Wound.'));
+          const ad = armourDice(foe); useHate(foe); rollOrAsk(usesReal(foe), inj, ad, `${foe.name}: Protection against Injury ${inj}`, { weary: isWearyHero(foe) || !!foe.r?.weary, miserable: false, foe: true, feat: favWhy(foe, null) && 'favoured' }, held => showToast(held ? 'Its armour holds.' : 'Its armour fails: press Wound.'));
         }));
         list.querySelectorAll('.combat-parry').forEach(p => p.addEventListener('change', () => {
           const item = state.combatants.find(x => x.id === p.dataset.id);
@@ -2133,7 +2285,7 @@
       // ---- make your own foe or ally
       const ownFoe = document.getElementById('own-foe'), ownAlly = document.getElementById('own-ally'), ownRows = document.getElementById('own-attacks');
       const WEAPONS = { Scimitar: [3, 16, ''], Sword: [4, 16, ''], 'Short Sword': [3, 16, ''], Spear: [3, 14, 'Pierce'], Axe: [5, 18, 'Break Shield'], Club: [6, 16, 'Break Shield'], Cudgel: [3, 12, ''], Knife: [2, 14, ''], Bow: [3, 14, 'Pierce'], Bite: [3, 14, 'Pierce'], Claws: [3, 14, 'Seize'], Crush: [6, 12, 'Seize'] };
-      const ABILITIES = ['Craven', 'Hate Sunlight', 'Fear of Fire', 'Great Leap', 'Snake-like Speed', 'Horrible Strength', 'Strike Fear', 'Yell of Triumph', 'Hideous Toughness', 'Thing of Terror', 'Deathless', 'Denizen of the Dark', 'Deadly Wound', 'Orc-poison'];
+      const ABILITIES = Object.keys(ABIL).filter(k => k !== 'Howl of Triumph' && k !== 'Poison').map(k => k === 'Hatred' ? 'Hatred (Dwarves)' : k);
       document.getElementById('own-chips').innerHTML = ABILITIES.map(a => `<button type="button" data-ability="${a}" class="px-2 py-1 rounded-full border border-bronze/60 bg-white text-ink">${a}</button>`).join('');
       function ownRow(a = ['', 3, '', '', '']) {
         const d = document.createElement('div'); d.className = 'grid grid-cols-4 md:grid-cols-[2fr_1fr_1fr_1fr_1.4fr_auto] gap-2 items-end rounded bg-parchmentDark/50 p-2';
@@ -2141,30 +2293,130 @@
         d.innerHTML = `<label class="${l} col-span-4 md:col-span-1">Weapon<input data-a="0" list="own-weapons" maxlength="40" placeholder="Pick one or type your own" class="${c}" /></label><label class="${l}">Dice<input data-a="1" type="number" min="0" max="8" class="${c}" /></label><label class="${l}">Damage<input data-a="2" type="number" min="0" max="20" class="${c}" /></label><label class="${l}">Injury<input data-a="3" type="number" min="0" max="24" class="${c}" /></label><label class="${l} col-span-3 md:col-span-1">Special<select data-a="4" class="${c}"><option value="">None</option><option>Pierce</option><option>Break Shield</option><option>Seize</option></select></label><button type="button" data-drop aria-label="Remove this attack" class="h-9 w-8 font-bold text-inkMuted hover:text-crimson">✕</button>`;
         d.querySelectorAll('[data-a]').forEach(i => { i.value = a[i.dataset.a]; }); ownRows.append(d);
       }
-      const fillOwn = p => { for (const k of ['level', 'endurance', 'might', 'resolve', 'resolveLabel', 'parry', 'armour']) ownFoe.elements[k].value = p[k]; ownFoe.elements.large.value = p.large ? '1' : ''; ownFoe.elements.notes.value = p.notes || ''; ownRows.innerHTML = ''; (p.attacks.length ? p.attacks : [['', 3, '', '', '']]).forEach(ownRow); };
+      const fillOwn = p => { for (const k of ['level', 'endurance', 'might', 'resolve', 'resolveLabel', 'parry', 'armour']) ownFoe.elements[k].value = p[k]; ownFoe.elements.large.value = p.large ? '1' : ''; ownFoe.elements.notes.value = p.notes || ''; ownFoe.elements.lore.value = p.lore || ''; ownRows.innerHTML = ''; (p.attacks.length ? p.attacks : [['', 3, '', '', '']]).forEach(ownRow); };
       function typical(l, large) { // read off the pattern of the book's own foes
-        return { level: l, endurance: large ? Math.max(40, l * 8) : l * 4, might: large ? 2 : 1, resolve: l, resolveLabel: ownFoe.elements.resolveLabel.value, parry: large ? 0 : l >= 5 ? 2 : l >= 3 ? 1 : 0, armour: l <= 2 ? 1 : l <= 4 ? 2 : 3, large, notes: ownFoe.elements.notes.value,
+        return { level: l, endurance: large ? Math.max(40, l * 8) : l * 4, might: large ? 2 : 1, resolve: l, resolveLabel: ownFoe.elements.resolveLabel.value, parry: large ? 0 : l >= 5 ? 2 : l >= 3 ? 1 : 0, armour: l <= 2 ? 1 : l <= 4 ? 2 : 3, large, notes: ownFoe.elements.notes.value, lore: ownFoe.elements.lore.value,
           attacks: large ? [['Club', 3, 6, 16, 'Break Shield'], ['Crush', 2, 6, 12, 'Seize']] : [['Sword', 3, l >= 6 ? 5 : l >= 4 ? 4 : 3, 16, ''], ['Spear', 2, l >= 6 ? 5 : l >= 4 ? 4 : 3, 14, 'Pierce']] };
       }
       function renderFoeLists() {
         const mine = Object.entries(state.myFoes), group = mine.length ? `<optgroup label="My foes" data-mine>${mine.map(([k, p]) => `<option value="${k}">${escapeHtml(p.name)} (Level ${p.level}, End ${p.endurance})</option>`).join('')}</optgroup>` : '';
         const pick = document.getElementById('preset-select'); pick.querySelector('[data-mine]')?.remove(); pick.options[0].insertAdjacentHTML('afterend', group);
-        const from = ownFoe.elements.from, was = from.value; from.innerHTML = '<option value="">A blank foe</option>' + [...pick.children].slice(1).map(x => x.outerHTML).join(''); from.value = foeOf(was) ? was : ''; document.getElementById('own-forget').classList.toggle('hidden', !Object.hasOwn(state.myFoes, from.value));
+        const from = ownFoe.elements.from, was = from.value; from.innerHTML = '<option value="">A blank foe</option>' + [...pick.children].slice(1).map(x => x.outerHTML).join(''); from.value = foeOf(was) ? was : ''; document.getElementById('own-forget').classList.toggle('hidden', !Object.hasOwn(state.myFoes, from.value)); renderMyFoes();
       }
       function ownMode(m) { ownFoe.classList.toggle('hidden', m !== 'foe'); ownAlly.classList.toggle('hidden', m !== 'ally'); document.querySelectorAll('[data-own]').forEach(b => { const on = b.dataset.own === m; b.setAttribute('aria-pressed', on); b.classList.toggle('bg-forest', on); b.classList.toggle('text-parchment', on); b.classList.toggle('bg-white', !on); }); }
-      document.getElementById('own-box').addEventListener('click', e => {
-        const t = e.target, m = t.closest('[data-own]'), a = t.closest('[data-ability]'); if (m) ownMode(m.dataset.own);
+      // The same form serves the Combat page (add to the fight) and the Campaign page (save for later). It moves to whichever is open
+      const foeHost = document.getElementById('my-foes-form'), foeNew = document.getElementById('my-foes-new'), onCamp = () => foeHost.contains(ownFoe); let ownEdit = '', ownFight = null;
+      function ownHome(camp) {
+        if (camp === onCamp()) return; if (camp) foeHost.append(ownFoe); else { ownAlly.before(ownFoe); foeHost.classList.add('hidden'); foeNew.classList.remove('hidden'); ownEdit = ''; ownFight = null; ownMode('foe'); }
+        ownFoe.querySelectorAll('[data-fightonly]').forEach(x => x.classList.toggle('hidden', camp)); document.getElementById('own-cancel').classList.toggle('hidden', !camp); document.getElementById('own-go').textContent = camp ? 'Save to My foes' : 'Add to the fight';
+      }
+      document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => { if (b.dataset.tab === 'combat') ownHome(false); }));
+      function makeFoe(key = '', copy = false, fight = null) {
+        ownHome(true); const p = foeOf(key); ownEdit = p && !copy ? key : ''; ownFight = fight; ownFoe.elements.from.value = p && Object.hasOwn(state.myFoes, key) ? key : ''; fillOwn(p || { level: 3, endurance: 12, might: 1, resolve: 3, resolveLabel: 'Hate', parry: 0, armour: 2, notes: '', attacks: [] });
+        ownFoe.elements.name.value = p ? copy ? `${p.name} copy` : p.name : ''; ownFoe.classList.remove('hidden'); foeHost.classList.remove('hidden'); foeNew.classList.add('hidden'); document.getElementById('own-forget').classList.add('hidden'); foeHost.scrollIntoView({ block: 'start' }); ownFoe.elements.name.focus({ preventScroll: true });
+      }
+      const storyOf = p => p.lore ? `<details class="mt-1 text-xs"><summary class="cursor-pointer text-forest font-semibold">Its story</summary><p class="mt-1 whitespace-pre-line text-ink">${escapeHtml(p.lore)}</p></details>` : '';
+      function shutFoe() { foeHost.classList.add('hidden'); foeNew.classList.remove('hidden'); ownEdit = ''; ownFight = null; }
+      function renderMyFoes() {
+        const B = 'px-2.5 py-1 rounded border border-bronze bg-white text-forest font-bold';
+        document.getElementById('my-foes-list').innerHTML = Object.entries(state.myFoes).sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([k, p]) => `<div class="flex flex-wrap items-center gap-2 rounded border border-bronze/50 bg-white/70 p-2"><div class="flex-1 min-w-[180px]"><strong class="text-sm text-crimson">${escapeHtml(p.name)}</strong><div class="text-inkMuted">Level ${p.level} · Endurance ${p.endurance} · Might ${p.might} · ${p.resolveLabel} ${p.resolve}${p.attacks.length ? ` · ${p.attacks.map(a => escapeHtml(a[0])).join(', ')}` : ' · no attacks yet'}${p.notes ? ` · ${escapeHtml(p.notes)}` : ''}</div>${storyOf(p)}</div><button type="button" data-mf="edit:${k}" class="${B}">Edit</button><button type="button" data-mf="copy:${k}" class="${B}">Copy</button><button type="button" data-mf="del:${k}" class="px-2.5 py-1 rounded border border-crimson/60 bg-white text-crimson font-bold">Delete</button></div>`).join('') || '<p class="text-inkMuted">None yet.</p>';
+      }
+      // ---------- Nameless Things (p. 231-237). Tables 6 to 8 are the corrected ones from the errata. Each list runs Eye, 1 to 10, ᚠ
+      const NT = {
+        name: ['Bane', 'Scourge', 'Horror', 'Terror', 'Defiler', 'Devourer', 'Stalker', 'Hunter', 'Watcher', 'Crawler', 'Lurker', 'Flame'],
+        of: ['in the Dark', 'of the Abyss', 'in the Deep', 'of the Pit', 'of Udûn', 'in the Water'], by: ['by Men', 'by Elves', 'by Dwarves', 'by Orcs', 'by the Wise', 'in ancient lore'],
+        like: ['bat', 'spider', 'fish', 'slug', 'worm', 'centipede', 'insect', 'crustacean', 'octopus', 'man', 'toad', 'troll'], with: ['with remorseless eyes', 'with great horns', 'with luminous skin', 'with a huge head', 'with a swollen body', 'but far bigger'],
+        before: ['Everything goes deathly quiet.', 'You hear a sinister hiss.', 'You hear a low growl.', 'You find the bones of those it has killed.', 'Your skin crawls.', 'A noise or a scream deafens you.', 'You find its tracks.', 'You hear a terrifying scream.', 'You smell something hideous.', 'A violent gust of wind hits you.', 'You hear a sound like pipes playing.', 'A terrible cold comes over you.'],
+        first: ['A great shadow, with a darker shape at its heart.', 'Its great claws.', 'Its eyes, glowing in the dark.', 'Its slack, see-through body, like jelly.', 'Its mouth, opening and closing as if it can’t breathe.', 'A huge maw, with teeth that look horribly human.', 'Insects and vermin, swarming ahead of it.', 'A long tentacle, sliding towards you.', 'Fangs so long that its mouth can’t close.', 'Its eyes, wide and blind.', 'Twisted horns, a tangle of them, like stained ivory.', 'Something beautiful. It is only a phantom in your mind.'],
+        rumour: ['It was one of the dark things of Mirkwood that refused to serve Sauron. He chained it in the dungeons of Dol Guldur. After the White Council attacked, it broke loose, and now it hates everything that lives.',
+          'The Men of Arnor woke it from a sleep of thousands of years at the bottom of Lake Evendim. One summer night it dragged their ships and crews under, and then it was gone.',
+          'Sauron forced it to fight at Dagorlad, until Gil-galad faced it himself and it fled from his spear. When its master fell, it was free.',
+          'After the Great Plague, people in Tharbad saw a huge black shadow wrap itself around the bridge. Then the bridge fell in a thousand pieces.',
+          'It hunted Isildur’s squire after the Gladden Fields, when he carried away the sword of Elendil. It only moved at night, and seemed to follow him by smell.',
+          'It owed the Witch-king a debt, and paid it by breaking the defences of Fornost. Then it went back to the dark.',
+          'It was one of many horrors that crawled into the Dwarves’ mines in the Grey Mountains, and the only one that wouldn’t leave. They say Thorin I drove it off after a long duel in the deepest dark.',
+          'The Hillmen fed it and worshipped it as a god, in a cave at the northern end of the Misty Mountains. Armies of Elves and Men drove them away, and it has never forgiven that.',
+          'It came to a village of the Woodmen while the hunters were out. When they got home, nobody was left alive.',
+          'Every so many years it goes back to the Mountains of Mirkwood. Then spiders of every size pour south or west in a frenzy, over everything in their way.',
+          'It is greedy for bones. It has had plenty from beasts, Orcs, Men and Dwarves, and now it wants the bones of Elves.',
+          'It escaped the ruin of Beleriand, bigger and crueller than the others that fled. It has been moving east ever since.'],
+        known: ['Orcs hate it more than anyone, because it eats them. An Orc who will talk could be very useful.',
+          'The Great Eagles watched it for years as it preyed on travellers by the Great River. One day it vanished, and they never found it. They won’t speak of it without good reason.',
+          'One Elven song mourns the people it killed. It is so sad that it’s rarely sung in Rivendell, but some say that singing it all the way through at night keeps the thing away.',
+          'Words carved in a northern cave, near the Grey Waste, say that Belegorn of Dol Amroth banished it and died of his wounds. Glorfindel carried his body home.',
+          'A chronicle in Minas Tirith, with many pages missing, tells of something vicious under Mount Mindolluin when the city was being built.',
+          'A mossy grave on the south-eastern edge of Mirkwood says it killed a Northman chief named Crinna. Only great fires kept it back.',
+          'Young Hobbits in the Eastfarthing dare each other to sit by the Brandywine at night and say an old rhyme. In it, a dark thing comes out of the water for anyone who looks at their reflection in the moonlight.',
+          'Rangers tell plenty of tall tales about Eriador, but this one is true: it can appear right beside you while you sleep.',
+          'Saruman has a large collection of writings on dark creatures, and keeps quiet about it. He gave up trying to sort them.',
+          'The Seeing Stone at Elostirion always looks west over the sea. It only turns away to follow something this old and evil when it nears the Grey Havens.',
+          'Elrond has a whole parchment about it in his library at Rivendell, with its habits and the places it might hide.',
+          'Only the wisest know of it, and they fear it. They could tell you how to avoid it or escape it, but not how to fight it.'],
+        stats: [[12, 5, 120, 3, 4, 5], [11, 4, 110, 3, 3, 4], [11, 4, 110, 3, 3, 4], [10, 4, 100, 3, 3, 4], [10, 4, 100, 3, 3, 4], [9, 3, 90, 2, 3, 3], [9, 3, 90, 2, 3, 3], [8, 3, 80, 2, 3, 3], [8, 3, 80, 2, 3, 3], [7, 3, 70, 2, 3, 2], [7, 3, 70, 2, 3, 2], [6, 2, 60, 2, 2, 2]], // level and Hate, armour, Endurance, Might, dice, how many abilities
+        attacks: [['Crush', 0, 12, 'Break Shield'], ['Bite', -2, 14, 'Pierce'], ['Rend', -2, 16, 'Seize']],
+        abil: ['Thing of Terror', 'Deadly Wound', 'Denizen of the Dark', 'Great Leap', 'Horrible Strength', 'Poison', 'Heartless', 'Thick Hide', 'Strike Fear', 'Snake-like Speed', 'Foul Reek', 'Fear of Fire']
+      };
+      const feat12 = () => { const r = rollD12(); return r === 11 ? 0 : r === 12 ? 11 : r; }; let thing = null, thingFight = null;
+      const again = (roll, was) => { let r = roll(); while (r === was) r = roll(); return r; };
+      function rollThing(part) {
+        const t = thing = thing || {}, d6 = () => rollD6() - 1, all = !part, f = k => { t[k] = again(feat12, t[k]); }, d = k => { t[k] = again(d6, t[k]); };
+        if (all || part === 'name') { f('name'); d('of'); d('by'); } if (all || part === 'looks') { f('like'); d('with'); }
+        ['before', 'first', 'rumour', 'known'].forEach(k => { if (all || part === k) f(k); });
+        if (all || part === 'stats') f('stats');
+        if (all || part === 'attacks') { const r = () => Math.floor(d6() / 2), a = r(); t.attacks = [a, again(r, a)]; }
+        if (all || part === 'abil') t.abil = []; const need = NT.stats[t.stats][5]; t.abil = t.abil.slice(0, need); while (t.abil.length < need) { const a = feat12(); if (a !== 11 && !t.abil.includes(a)) t.abil.push(a); } // every Thing has Fear of Fire already, and repeats are rolled again
+      }
+      function thingFoe() {
+        const t = thing, [lv, arm, end, might, dice] = NT.stats[t.stats];
+        return { name: `The ${NT.name[t.name]} ${NT.of[t.of]}`, large: true, level: lv, endurance: end, might, resolve: lv, resolveLabel: 'Hate', parry: 0, armour: arm, attacks: t.attacks.map(a => NT.attacks[a]).map(([n, d, i, s]) => [n, dice, lv + d, i, s]),
+          notes: [...t.abil.map(a => NT.abil[a] === 'Strike Fear' ? `Strike Fear (${might} Shadow)` : NT.abil[a]), 'Fear of Fire', 'Hate Sunlight'].join(', ') + ' · Nameless Thing',
+          lore: `So named ${NT.by[t.by]}. ${thingLooks()}\nBefore you see it: ${NT.before[t.before]}\nFirst sight: ${NT.first[t.first]}\nRumour: ${NT.rumour[t.rumour]}\nRemembered: ${NT.known[t.known]}` };
+      }
+      const thingLooks = () => `It is ${NT.like[thing.like]}-like, ${NT.with[thing.with]}.`;
+      function renderThing() {
+        const box = document.getElementById('thing-box'); box.classList.toggle('hidden', !thing); if (!thing) { box.innerHTML = ''; return; } const p = thingFoe(), t = thing;
+        const row = (k, label, body) => `<div class="flex items-start gap-2 border-t border-bronze/30 pt-2"><div class="flex-1"><span class="font-bold text-forest">${label}</span><div>${body}</div></div><button type="button" data-th="${k}" aria-label="Roll ${label} again" title="Roll this again" class="shrink-0 w-9 h-9 rounded border border-bronze bg-white text-base">🎲</button></div>`;
+        box.innerHTML = `<div class="rounded border-2 border-bronze bg-white/80 p-3 space-y-2 text-sm"><div class="flex items-start gap-2"><div class="flex-1"><h4 class="font-serif font-bold text-xl text-crimson">${p.name}</h4><p class="text-inkMuted">So named ${NT.by[t.by]}</p></div><button type="button" data-th="name" aria-label="Roll the name again" title="Roll this again" class="shrink-0 w-9 h-9 rounded border border-bronze bg-white text-base">🎲</button></div>
+          ${row('looks', 'What it looks like', thingLooks())}${row('before', 'Just before it appears', NT.before[t.before])}${row('first', 'What they see first', NT.first[t.first])}${row('rumour', 'A rumour about it', NT.rumour[t.rumour])}${row('known', 'Who remembers it', NT.known[t.known])}
+          ${row('stats', 'Numbers', `Level ${p.level} · Endurance ${p.endurance} · Might ${p.might} · Hate ${p.resolve} · Armour ${p.armour}d · Parry 0`)}${row('attacks', 'Attacks', p.attacks.map(a => `${a[0]} ${a[1]}d (damage ${a[2]}, Injury ${a[3]}, ${a[4]})`).join('<br>'))}
+          ${row('abil', 'Fell Abilities', `<ul class="list-disc pl-4">${[...t.abil.map(a => NT.abil[a]), 'Fear of Fire', 'Hate Sunlight'].map(n => `<li><strong>${n}</strong><span class="text-inkMuted">: ${abilText(n, 'Hate')}</span></li>`).join('')}</ul>`)}
+          <p class="text-xs text-inkMuted border-t border-bronze/30 pt-2">If it’s quick or hard to hit, give it a Parry of 1 to 3 with Change it first.</p>
+          <div class="flex flex-wrap gap-1.5"><button type="button" data-th="save" class="px-3 py-2 rounded bg-crimson text-white font-bold">Save to My foes</button><button type="button" data-th="edit" class="px-3 py-2 rounded border border-bronze bg-white text-forest font-bold">Change it first</button><button type="button" data-th="all" class="px-3 py-2 rounded border border-bronze bg-white text-forest font-bold">🎲 Roll a new one</button><button type="button" data-th="shut" class="px-3 py-2 rounded border border-bronze bg-white text-forest font-bold">Throw it away</button></div></div>`;
+      }
+      function newThing(fight = null) { shutFoe(); thingFight = fight; rollThing(); renderThing(); document.getElementById('thing-box').scrollIntoView({ block: 'start' }); }
+      function keepFoe(p, k, fight) { state.myFoes[k] = p; if (fight && !fight.foes.some(q => q.key === k)) fight.foes.push({ key: k, n: 1 }); saveState(); renderFoeLists(); renderCamp(); }
+      document.getElementById('my-foes').addEventListener('click', e => {
+        if (e.target.id === 'my-foes-thing') { newThing(); return; } const a = e.target.closest('[data-th]')?.dataset.th; if (!a || !thing) return;
+        if (a === 'shut') { thing = null; renderThing(); return; }
+        if (a === 'edit') { const p = thingFoe(), f = thingFight; thing = null; renderThing(); makeFoe('', false, f); fillOwn(p); ownFoe.elements.name.value = p.name; return; }
+        if (a === 'save') { const p = cleanFoe(thingFoe()), f = thingFight; thing = null; renderThing(); keepFoe(p, 'my_' + Date.now().toString(36), f); showToast(`${p.name} saved${f ? ' and added to that fight' : ' in My foes'}.`); return; }
+        rollThing(a === 'all' ? '' : a); renderThing();
+      });
+      let gone = null;
+      function dropFoe(k) { const n = state.myFoes[k].name; delete state.myFoes[k]; state.camp.sessions.forEach(s => s.fights.forEach(f => { f.foes = f.foes.filter(q => q.key !== k); })); if (ownEdit === k) shutFoe(); ownFoe.elements.from.value = ''; saveState(); renderFoeLists(); renderCamp(); showToast(`${n} deleted from My foes.`); }
+      document.getElementById('my-foes').addEventListener('click', e => {
+        if (e.target.id === 'my-foes-new') { makeFoe(); return; } if (e.target.id === 'own-cancel') { shutFoe(); return; }
+        const b = e.target.closest('[data-mf]'); if (!b) return; const [a, k] = b.dataset.mf.split(':'); if (!Object.hasOwn(state.myFoes, k)) return;
+        if (a !== 'del') { makeFoe(k, a === 'copy'); return; }
+        if (gone !== k) { gone = k; b.textContent = 'Really delete?'; setTimeout(() => { if (gone === k) { gone = null; renderMyFoes(); } }, 4000); return; } gone = null; dropFoe(k);
+      });
+      document.getElementById('own-box').addEventListener('click', e => { const m = e.target.closest('[data-own]'); if (m) ownMode(m.dataset.own); });
+      ownFoe.addEventListener('click', e => {
+        const t = e.target, a = t.closest('[data-ability]');
         if (a) { const n = ownFoe.elements.notes, list = n.value.split(',').map(x => x.trim()).filter(Boolean); n.value = (list.includes(a.dataset.ability) ? list.filter(x => x !== a.dataset.ability) : [...list, a.dataset.ability]).join(', '); }
         if (t.closest('[data-drop]')) t.closest('.grid').remove();
         if (t.id === 'own-more') ownRow(); if (t.id === 'own-typical') fillOwn(typical(Math.max(1, Math.min(12, Number(ownFoe.elements.level.value) || 3)), !!ownFoe.elements.large.value));
-        if (t.id === 'own-forget') { const k = ownFoe.elements.from.value; if (!Object.hasOwn(state.myFoes, k)) return; const n = state.myFoes[k].name; delete state.myFoes[k]; state.camp.sessions.forEach(s => s.fights.forEach(f => { f.foes = f.foes.filter(q => q.key !== k); })); ownFoe.elements.from.value = ''; saveState(); renderFoeLists(); renderCamp(); showToast(`${n} deleted from My foes.`); }
+        if (t.id === 'own-forget') { const k = ownFoe.elements.from.value; if (Object.hasOwn(state.myFoes, k)) dropFoe(k); }
       });
       ownFoe.addEventListener('change', e => {
-        if (e.target.name === 'from') { const p = foeOf(e.target.value); if (p) { fillOwn(p); ownFoe.elements.name.value = p.name; ownFoe.elements.keep.checked = false; } renderFoeLists(); }
+        if (e.target.name === 'from') { const p = foeOf(e.target.value); if (p) { fillOwn(p); ownFoe.elements.name.value = onCamp() && !Object.hasOwn(state.myFoes, e.target.value) ? `My ${p.name}` : p.name; ownFoe.elements.keep.checked = false; } renderFoeLists(); if (onCamp()) { ownEdit = Object.hasOwn(state.myFoes, e.target.value) ? e.target.value : ownEdit; document.getElementById('own-forget').classList.add('hidden'); } }
         if (e.target.dataset.a === '0' && Object.hasOwn(WEAPONS, e.target.value)) { const w = WEAPONS[e.target.value]; e.target.closest('.grid').querySelectorAll('[data-a]').forEach(i => { if (+i.dataset.a >= 2) i.value = w[i.dataset.a - 2]; }); }
       });
       ownFoe.addEventListener('submit', e => {
-        e.preventDefault(); const f = ownFoe.elements, p = cleanFoe({ name: f.name.value.trim(), large: !!f.large.value, level: f.level.value, endurance: f.endurance.value, might: f.might.value, resolve: f.resolve.value, resolveLabel: f.resolveLabel.value, parry: f.parry.value, armour: f.armour.value, notes: f.notes.value.trim(), attacks: [...ownRows.children].map(r => [...r.querySelectorAll('[data-a]')].map(i => i.value.trim())) });
+        e.preventDefault(); const f = ownFoe.elements, p = cleanFoe({ name: f.name.value.trim(), large: !!f.large.value, level: f.level.value, endurance: f.endurance.value, might: f.might.value, resolve: f.resolve.value, resolveLabel: f.resolveLabel.value, parry: f.parry.value, armour: f.armour.value, notes: f.notes.value.trim(), lore: f.lore.value.trim(), attacks: [...ownRows.children].map(r => [...r.querySelectorAll('[data-a]')].map(i => i.value.trim())) });
+        if (onCamp()) {
+          const old = ownEdit || Object.keys(state.myFoes).find(k => state.myFoes[k].name.toLowerCase() === p.name.toLowerCase()), k = old || 'my_' + Date.now().toString(36); const fight = ownFight; shutFoe(); keepFoe(p, k, fight); showToast(`${p.name} saved${fight ? ' and added to that fight' : ' in My foes'}.${p.attacks.length ? '' : ' It has no attacks yet.'}`); document.getElementById(fight ? 'camp-box' : 'my-foes').scrollIntoView({ block: 'nearest' }); return;
+        }
         const n = Math.max(1, Math.min(12, Number(f.n.value) || 1)); addFoes(p, n);
         if (f.keep.checked) { const old = Object.keys(state.myFoes).find(k => state.myFoes[k].name.toLowerCase() === p.name.toLowerCase()); state.myFoes[old || 'my_' + Date.now().toString(36)] = p; f.keep.checked = false; renderFoeLists(); renderCamp(); }
         saveState(); renderCombat(); showToast(`${p.name}${n > 1 ? ` × ${n}` : ''} added.${p.attacks.length ? '' : ' It has no attacks yet.'}`);
@@ -3028,7 +3280,7 @@
         const id = escapeHtml(h.id), on = isLive(h);
         const stat = (l, v, c = 'bg-forest/10') => `<div class="${c} rounded p-1"><div class="text-inkMuted">${l}</div><div class="font-bold text-sm">${escapeHtml(v ?? '–')}</div></div>`;
         const row = (l, v) => v ? `<p class="whitespace-pre-line break-words"><strong class="text-forest">${l}:</strong> ${escapeHtml(v)}</p>` : '';
-        const state_ = [Number(h.wounds) > 0 && 'Wounded', Number(h.endurance) <= Number(h.load) && 'Weary', Number(h.hope) <= Number(h.shadow) + Number(h.scars || 0) && 'Miserable'].filter(Boolean);
+        const state_ = [Number(h.wounds) > 0 && 'Wounded', h.poison && 'Poisoned', Number(h.endurance) <= Number(h.load) && 'Weary', Number(h.hope) <= Number(h.shadow) + Number(h.scars || 0) && 'Miserable'].filter(Boolean);
         return `<article class="border border-bronze/50 rounded-lg p-3 bg-white/70 space-y-3 text-xs">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-bronze/30 pb-1.5">
               <div><h3 class="font-serif font-bold text-base text-forest">${escapeHtml(h.name)}${h.player ? ` <span class="font-sans text-xs text-ink">(${escapeHtml(h.player)})</span>` : ''}${on ? ' <span class="font-sans text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-bronze text-forest">Live</span>' : ''}</h3>
@@ -3208,7 +3460,7 @@
               ${state.party.length > 1 && waiting.length && waiting.length < state.party.length ? `<p class="sm:col-span-3 text-inkMuted">Not had one yet: ${e(waiting.join(', '))}.</p>` : ''}</div>
             <div class="space-y-2"><p class="font-semibold text-inkMuted">Fights, ready to go</p>${s.fights.map((f, n) => `<div class="rounded border border-bronze/50 bg-white/70 p-2.5 space-y-2"><div class="flex items-center gap-2"><input data-cp="s.fights.${n}.name" value="${e(f.name)}" aria-label="Fight name" placeholder="Ambush at the bridge" class="${CI} font-semibold" />${x(`delfight.${n}`, 'this fight')}</div>
                 <div class="flex flex-wrap items-center gap-1.5">${f.foes.map((q, m) => `<span class="inline-flex items-center gap-1 rounded-full bg-crimson/10 border border-crimson/40 pl-2.5 pr-1 py-0.5 text-crimson font-semibold">${q.n} × ${e(foeOf(q.key)?.name || '?')} <button type="button" data-ca="foe-.${n}.${m}" aria-label="One fewer" class="w-6 h-6 font-bold">−</button><button type="button" data-ca="foe+.${n}.${m}" aria-label="One more" class="w-6 h-6 font-bold">+</button></span>`).join('')}
-                <select data-cfoe="${n}" aria-label="Add a foe" class="rounded border border-bronze/60 bg-white px-2 py-1"><option value="">Add a foe…</option>${foeOpts}</select></div>
+                <select data-cfoe="${n}" aria-label="Add a foe" class="rounded border border-bronze/60 bg-white px-2 py-1"><option value="">Add a foe…</option><option value="+new">Make your own…</option><option value="+thing">Roll a Nameless Thing…</option>${foeOpts}</select></div>
                 ${f.foes.length ? `<button type="button" data-ca="fight.${n}" class="px-3 py-1.5 rounded bg-crimson text-white font-bold">Put these on the Combat tab</button>` : ''}</div>`).join('')}<button type="button" data-ca="addfight" class="${CB}">Add a fight</button></div>
             <div class="border-t border-bronze/40 pt-3 space-y-3"><h4 class="font-bold text-forest text-sm">Afterwards</h4>${area('s.recap', 'What happened. Players can be sent this one.', s.recap, 'You crossed the river, but Finn lost his grandfather’s sword…', 3)}${on ? `<button type="button" data-ca="recap" class="${CB}">Send this recap to everyone</button>` : ''}
               ${area('s.promises', 'What I promised or made up', s.promises, 'The blacksmith is called Tolman. He owes them a favour.')}${area('s.next', 'What the villain does next. This opens your next session’s page.', s.next, 'Now warned, he moves the prisoners north')}</div>
@@ -3240,6 +3492,8 @@
       campBox.addEventListener('change', e => {
         const t = e.target;
         if (t.dataset.cc) { const [k, n] = t.dataset.cc.split('.'), i = campNow()?.[k]?.[n]; if (i) { i.done = t.checked; campDo(); } return; }
+        if (t.dataset.cfoe && t.value === '+thing') { const f = campNow().fights[t.dataset.cfoe]; t.value = ''; newThing(f); return; }
+        if (t.dataset.cfoe && t.value === '+new') { const f = campNow().fights[t.dataset.cfoe]; t.value = ''; makeFoe('', false, f); return; }
         if (t.dataset.cfoe && t.value) { const f = campNow().fights[t.dataset.cfoe], q = f.foes.find(x => x.key === t.value); if (q) q.n = Math.min(12, q.n + 1); else f.foes.push({ key: t.value, n: 1 }); campDo(); return; }
         if (/^(s\.title|s\.hero|big\.(name|when)|people\.\w+\.\w+)$/.test(t.dataset.cp || '')) campSoon(); // headings and lists that repeat this text
       });
@@ -3302,7 +3556,7 @@
         return {
           name: t(s.name) || 'Unnamed hero', player: t(s.player).slice(0, 30), culture: t(s.culture), calling: t(s.calling),
           strength: str, heart, wits, tnStr: 20 - str - n(s.pwstr), tnHrt: 20 - heart - n(s.pwheart), tnWits: 20 - wits - n(s.pwwits),
-          valour: n(s.valour) || 1, wisdom: n(s.wisdom) || 1, shadow: n(s.shadow), scars: n(s.scars), wounds: s.wounded ? 1 : 0,
+          valour: n(s.valour) || 1, wisdom: n(s.wisdom) || 1, shadow: n(s.shadow), scars: n(s.scars), wounds: s.wounded ? 1 : 0, poison: !!s.poison,
           endurance: n(s.endCur), maxEndurance: n(s.endMax), hope: n(s.hopeCur), maxHope: n(s.hopeMax),
           load: n(s.loadx) + n(s.fatigue) + worn(armour) + worn(helm) + first(shield.l) + gear.reduce((a, g) => a + first(g.l), 0),
           parry: n(s.parryBase) + first(shield.p), protection: first(armour.p) + first(helm.p), shield: first(shield.p),
@@ -3414,9 +3668,9 @@
         const t = {
           own: { d: live.dev, t: live.since },
           who: liveParty().map(h => { let s = {}; try { s = JSON.parse(h.raw) || {}; } catch {} return { i: h.liveId, n: h.name, p: h.player || '', c: String(s.calling || '').slice(0, 40), k: SKILL_ORDER.map(k => Math.max(0, Math.min(9, Number(s.skills?.[k]) || 0))).join('') }; }), // skill ranks let a new player see what the group is missing
-          fight: live.fight ? { key: live.fight, eng: Object.fromEntries(state.combatants.filter(c => c.side === 'Hero').map(c => [state.party.find(h => h.id === c.heroId)?.liveId, foesAlive().filter(f => f.targetId === c.id && CLOSE.includes(f.stance)).length]).filter(([k, n]) => k && n)), gr: state.ground.h || 0, id: live.fid || 0, round: state.round, v: isVolley() ? 1 : 0, rally: state.rally.now, rear: rearwardOk() ? 1 : 0, inn: state.combatants.filter(c => c.side === 'Hero').map(c => state.party.find(h => h.id === c.heroId)?.liveId).filter(Boolean), // not liveParty: straight after a reload nobody has been heard from yet
+          fight: live.fight ? { key: live.fight, eng: Object.fromEntries(state.combatants.filter(c => c.side === 'Hero').map(c => [state.party.find(h => h.id === c.heroId)?.liveId, foesAlive().filter(f => f.targetId === c.id && CLOSE.includes(f.stance)).length]).filter(([k, n]) => k && n)), gr: state.ground.h || 0, ...(l => l.length ? { reek: l } : {})(state.combatants.filter(h => h.side === 'Hero' && foesAlive().some(f => f.r?.reek && f.targetId === h.id && CLOSE.includes(f.stance))).map(h => state.party.find(x => x.id === h.heroId)?.liveId).filter(Boolean)), id: live.fid || 0, round: state.round, v: isVolley() ? 1 : 0, rally: state.rally.now, rear: rearwardOk() ? 1 : 0, inn: state.combatants.filter(c => c.side === 'Hero').map(c => state.party.find(h => h.id === c.heroId)?.liveId).filter(Boolean), // not liveParty: straight after a reload nobody has been heard from yet
             sur: state.combatants.filter(c => c.side === 'Hero' && surprised(c)).map(c => liveOf(c)?.liveId).filter(Boolean), fsur: foesAlive().some(surprised) ? 1 : 0, now: (w => ({ s: w.s, up: w.s === 'heroes' ? w.up.map(c => ({ i: liveOf(c)?.liveId || '', n: turnName(c) })) : [], done: heroesUp().filter(c => (c.r?.acted || 0) > 0).map(c => liveOf(c)?.liveId).filter(Boolean) }))(turnNow()) } : null, ref: state.ref,
-          foes: state.combatants.filter(c => c.side !== 'Hero' && c.shown).map(c => ({ i: c.id, n: c.alias || c.name, p: c.parry, h: hurtWord(c), o: target(c), e: CLOSE.includes(c.stance) ? 1 : 0 })),
+          foes: state.combatants.filter(c => c.side !== 'Hero' && c.shown).map(c => ({ i: c.id, n: c.alias || c.name, p: c.parry, h: hurtWord(c), o: target(c), e: CLOSE.includes(c.stance) ? 1 : 0, ...(c.r?.snake ? { ill: 1 } : {}), ...(can(c, 'Dull-witted') ? { dull: 1 } : {}) })),
           council: state.council.shared ? { g: state.council.goal, s: state.council.successes, a: state.council.attempts, m: state.council.mood || 0, i: !!state.council.intro } : null,
           free: !!live.free,
           fp: (f => ({ l: f.left, m: f.max }))(fellowship()),
@@ -3552,13 +3806,13 @@
       let gndOpen = false; const gSign = n => n ? `${n > 0 ? '+' : '−'}${Math.abs(n)}d` : 'none';
       function groundBody() {
         const g = state.ground, B = 'px-2 py-1 rounded border text-xs font-semibold', row = (k, t) => `<div class="flex flex-wrap items-center gap-1.5"><span class="w-16 font-semibold">${t}</span>${[-2, -1, 0, 1, 2].map(n => `<button type="button" data-gnd="${k}:${n}" aria-pressed="${g[k] === n}" class="${B} ${g[k] === n ? 'bg-forest border-forest text-parchment' : 'bg-white border-bronze/60'}">${n ? gSign(n) : '0'}</button>`).join('')}</div>`;
-        return `<details data-gbox ${gndOpen ? 'open' : ''} class="rounded border border-bronze/40 bg-white/50 px-2.5 py-2 text-xs"><summary class="cursor-pointer font-bold text-forest">Ground and weather: ${g.h || g.f ? `heroes ${gSign(g.h)}, foes ${gSign(g.f)}` : 'nothing special'}</summary><div class="space-y-2 mt-2">${row('h', 'Heroes')}${row('f', 'Foes')}
-          <div class="flex flex-wrap gap-1.5">${[['-1,-1', 'Bad ground or weather'], ['-2,-2', 'Darkness or deep mud'], ['1,0', 'Heroes hold high ground'], ['0,1', 'Foes hold high ground'], ['0,0', 'Clear']].map(([v, t]) => `<button type="button" data-gset="${v}" class="${B} bg-white border-bronze">${t}</button>`).join('')}</div><p class="text-inkMuted">Added to every attack until you change it. It clears when the fight is over.</p></div></details>`;
+        return `<details data-gbox ${gndOpen ? 'open' : ''} class="rounded border border-bronze/40 bg-white/50 px-2.5 py-2 text-xs"><summary class="cursor-pointer font-bold text-forest">Ground, weather and light: ${[g.h || g.f ? `heroes ${gSign(g.h)}, foes ${gSign(g.f)}` : '', g.light === 'sun' ? 'full sun' : g.light === 'dark' ? 'darkness' : ''].filter(Boolean).join(', ') || 'nothing special'}</summary><div class="space-y-2 mt-2">${row('h', 'Heroes')}${row('f', 'Foes')}
+          <div class="flex flex-wrap gap-1.5">${[['-1,-1', 'Bad ground or weather'], ['-2,-2', 'Darkness or deep mud'], ['1,0', 'Heroes hold high ground'], ['0,1', 'Foes hold high ground'], ['0,0', 'Clear']].map(([v, t]) => `<button type="button" data-gset="${v}" class="${B} bg-white border-bronze">${t}</button>`).join('')}</div><p class="text-inkMuted">Added to every attack until you change it. It clears when the fight is over.</p><div class="flex flex-wrap items-center gap-1.5"><span class="w-16 font-semibold">Light</span>${[['', 'Ordinary'], ['sun', 'Full sun'], ['dark', 'Darkness']].map(([v, t]) => `<button type="button" data-light="${v}" aria-pressed="${(g.light || '') === v}" class="${B} ${(g.light || '') === v ? 'bg-forest border-forest text-parchment' : 'bg-white border-bronze/60'}">${t}</button>`).join('')}</div><p class="text-inkMuted">${(w => w || 'Full sun and darkness only matter to foes with Hate Sunlight or Denizen of the Dark. They don’t change anyone’s dice by themselves.')([foesAlive().some(f => can(f, 'Hate Sunlight')) && 'Full sun: foes that hate it lose 1 Hate at the start of each round.', foesAlive().some(f => can(f, 'Denizen of the Dark')) && 'Darkness: Denizens of the Dark are Favoured.'].filter(Boolean).join(' '))}</p></div></details>`;
       }
       // ---- fear: Thing of Terror in the first round, and Strike Fear for 1 Hate. Both are 3 Shadow (Dread), and failing means no Hope this fight
       function fearBody() {
         if (!live || isVolley()) return ''; const B = 'px-2.5 py-1.5 rounded border border-crimson bg-white text-crimson text-xs font-bold', here = liveParty().some(inFight); if (!here) return '';
-        return foesAlive().map(f => /Thing of Terror/i.test(f.notes || '') && !f.fear && state.round === 1 ? `<button type="button" data-fear="${escapeHtml(f.id)}:0" class="${B}">${escapeHtml(f.name)} is a Thing of Terror: send the Dread test</button>` : /Strike Fear/i.test(f.notes || '') && f.resolve > 0 ? `<button type="button" data-fear="${escapeHtml(f.id)}:1" class="${B}">${escapeHtml(f.name)} strikes fear: 1 Hate, and a Dread test</button>` : '').join('');
+        return foesAlive().map(f => /Thing of Terror/i.test(f.notes || '') && !f.fear && state.round === 1 ? `<button type="button" data-fear="${escapeHtml(f.id)}:0" class="${B}">${escapeHtml(f.name)} is a Thing of Terror: send the Dread test</button>` : /Strike Fear/i.test(f.notes || '') && hateLeft(f) > 0 ? `<button type="button" data-fear="${escapeHtml(f.id)}:1" class="${B}">${escapeHtml(f.name)} strikes fear: 1 Hate, and a Dread test</button>` : '').join('');
       }
       // ---- share the unpaired foes out, within the limits (p. 97): three of human size on one hero, or two large
       function autoPair() {
@@ -3642,6 +3896,10 @@
           if (m.k === 'council') { councilResult(hero, d); mailDone(id); continue; }
           const mine = state.combatants.find(x => x.heroId === hero.id);
           if (m.k === 'task') { applyTask(hero, d); markActed(mine, d.f); mailDone(id); continue; }
+          if (m.k === 'dmg' || (m.k === 'acted' && d.how === 'miss')) { // the attack is over
+            const f = state.combatants.find(x => x.id === d.foe); if (f?.r?.snake) { f.r.snake = 0; saveState(); setTimeout(renderCombat); } liveReq.filter(x => x.k === 'aim' && x.hero === hero).forEach(dropReq);
+          }
+          if (m.k === 'aim') { const f = state.combatants.find(x => x.id === d.foe); if (f && fighting() && (!d.f || d.f === live.fight) && can(f, 'Snake-like Speed') && hateLeft(f) > 0 && !f.r?.snake) liveReq.push({ id, k: 'aim', hero, d }); else mailDone(id); continue; }
           if (m.k === 'acted') { if (d.how === 'miss') { if (!d.f || d.f === live.fight) drawIn(mine, d.foe); const f = state.combatants.find(x => x.id === d.foe); showToast(`${heroLabel(hero)} missed${f ? ` ${f.name}` : ''}.`); } if (d.how === 'task') showToast(`${heroLabel(hero)}’s combat task failed.`); markActed(mine, d.f); mailDone(id); continue; }
           if (m.k === 'did') { markActed(mine, d.f); liveReq.push({ id, k: 'did', hero, d: { t: String(d.t || '').slice(0, 120) } }); continue; }
           if (m.k === 'pick') { // who a player has chosen to fight. A foe nobody has claimed is theirs (p. 97)
@@ -3664,7 +3922,8 @@
           if (m.k === 'ambres') { if (state.amb && mine && !fighting() && d.id === state.amb.id) { state.amb.r[mine.id] = [0, 1, 2].includes(d.ok) ? d.ok : 0; saveState(); renderRound(); showToast(`${heroLabel(hero)} ${d.ok === 1 ? 'passed' : d.ok === 2 ? 'isn’t taking part' : 'failed'}.`); } mailDone(id); continue; }
           if (m.k === 'dmg') { if (!d.f || d.f === live.fight) drawIn(mine, d.foe); markActed(mine, d.f); }
           if (m.k === 'kb') { const c = state.combatants.find(x => x.heroId === hero.id); if (c) { c.kb = 2; saveState(); renderCombat(); } mailDone(id); continue; }
-          if (m.k === 'out') { showToast(`${heroLabel(hero)} ${d.dying ? 'is down and dying' : d.wound ? 'is Wounded' : 'is at 0 Endurance'}.`, 'error'); mailDone(id); continue; }
+          if (m.k === 'out' && d.ko) { if (mine) { mine.asleep = true; saveState(); renderCombat(); } showToast(`${heroLabel(hero)} falls unconscious. A Song roll wakes them, or an hour’s sleep.`, 'error'); mailDone(id); continue; }
+          if (m.k === 'out') { showToast(`${heroLabel(hero)} ${d.dying ? 'is down and dying' : d.wound ? `is Wounded${d.po ? ' and poisoned' : ''}` : 'is at 0 Endurance'}.`, 'error'); mailDone(id); continue; }
           if (m.k === 'wquiet') { showToast(`${heroLabel(hero)}’s whisper went unnoticed.`); mailDone(id); continue; }
           if (['dmg', 'wask', 'heard', 'evres', 'fell'].includes(m.k)) liveReq.push({ id, k: m.k, hero, d }); else mailDone(id);
         }
@@ -3702,14 +3961,15 @@
         reqBox.innerHTML = liveReq.map((r, i) => {
           const n = `<strong>${escapeHtml(r.hero ? heroLabel(r.hero) : r.who || '')}</strong>`; let h = '';
           if (r.k === 'dmg') {
-            const foe = state.combatants.find(c => c.id === r.d.foe), dmg = Math.max(0, Math.min(200, Number(r.d.d) || 0)), inj = Math.max(0, Number(r.d.i) || 0);
-            h = foe ? `<p>${n} hits <strong>${escapeHtml(foe.name)}</strong> with ${escapeHtml(r.d.w)}.${inj ? ` <strong class="text-crimson">Piercing Blow</strong>, Injury ${inj}: it rolls its armour or takes a Wound.` : ''}${Number(r.d.fend) ? ` Fend Off: +${Number(r.d.fend)} Parry this round.` : ''}${r.d.thrust ? ' Shield Thrust.' : ''}</p>${r.armour === 'ask' ? `<div class="rounded border border-bronze/60 bg-bronze/10 p-2 space-y-1.5"><p>Roll its armour: <strong>${diceWords(foe.armour || 0)}</strong>. Needs <strong>${inj}</strong> or more.${isWearyHero(foe) || foe.r?.weary ? ' <strong class="text-crimson">Weary: 1, 2 and 3 count as 0.</strong>' : ''} An Eye always holds.</p><div class="flex gap-1.5">${btn('held', 'It held')}${btn('failed', 'It failed')}</div></div>` : r.armour ? `<p class="font-bold ${r.armour === 'held' ? 'text-forest' : 'text-crimson'}">${r.armour === 'held' ? 'Its armour held.' : r.armour === 'cut' ? 'Wounded.' : 'Its armour failed.'}</p>` : ''}
-              <div class="flex flex-wrap items-center gap-1.5"><label>Damage <input data-dmg type="number" min="0" max="200" value="${dmg}" class="w-14 rounded border border-bronze/60 px-1 py-1 text-center font-bold" /></label>${inj && !r.armour ? btn('armour', `Roll its armour: ${foe.armour || 0}d vs ${inj}`, 'bg-crimson text-white') : ''}${r.armour === 'failed' ? btn('cut', 'Wound it', 'bg-crimson text-white') : ''}${inj && (!r.armour || r.armour === 'failed') ? btn('dmg', 'Damage only') : r.armour === 'ask' ? '' : btn('dmg', 'Accept', go)}${btn('no', 'Dismiss')}</div>${inj ? '' : `<p class="text-inkMuted">Not a Piercing Blow, so no armour roll.${Number(r.d.j) ? ` ${btn('pierced', 'It was: 10 or ᚠ')}` : ''}</p>`}` : `<p>${n} hit a foe that is gone.</p>${btn('no', 'Dismiss')}`;
+            const foe = state.combatants.find(c => c.id === r.d.foe), fists = foe && /^fists$/i.test(r.d.w) && can(foe, 'Hideous Toughness'), dmg = fists ? 0 : Math.max(0, Math.min(200, Number(r.d.d) || 0)), inj = Math.max(0, Number(r.d.i) || 0);
+            h = foe ? `<p>${n} hits <strong>${escapeHtml(foe.name)}</strong> with ${escapeHtml(r.d.w)}.${inj ? ` <strong class="text-crimson">Piercing Blow</strong>, Injury ${inj}: it rolls its armour or takes a Wound.` : ''}${fists ? ' <strong>Hideous Toughness: unarmed attacks do nothing to it.</strong>' : ''}${Number(r.d.fend) ? ` Fend Off: +${Number(r.d.fend)} Parry this round.` : ''}${r.d.thrust ? ' Shield Thrust.' : ''}</p>${r.armour === 'ask' ? `<div class="rounded border border-bronze/60 bg-bronze/10 p-2 space-y-1.5"><p>Roll its armour: <strong>${diceWords(r.ad ?? (foe.armour || 0))}</strong>. Needs <strong>${inj}</strong> or more.${r.fv ? ` <strong>Favoured (${escapeHtml(r.fv)}): roll the Feat die twice and keep the better.</strong>` : ''}${isWearyHero(foe) || foe.r?.weary ? ' <strong class="text-crimson">Weary: 1, 2 and 3 count as 0.</strong>' : ''} An Eye always holds.</p><div class="flex gap-1.5">${btn('held', 'It held')}${btn('failed', 'It failed')}</div></div>` : r.armour ? `<p class="font-bold ${r.armour === 'held' ? 'text-forest' : 'text-crimson'}">${r.armour === 'held' ? 'Its armour held.' : r.armour === 'cut' ? 'Wounded.' : 'Its armour failed.'}</p>` : ''}
+              <div class="flex flex-wrap items-center gap-1.5"><label>Damage <input data-dmg type="number" min="0" max="200" value="${dmg}" class="w-14 rounded border border-bronze/60 px-1 py-1 text-center font-bold" /></label>${inj && !r.armour ? btn('armour', `Roll its armour: ${armourDice(foe)}d vs ${inj}`, 'bg-crimson text-white') + hateBtn(foe, 1) : ''}${r.armour === 'failed' ? btn('cut', 'Wound it', 'bg-crimson text-white') : ''}${inj && (!r.armour || r.armour === 'failed') ? btn('dmg', 'Damage only') : r.armour === 'ask' ? '' : btn('dmg', 'Accept', go)}${btn('no', 'Dismiss')}</div>${inj ? '' : `<p class="text-inkMuted">Not a Piercing Blow, so no armour roll.${Number(r.d.j) ? ` ${btn('pierced', 'It was: 10 or ᚠ')}` : ''}</p>`}` : `<p>${n} hit a foe that is gone.</p>${btn('no', 'Dismiss')}`;
           }
           if (r.k === 'wask') h = `<p>${n} wants to whisper to <strong>${escapeHtml(r.d.to)}</strong>.</p><div class="flex flex-wrap items-center gap-1.5">
               <select data-wskill aria-label="Skill" class="rounded border border-bronze/60 bg-white px-1 py-1">${['stealth', 'riddle', ...Object.keys(HERO_SKILLS).filter(k => !['stealth', 'riddle'].includes(k))].map(k => `<option value="${k}">${HERO_SKILLS[k]}</option>`).join('')}</select>
               <select data-wmod aria-label="How hard" class="rounded border border-bronze/60 bg-white px-1 py-1"><option value="1">Easy (+1d)</option><option value="0" selected>Normal</option><option value="-1">Hard (−1d)</option><option value="-2">Very hard (−2d)</option></select>
               ${btn('wroll', 'Ask for a roll', go)}${btn('wok', 'No roll needed')}${btn('wno', 'Not possible')}</div>`;
+          if (r.k === 'aim') { const f = state.combatants.find(c => c.id === r.d.foe); h = f ? `<p>${n} is attacking <strong>${escapeHtml(f.name)}</strong>. Use <strong>Snake-like Speed</strong> to make the roll Ill-favoured? Say so before they roll.</p><div class="flex flex-wrap gap-1.5">${btn('snake', `Spend 1 ${hateWord(f)}`, 'bg-crimson text-white')}${btn('no', 'Let it go')}</div>` : btn('no', 'Dismiss'); }
           if (r.k === 'heard') h = `<p>${n} failed to keep a whisper to <strong>${escapeHtml(r.d.to)}</strong> quiet. You catch:</p><blockquote class="border-l-4 border-bronze pl-2 italic break-words">${escapeHtml(r.d.text)}</blockquote>${btn('no', 'Done')}`;
           if (r.k === 'fell') { const n = Math.max(1, Math.min(9, Number(r.d.n) || 1)), left = fellowship().left; h = `<p>${n_(r)} wants to spend <strong>${n}</strong> Fellowship ${r.d.hope ? `to regain ${n} Hope` : 'on your Patron’s ability'}. ${left} left. Has everyone agreed?</p><div class="flex gap-1.5">${n <= left ? btn('fellyes', 'Yes, spend it', go) : ''}${btn('fellno', 'Not now')}</div>`; }
           if (r.k === 'did') h = `<p>${n}, as their main action:</p><blockquote class="border-l-4 border-bronze pl-2 italic break-words">${escapeHtml(r.d.t)}</blockquote><p class="text-inkMuted">Ask for a roll out loud if it needs one. Ground and weather can hold any dice it gives.</p>${btn('no', 'Got it', go)}`;
@@ -3726,12 +3986,13 @@
         if (a === 'dmg') { const foe = state.combatants.find(c => c.id === r.d.foe), n = parseInt(card.querySelector('[data-dmg]').value, 10) || 0; if (foe) {
           const fend = Math.max(0, Math.min(9, Number(r.d.fend) || 0)), mine = state.combatants.find(c => c.heroId === r.hero?.id); if (fend && mine) during(mine).parry = (during(mine).parry || 0) + fend;
           if (r.d.thrust) { if (Number(r.hero?.strength) > (foe.level || 0)) during(foe).lose = 1; else showToast(`${foe.name} is too strong for a Shield Thrust.`, 'error'); }
-          if (foe.endurance > 0 || !r.armour) dealDamage(foe, n); else { saveState(); renderCombat(); }
+          if (foe.endurance > 0 || !r.armour) dealDamage(foe, n, Number(r.d.i) || Number(r.d.j) || 0, r.armour === 'held' || r.armour === 'cut' ? r.armour : ''); else if (foe.ask?.k === 'wound') { foe.was = Math.max(0, (foe.was || 0) - n); saveState(); } else { saveState(); renderCombat(); }
         } }
+        if (a === 'snake') { const f = state.combatants.find(c => c.id === r.d.foe); dropReq(r); if (f && !f.r?.snake) useAbility(f, 'snake'); return; }
         if (a === 'pierced') { r.d.d = parseInt(card.querySelector('[data-dmg]').value, 10) || 0; r.d.i = Math.max(1, Math.min(40, Number(r.d.j) || 1)); renderReq(); return; }
         if (a === 'held' || a === 'failed') { r.d.d = parseInt(card.querySelector('[data-dmg]').value, 10) || 0; r.armour = a; renderReq(); return; }
         if (a === 'cut') { const foe = state.combatants.find(c => c.id === r.d.foe); r.d.d = parseInt(card.querySelector('[data-dmg]').value, 10) || 0; if (foe) woundFoe(foe); r.armour = 'cut'; renderReq(); return; }
-        if (a === 'armour') { const foe = state.combatants.find(c => c.id === r.d.foe); r.d.d = parseInt(card.querySelector('[data-dmg]').value, 10) || 0; r.armour = usesReal(foe) ? 'ask' : performRoll(Number(r.d.i), foe.armour || 0, `${foe.name}: Protection against Injury ${r.d.i}`, { weary: isWearyHero(foe) || !!foe.r?.weary, miserable: false, foe: true }) ? 'held' : 'failed'; renderReq(); return; }
+        if (a === 'armour') { const foe = state.combatants.find(c => c.id === r.d.foe); r.d.d = parseInt(card.querySelector('[data-dmg]').value, 10) || 0; r.ad = armourDice(foe); useHate(foe); const fv = favWhy(foe, state.combatants.find(c => c.heroId === r.hero?.id)); r.fv = fv; r.armour = usesReal(foe) ? 'ask' : performRoll(Number(r.d.i), r.ad, `${foe.name}: Protection against Injury ${r.d.i}${fv ? ` (Favoured: ${fv})` : ''}`, { weary: isWearyHero(foe) || !!foe.r?.weary, miserable: false, foe: true, feat: fv && 'favoured' }) ? 'held' : 'failed'; renderReq(); return; }
         const phone = live && liveHeroes[r.hero?.liveId] ? r.hero : null;
         if (a === 'backup') exportCampaign();
         if (a === 'fellyes') { const n = Math.max(1, Math.min(9, Number(r.d.n) || 1)), f = fellowship(); if (n > f.left) return; state.fellow.spent = f.max - f.left + n; saveState(); renderCompany(); if (r.d.hope && phone) tell(phone, 'fx', { why: 'Fellowship lifts your heart', hope: n }); }
@@ -3811,7 +4072,7 @@
       $id('round-ask').addEventListener('click', () => nextStep('volley'));
       $id('round-skip').addEventListener('click', () => nextStep('skip'));
       $id('round-stop').addEventListener('click', () => {
-        if (fighting()) { fightMark('Fight over'); state.after = { ids: [...new Set([...state.combatants.filter(c => c.side === 'Hero').map(c => c.heroId).filter(Boolean), ...state.fled])], fled: state.fled.filter(i => !state.combatants.some(c => c.heroId === i)), what: fightStory(), aid: {} }; } state.ground = { h: 0, f: 0 };
+        if (fighting()) { fightMark('Fight over'); state.after = { ids: [...new Set([...state.combatants.filter(c => c.side === 'Hero').map(c => c.heroId).filter(Boolean), ...state.fled])], fled: state.fled.filter(i => !state.combatants.some(c => c.heroId === i)), what: fightStory(), aid: {} }; } state.ground = { h: 0, f: 0, light: '' };
         if (live) { live.fight = 0; saveLive(); } state.fight = false; state.round = 1; state.phase = 'Opening Volley'; state.amb = null; state.sitOut = []; state.rosterOk = false; state.combatants.forEach(c => { c.sur = false; }); newRound(true);
         state.combatants.forEach(c => { if (c.side !== 'Hero') c.shown = false; if (c.stance !== 'Volley') c.back = c.side === 'Hero' ? 'Open' : c.stance; c.stance = 'Volley'; });
         saveState(); renderCombat(); renderRound(); liveTable(); showToast(live ? 'Fight over. Foes are hidden from players.' : 'Fight over.');
@@ -3909,7 +4170,8 @@
         const hero = state.combatants.map(liveOf).find(h => h?.id === b.dataset.hit), box = $id('dice-result');
         if (!hero) { showToast('That player is no longer connected.', 'error'); return; }
         const d = Math.max(0, Math.min(99, parseInt(box.querySelector('[data-hit-d]').value, 10) || 0)), p = box.querySelector('[data-hit-p]').checked;
-        tell(hero, 'hit', { d, i: p ? Number(b.dataset.injury) || 0 : 0, f: b.dataset.from.slice(0, 110) });
+        const by = state.combatants.find(x => x.id === b.dataset.by), ill = p && !!box.querySelector('[data-hit-ill]')?.checked && spendHate(by, 'Horrible Strength'), more = {}; if (ill) { more.ill = 1; saveState(); renderCombat(); } if (p && by && can(by, 'poison')) more.po = 1; if (p && by && can(by, 'Deadly Wound')) more.dw = 1;
+        tell(hero, 'hit', { ...more, d, i: p ? Number(b.dataset.injury) || 0 : 0, f: b.dataset.from.slice(0, 110) });
         b.disabled = true; b.textContent = 'Sent ✓'; showToast(`Sent to ${heroLabel(hero)}.`);
       });
 

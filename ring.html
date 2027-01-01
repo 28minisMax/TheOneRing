@@ -386,7 +386,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       name: "", people: "", culture: "", age: "", blessing: "", living: "", calling: "", path: "", patron: "", features: "", flaws: "", history: "",
       str: 0, heart: 0, wits: 0, skills: sk, fav: fv, prof: pr, cother: false,
       derive: false, eoff: 0, hoff: 0, poff: 0, ebon: 0, hbon: 0, pbon: 0, halveArm: false, injDays: 0,
-      endMax: 0, endCur: 0, fatigue: 0, loadx: 0, hopeMax: 0, hopeCur: 0, shadow: 0, scars: 0, wounded: false, injury: "",
+      endMax: 0, endCur: 0, fatigue: 0, loadx: 0, hopeMax: 0, hopeCur: 0, shadow: 0, scars: 0, wounded: false, poison: false, injury: "",
       ap: 0, sp: 0, fp: 0, valour: 1, wisdom: 1, virtues: "",
       gearN: 2, gear: gear, armour: { n: "", p: "", l: "", c: false }, helm: { n: "", p: "", l: "", c: false }, shield: { n: "", p: "", l: "", c: false }, parryBase: 0, stance: "",
       travel: travel, treasure: 0,
@@ -516,7 +516,8 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
         '<div class="cond auto" id="c-weary" role="status">weary<small>automatic</small></div>' +
         '<div class="cond auto" id="c-misr" role="status">miserable<small>automatic</small></div>' +
         '<div class="cond auto" id="c-unc" role="status">unconscious<small>at 0 Endurance</small></div>' +
-        '<button type="button" class="cond" id="c-wnd" data-wound aria-pressed="false">wounded</button></div>' +
+        '<button type="button" class="cond" id="c-wnd" data-wound aria-pressed="false">wounded</button>' +
+        '<button type="button" class="cond" id="c-poi" data-poison aria-pressed="false">poisoned</button></div><div id="poinote"></div>' +
         cell("Injury days", ctr("injDays", "Injury days")) + area("injury", "Injury", "Describe the wound") + '</div>' +
       sect("attributes") + '<div class="card">' + at + '<p class="note" style="margin-top:-2px">Target Number is 20 minus the rating.</p></div>' +
       sect("points") + '<div class="card"><div class="grid3">' +
@@ -791,7 +792,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       '<div class="btnrow">' + act("fat1", "Remove 1 Fatigue", "", !state.fatigue) + '</div>');
   };
   LIVE.rest = function () {
-    var w = state.wounded; if (LV) return '<p class="note">Your Loremaster says when the Company rests, and it pops up here.' + (w ? " You are Wounded, so rest helps less." : "") + '</p>';
+    var w = state.wounded; if (LV) return '<p class="note">Your Loremaster says when the Company rests, and it pops up here.' + (w ? " You are Wounded, so rest helps less." : "") + (state.poison ? " You are poisoned, so you can't rest." : "") + '</p>';
     return '<p class="note">' + (w ? "You are Wounded, so rest helps less." : "One short rest and one night's rest a day.") + '</p>' +
       act("short", "Short rest (" + (w ? "no Endurance" : "+" + state.str + " Endurance") + ")", "", w) + act("night", "Night on the road (" + (w ? "+" + state.str + " Endurance" : "full Endurance") + ")") + act("haven", "Night in a safe refuge (also \u22121 Fatigue)");
   };
@@ -840,7 +841,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   /* dice changes the live link knows about, each with its reason */
   function lvMods(st) {
     var o = [], f = LV && lvTab && lvTab.fight; if (st === "Forward") o.push([1, "Forward"]); if (st === "Defensive" && state.engaged) o.push([-state.engaged, "Defensive, " + state.engaged + (state.engaged > 1 ? " foes" : " foe") + " on you"]);
-    if (f && !f.v && f.rally && f.rally.indexOf(st) >= 0) o.push([1, "Rally Comrades"]); if (f && st === "Rearward" && !f.v && LV.aim && LV.aim.k !== f.key) o.push([LV.aim.n, "Prepare Shot"]); if (f && num(Math.abs(f.gr), 2)) o.push([f.gr > 0 ? num(f.gr, 2) : -num(-f.gr, 2), "ground and weather"]); if (state.fmod) o.push([state.fmod, "other dice"]);
+    if (f && !f.v && f.rally && f.rally.indexOf(st) >= 0) o.push([1, "Rally Comrades"]); if (f && st === "Rearward" && !f.v && LV.aim && LV.aim.k !== f.key) o.push([LV.aim.n, "Prepare Shot"]); if (f && num(Math.abs(f.gr), 2)) o.push([f.gr > 0 ? num(f.gr, 2) : -num(-f.gr, 2), "ground and weather"]); if (f && Array.isArray(f.reek) && f.reek.indexOf(LV.id) >= 0) o.push([-1, "the foul reek"]); if (state.fmod) o.push([state.fmod, "other dice"]);
     return o;
   }
   LIVE.dicenote = function () {
@@ -857,7 +858,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   /* everything a hero can do with a turn (p. 97-98) */
   function turnMenu(f) {
     if (f.v) return '<div class="turnb">' + b_("go:atk", "Shoot or throw") + b_("go:pass", "I won't shoot") + '</div>'; var x = TASK[state.stance];
-    return '<div class="turnb">' + b_("go:atk", "Attack") + (x ? b_("go:task:" + x[0], x[1] + "<small>" + SKILL_NAME[x[0]] + "</small>") : "") + b_("go:task:battle", "Use the battlefield<small>Battle</small>") + (state.stance === "Rearward" || state.stance === "Defensive" ? b_("flee0", "Get away" + (state.stance === "Defensive" ? "<small>needs an attack roll</small>" : "")) : "") + b_("go:other", "Something else") + '</div><p class="tnote">You also get one quick action, such as drawing a weapon or dropping your shield.</p>';
+    return '<div class="turnb">' + b_("go:atk", "Attack") + (x ? b_("go:task:" + x[0], x[1] + "<small>" + SKILL_NAME[x[0]] + "</small>") : "") + (state.stance === "Forward" && dullFoe() ? b_("go:task:riddle", "Outwit " + escH(dullFoe().n) + "<small>Riddle</small>") : "") + b_("go:task:battle", "Use the battlefield<small>Battle</small>") + (state.stance === "Rearward" || state.stance === "Defensive" ? b_("flee0", "Get away" + (state.stance === "Defensive" ? "<small>needs an attack roll</small>" : "")) : "") + b_("go:other", "Something else") + '</div><p class="tnote">You also get one quick action, such as drawing a weapon or dropping your shield.</p>';
   }
   LIVE.turn = function () {
     if (LV && lvTab && lvTab.away && state.name.trim()) return '<div class="card turn"><p><b>Others are in a fight.</b> ' + escH(state.name.trim()) + " isn't part of it.</p></div>";
@@ -979,14 +980,15 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     var before = JSON.stringify(state); fn(); recompute(); sanitize(state); paint(); touch();
     toast(msg + " Tap here to undo.", false, function () { state = fromRaw(JSON.parse(before)); paint(); touch(); toast("Undone."); });
   }
-  function gainE(n) { state.endCur = Math.min(state.endMax || 99, state.endCur + n); }
+  var POISON = "<b>You are poisoned.</b> You can't rest. At the end of each day, roll a Feat die and lose that much Endurance: an Eye takes you to 0, and dying. A \u16a0 costs nothing and ends the poison. So does a successful Healing roll at the start of a day. Then tap Poisoned to clear it.";
+  function gainE(n) { if (state.poison) return; state.endCur = Math.min(state.endMax || 99, state.endCur + n); }
   function newDay() { if (state.hopeCur === 0 && state.hopeMax > 0) state.hopeCur = 1; }
   var ACTS = {
     vigour: ["Fatigue reduced.", function () { state.fatigue = Math.max(0, state.fatigue - state.vigour); }],
     fat1: ["1 Fatigue removed.", function () { state.fatigue -= 1; }],
     short: ["Rested.", function () { gainE(state.str); }],
     night: ["A night's rest.", function () { gainE(state.wounded ? state.str : 99); newDay(); }],
-    haven: ["A night in safety.", function () { gainE(state.wounded ? state.str : 99); newDay(); state.fatigue = Math.max(0, state.fatigue - 1); }],
+    haven: ["A night in safety.", function () { gainE(state.wounded ? state.str : 99); newDay(); if (!state.poison) state.fatigue = Math.max(0, state.fatigue - 1); }],
     cwin: ["Success counted.", function () { state.cSucc += 1; state.cAtt -= 1; }],
     close: ["Failure counted.", function () { state.cAtt -= 1; }],
     cnew: ["New council.", function () { state.cSucc = 0; state.cMood = 0; state.cAtt = 4; }],
@@ -1360,9 +1362,10 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     document.getElementById("c-weary").style.cssText = w ? "background:var(--red);color:#fff" : "";
     document.getElementById("c-misr").style.cssText = m ? "background:var(--red);color:#fff" : "";
     document.getElementById("c-wnd").setAttribute("aria-pressed", state.wounded ? "true" : "false");
+    document.getElementById("c-poi").setAttribute("aria-pressed", state.poison ? "true" : "false"); document.getElementById("poinote").innerHTML = state.poison ? '<p class="note warnline">' + POISON + "</p>" : "";
     var nm = state.name.trim(), sub = [state.culture.trim(), state.calling.trim()].filter(Boolean).join(" \u00b7 ");
     document.getElementById("hname").innerHTML = escH(nm || "Unnamed hero") + (sub ? ' <span class="hsub">' + escH(sub) + '</span>' : "");
-    document.getElementById("badges").innerHTML = (uc ? '<span class="badge">Unconscious</span>' : "") + (w ? '<span class="badge">Weary</span>' : "") + (m ? '<span class="badge">Miserable</span>' : "") + (shadowFull() ? '<span class="badge">Ill-favoured</span>' : "") + (state.wounded ? '<span class="badge">Wounded</span>' : "");
+    document.getElementById("badges").innerHTML = (uc ? '<span class="badge">Unconscious</span>' : "") + (w ? '<span class="badge">Weary</span>' : "") + (m ? '<span class="badge">Miserable</span>' : "") + (shadowFull() ? '<span class="badge">Ill-favoured</span>' : "") + (state.wounded ? '<span class="badge">Wounded</span>' : "") + (state.poison ? '<span class="badge">Poisoned</span>' : "");
     /* gear rows: show the weapons in use, plus what each one rolls */
     each("[data-wrow]", function (r) {
       var i = +r.getAttribute("data-wrow"); r.hidden = gearFree(state.gear[i]);
@@ -1549,6 +1552,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (tk && LV.tk !== tk && !t.fight.v) { try { navigator.vibrate && navigator.vibrate(120); } catch (e) {} if (tab !== "combat" && !toFight) toast("It's your turn. Tap to open Combat.", false, function () { showTab("combat"); }); }
     if (LV.tk !== tk) { LV.tk = tk; lvSave(); }
     /* choosing a target: keep the list fresh, and close it if the moment has passed */
+    if (lvNow && lvNow.k === "atk" && !!lvNow.ill !== foeIll(lvNow.foe.i)) { lvNow.ill = foeIll(lvNow.foe.i); lvShow(); }
     if (lvNow && lvNow.k === "pickatk") { if (!t.fight || (lvNow.key && lvNow.key !== t.fight.key)) { lvNow = null; lvBox(false); } else { var fs = JSON.stringify(t.foes); if (lvNow.fs !== fs) { lvNow.fs = fs; lvShow(); } } }
     lsSave(); paintLiveBox(); paint(); if (toFight && tab !== "combat") showTab("combat"); lvNext(); /* once, as the fight starts: after that they can look anywhere */
     var mk = document.querySelector("[data-create]"); if (mk && mk.offsetParent && !/INPUT|SELECT/.test((document.activeElement || {}).tagName || "")) paintCreate();
@@ -1566,6 +1570,8 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     var on = f.eng && typeof f.eng === "object" ? num(f.eng[LV.id]) : lvTab.foes.filter(function (y) { return y.o === LV.id && y.e !== 0 && y.h !== "Down"; }).length; return on > 0 ? "busy" : "free";
   }
   function backWords(x) { var s = standsBack(x); return s ? " \u00b7 <b>standing back</b>: " + (s === "busy" ? "you can't reach it while you're fighting another foe" : "attack it and it comes into the fight with you") : ""; }
+  function foeIll(i) { return !!(lvTab && lvTab.foes && lvTab.foes.some(function (x) { return x.i === i && x.ill; })); }
+  function dullFoe() { var l = (lvTab && lvTab.foes || []).filter(function (x) { return x.dull && x.h !== "Down"; }), p = lvPicked(); return l.filter(function (x) { return p && x.i === p.i; })[0] || l.filter(function (x) { return x.o === LV.id; })[0] || l[0]; }
   function countEngaged() {
     var f = lvTab && lvTab.fight; if (!f) return; var mine = lvTab.foes.filter(function (x) { return x.o === LV.id && x.e !== 0 && x.h !== "Down"; }).length, n = f.eng && typeof f.eng === "object" ? num(f.eng[LV.id]) : mine, p = lvPicked();
     if (p && p.h !== "Down" && (p.e === 0 ? standsBack(p) === "free" : p.o !== LV.id) && state.stance !== "Rearward" && !f.v) n += 1; state.engaged = Math.min(3, n);
@@ -1635,9 +1641,9 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   function num(x, m) { return Math.max(0, Math.min(m || 30, Math.round(+x) || 0)); }
 
   var REST = {
-    short: function () { return state.wounded ? "A short rest: no Endurance back while Wounded" : "A short rest: +" + state.str + " Endurance"; },
-    night: function () { return "A night's rest: " + (state.wounded ? "+" + state.str + " Endurance" : "full Endurance"); },
-    haven: function () { return "A night in a safe refuge: " + (state.wounded ? "+" + state.str : "full") + " Endurance, \u22121 Fatigue"; }
+    short: function () { return state.poison ? "You are poisoned, so you can't rest" : state.wounded ? "A short rest: no Endurance back while Wounded" : "A short rest: +" + state.str + " Endurance"; },
+    night: function () { return state.poison ? "You are poisoned, so you can't rest. Roll for the poison instead" : "A night's rest: " + (state.wounded ? "+" + state.str + " Endurance" : "full Endurance"); },
+    haven: function () { return state.poison ? "You are poisoned, so you can't rest. Roll for the poison instead" : "A night in a safe refuge: " + (state.wounded ? "+" + state.str : "full") + " Endurance, \u22121 Fatigue"; }
   };
   var KINDS = {
     arrive: function () {
@@ -1647,7 +1653,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     hit: function (h, n) {
       var kb = Math.ceil(h.d / 2);
       if (n.step === "hit") return q_("You are hit!", escH(h.f)) + '<p>You lose <b>' + h.d + '</b> Endurance' + (h.i ? ", and it is a <b>Piercing Blow</b>" : "") + '.</p>' + b_("take", "Take it (" + Math.max(0, state.endCur - h.d) + " left)", "dangerbtn") + (lvKb() ? '<p class="sub">You have already been knocked back this round.</p>' : b_("knock", "Be knocked back: lose " + kb + " (" + Math.max(0, state.endCur - kb) + " left)") + '<p class="sub">Knocked back: once a round, and you spend your next main action recovering.</p>') + b_("ignore", "Ignore this hit");
-      return q_("Piercing Blow!", escH(h.f)) + '<p>Roll Protection: <b>' + (protTotal() ? protTotal() + "d + Feat" : "Feat die only") + '</b> against <b>' + h.i + '</b>' + (closeFit() ? ", adding 2 for Close-fitting" : "") + '.</p>' + (n.tired ? '<p class="sub">You are Weary: 1\u20133 count as 0.</p>' : weary() ? '<p class="sub">This hit has made you Weary, but not until after this roll.</p>' : "") + b_("safe", "My armour held") + b_("wounded", state.wounded ? "It didn't: a second Wound" : "It didn't: I'm Wounded", "dangerbtn");
+      return q_("Piercing Blow!", escH(h.f)) + '<p>Roll Protection: <b>' + (protTotal() ? protTotal() + "d + Feat" : "Feat die only") + '</b> against <b>' + h.i + '</b>' + (closeFit() ? ", adding 2 for Close-fitting" : "") + '.</p>' + (h.ill ? '<p class="note warnline"><b>Ill-favoured:</b> a blow of horrible strength. Roll the Feat die twice and keep the worse.</p>' : "") + (h.po ? '<p class="sub">If it fails, you are poisoned too.</p>' : "") + (n.tired ? '<p class="sub">You are Weary: 1\u20133 count as 0.</p>' : weary() ? '<p class="sub">This hit has made you Weary, but not until after this roll.</p>' : "") + b_("safe", "My armour held") + b_("wounded", state.wounded ? "It didn't: a second Wound" : "It didn't: I'm Wounded", "dangerbtn");
     },
     volley: function () {
       var far = state.gear.filter(function (g) { return g.n.trim() && (ranged(g) || thrown(g)); }).map(function (g) { return g.n; }), sh = /-?\d+/.exec(String((state.shield || {}).p || ""));
@@ -1662,7 +1668,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       if (d.src === "Misdeed") return o + '<p>You gain <b>' + sh + '</b> Shadow for a Misdeed. It can\'t be resisted.</p>' + b_("fx:" + sh, "Gain " + sh + " Shadow", "dangerbtn") + b_("skip", "This doesn't affect me");
       var v = d.src === "Dread", k = v ? "valour" : "wisdom", bt = "";
       for (var i = 1; i <= sh; i++) bt += b_("fx:" + (sh - i), i === 1 ? "Success: " + (sh - 1 ? "gain " + (sh - 1) : "gain none") : "Success, " + (i - 1) + (i === sh ? "+" : "") + " Tengwar: " + (sh - i ? "gain " + (sh - i) : "gain none"));
-      return o + '<p>You face <b>' + sh + '</b> Shadow from ' + escH(d.src || "Dread") + '. Make a Shadow Test:</p>' + roll(v ? "Valour" : "Wisdom", state[k], tn(v ? "heart" : "wits"), { fav: state.fav[k], hot: true }) + (condLine()) + b_("fx:" + sh, "Failed: gain " + sh + (d.dn ? ", and no Hope this fight" : ""), "dangerbtn") + bt + b_("skip", "This doesn't affect me");
+      return o + '<p>You face <b>' + sh + '</b> Shadow from ' + escH(d.src || "Dread") + '. Make a Shadow Test:</p>' + (d.ko ? '<p class="note warnline">' + (miserable() ? "You are Miserable, so you fall unconscious even if you succeed." : "If you fail, you fall unconscious.") + '</p>' : "") + roll(v ? "Valour" : "Wisdom", state[k], tn(v ? "heart" : "wits"), { fav: state.fav[k], hot: true }) + (condLine()) + b_("fx:" + sh, "Failed: gain " + sh + (d.dn ? ", and no Hope this fight" : ""), "dangerbtn") + bt + b_("skip", "This doesn't affect me");
     },
     event: function (d) { return q_(escH(d.title), "You are the " + escH(d.role) + ", so this one is yours.") + (SKILL_ATTR[d.sk] ? skillRoll(d.sk, { mod: d.mod, hot: true, note: d.mod > 0 ? "+1d on a road" : d.mod < 0 ? "\u22121d in hard terrain" : "" }) : "") + condLine() + '<p class="sub">' + escH(d.desc) + '</p>' + b_("ev:1", "I succeeded", "dangerbtn") + b_("ev:0", "I failed"); },
     gift: function (d) { var x = d.x || {}; return q_(escH(x.n || "Something"), "Your Loremaster gives you this.") + (itemWords(x) ? '<p>' + itemWords(x) + '</p>' : "") + (x.t ? '<p class="sub">' + escH(x.t) + '</p>' : "") + b_("gift:1", "Take it", "dangerbtn") + b_("gift:0", "Leave it"); },
@@ -1677,7 +1683,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
         '<p class="sub">' + (p ? "With what?" : "Pick who first, then a weapon.") + '</p>' + (ws || '<p class="note">You have nothing that can ' + (v ? "shoot or be thrown" : "reach from Rearward") + '.</p>') + b_("done", "Back");
     },
     fleeroll: function () { var t = tn("str"), p = lvPicked(), best = Math.max.apply(0, PROFS.map(function (x) { return state.prof[x[0]]; })); return q_("Get away", "Make an attack roll with the weapon in your hand. If you hit, you get away instead of doing damage.") + '<p>You need <b>' + (t == null ? "your Strength number" : t + (p ? num(p.p) : 0)) + (p ? '</b> or more against ' + escH(p.n) + '.' : " plus the foe's Parry</b> or more.") + '</p>' + condLine() + b_("fly", "I hit, so I get away", "dangerbtn") + b_("tkno", "I missed") + b_("done", "Back"); },
-    dotask: function (d, n) { var b = n.s === "battle", x = TASK[state.stance] || []; return q_(b ? "Use the battlefield" : x[1], "This is your main action.") + skillRoll(n.s, { hot: true }) + condLine() + '<p class="sub">' + (b ? "If your Loremaster agrees: gain an advantage, remove a complication, or give a foe one. Say what you're doing first." : x[2]) + '</p>' + b_("tkok", "I succeeded", "dangerbtn") + b_("tkno", "I failed") + b_("done", "Back"); },
+    dotask: function (d, n) { var b = n.s === "battle", x = n.s === "riddle" ? ["riddle", "Outwit " + escH((dullFoe() || {}).n || "it"), "It is slow-witted. A success costs it some of its will to fight, and each Tengwar costs it more."] : TASK[state.stance] || []; return q_(b ? "Use the battlefield" : x[1], "This is your main action.") + skillRoll(n.s, { hot: true }) + condLine() + '<p class="sub">' + (b ? "If your Loremaster agrees: gain an advantage, remove a complication, or give a foe one. Say what you're doing first." : x[2]) + '</p>' + b_("tkok", "I succeeded", "dangerbtn") + b_("tkno", "I failed") + b_("done", "Back"); },
     other: function () { return q_("Something else", "These use your main action. Your Loremaster is told.") + ["Pick up something I dropped", "Carry a fallen friend to safety", "Move across the battlefield"].map(function (x) { return b_("ot:" + x, x); }).join("") + '<label class="fld"><span>Or say what you do</span><input class="box" id="ott" maxlength="120" autocomplete="off" placeholder="Kick the brazier at them"></label>' + b_("ot", "Do this", "dangerbtn") + b_("done", "Back"); },
     jot: function () {
       var old = state.notes.trim(); return q_("Write a note", "") + '<textarea class="box" id="jott" data-first maxlength="240" rows="3" aria-label="Your note" placeholder="The innkeeper flinched at the name"></textarea>' + b_("jotme", "Keep it to myself", "dangerbtn") + (LV && company() ? b_("jotall", "Share it with the Company") : "") +
@@ -1698,7 +1704,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       return o + '<p class="sub">Hope this way is for when the Company is resting.</p>' + b_("fell:0", "Spend 1 on our Patron's ability") + b_("done", "Cancel");
     },
     task: function (d, n) {
-      var T = { awe: "Intimidate Foe", enhearten: "Rally Comrades", athletics: "Protect Companion", scan: "Prepare Shot", battle: "Using the battlefield" }, who = (lvTab && lvTab.who || []).filter(function (x) { return x.i !== LV.id; });
+      var T = { awe: "Intimidate Foe", enhearten: "Rally Comrades", athletics: "Protect Companion", scan: "Prepare Shot", battle: "Using the battlefield", riddle: "Outwitting a foe" }, who = (lvTab && lvTab.who || []).filter(function (x) { return x.i !== LV.id; });
       if (n.s === "athletics" && !who.length) return q_(T[n.s]) + '<p>There is nobody else to protect.</p>' + b_("done", "Close", "dangerbtn");
       return q_(T[n.s] + ": a success!") + (n.s === "athletics" ? '<p>Who are you protecting?</p><div class="two">' + who.map(function (x) { return '<label class="opt wh"><input type="radio" name="ally" value="' + escH(x.i) + '"' + (who.length === 1 ? " checked" : "") + '> <b>' + escH(lab(x)) + '</b></label>'; }).join("") + '</div>' : "") + '<p>How many Tengwar did you roll?</p><div class="btnrow three">' + [0, 1, 2, 3].map(function (x) { return b_("tn:" + x, x === 3 ? "3+" : String(x)); }).join("") + '</div>' + b_("done", "Cancel");
     },
@@ -1714,8 +1720,9 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       var st = inVolley() ? "Rearward" : state.stance, mods = lvMods(st).slice(); if (n.hope) mods.push([n.hope, n.hope > 1 ? "Hope, Inspired" : "Hope"]);
       var dice = Math.max(0, n.rank + mods.reduce(function (t, m) { return t + m[0]; }, 0)), t = tn("str"), T = t == null ? null : t + num(n.foe.p);
       var why = n.rank + (n.g.p === "brawl" || !n.g.p ? " for your best weapon skill, less 1" : " for " + (PROF_NAME[n.g.p] || "skill")) + mods.map(function (m) { return ", " + (m[0] > 0 ? "+" : "\u2212") + Math.abs(m[0]) + " " + m[1]; }).join("");
+      var ill = shadowFull() || foeIll(n.foe.i);
       return q_("Attack " + escH(n.foe.n), escH(n.g.n) + (n.foe.h ? " \u00b7 " + escH(n.foe.n) + " is " + escH(String(n.foe.h).toLowerCase()) : "")) +
-        '<div class="steps"><p><b>1. Roll</b> the Feat die' + (shadowFull() ? " twice, keeping the worse," : "") + (dice ? " and <b>" + dice + "</b> Success " + (dice > 1 ? "dice" : "die") : " on its own") + '.</p><p class="note">' + why + '.</p>' +
+        '<div class="steps"><p><b>1. Roll</b> the Feat die' + (ill ? " <b>twice, keeping the worse,</b>" : "") + (dice ? " and <b>" + dice + "</b> Success " + (dice > 1 ? "dice" : "die") : " on its own") + '.</p>' + (foeIll(n.foe.i) ? '<p class="note warnline"><b>It is too quick for you,</b> so this roll is Ill-favoured.</p>' : "") + '<p class="note">' + why + '.</p>' +
         '<p><b>2. Add it up.</b> ' + (T == null ? "Your Strength isn't filled in yet, so ask your Loremaster what you need." : "You need <b>" + T + " or more</b>.") + ' \u16a0 always hits.</p>' + (T == null ? "" : '<p class="note">' + t + " for your Strength" + (num(n.foe.p) ? ", +" + num(n.foe.p) + " for its Parry" : "") + ".</p>") + '</div>' + condLine() +
         (daunted() ? '<p class="note warnline"><b>You are daunted,</b> so you can\'t spend Hope in this fight.</p>' : n.hope ? b_("ahope:0", "Hope spent: +" + n.hope + " " + (n.hope > 1 ? "dice" : "die") + ". Tap to take it back") : state.hopeCur > 0 ? '<p class="sub">Before you roll, you can spend 1 Hope (you have ' + state.hopeCur + '):</p><div class="two">' + b_("ahope:1", "+1 die") + b_("ahope:2", "+2 if Inspired") + '</div>' : "") +
         '<p><b>3. How did it go?</b> A 6 on a Success die is a Tengwar.</p>' + b_("miss", "I missed", "actbtn") + '<p class="sub">I hit, with this many Tengwar:</p><div class="btnrow four">' + [0, 1, 2, 3].map(function (x) { return b_("ah:" + x, x === 3 ? "3+" : String(x), "dangerbtn"); }).join("") + '</div>' + b_("acancel", "Cancel");
@@ -1729,7 +1736,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       var foe = lvPicked(), g = state.gear[gi] || (gi === -2 ? { n: "Fists", d: "1", i: "", t: "" } : { n: "Dagger", d: "2", i: "14", t: "" }); if (!foe) return; if (standsBack(foe) === "busy") { toast(foe.n + " is standing back. You can't reach it while you're fighting another foe.", true); return; }
       var alt = /(\d+)\D+(\d+)/.exec(String(g.i || "")), far = lvTab.fight && (lvTab.fight.v || state.stance === "Rearward"), P = { swords: 2, spears: 3 };
       var best = Math.max.apply(0, PROFS.map(function (p) { return state.prof[p[0]]; }));
-      lvLocal({ k: "atk", g: g, rank: g.p && g.p !== "brawl" ? state.prof[g.p] : best - 1, hope: 0, foe: foe, w: g.n, dmg: iv(g.d) || 1, inj: alt ? alt[1] : String(g.i || ""), alt: alt && !far ? alt[2] : "", one: alt ? alt[1] : "", fists: gi === -2, far: ranged(g) || (thrown(g) && far), fendBy: far || ranged(g) ? 0 : P[g.p] || 1, fend: 0, thrust: 0, shield: !far && !!state.shield.n.trim() && !/2-handed/i.test(g.t), pBy: ({ swords: 1, bows: 2, spears: 3 })[g.p] || (gi === -1 ? 1 : 0), keen: /keen/i.test(g.t), hb: state.str + (has(state, "Dour-handed") ? 1 : 0) + (/2-handed/i.test(g.t) ? 1 : 0) });
+      lvTell("aim", { f: fightKey(), foe: foe.i }); lvLocal({ k: "atk", ill: foeIll(foe.i), g: g, rank: g.p && g.p !== "brawl" ? state.prof[g.p] : best - 1, hope: 0, foe: foe, w: g.n, dmg: iv(g.d) || 1, inj: alt ? alt[1] : String(g.i || ""), alt: alt && !far ? alt[2] : "", one: alt ? alt[1] : "", fists: gi === -2, far: ranged(g) || (thrown(g) && far), fendBy: far || ranged(g) ? 0 : P[g.p] || 1, fend: 0, thrust: 0, shield: !far && !!state.shield.n.trim() && !/2-handed/i.test(g.t), pBy: ({ swords: 1, bows: 2, spears: 3 })[g.p] || (gi === -1 ? 1 : 0), keen: /keen/i.test(g.t), hb: state.str + (has(state, "Dour-handed") ? 1 : 0) + (/2-handed/i.test(g.t) ? 1 : 0) });
   }
   async function doFlee() { if (await confirmSheet({ q: "Leave the fight?", sub: "Your friends carry on without you.", yes: "Get away", no: "Stay and fight" })) { lvTell("flee", { f: fightKey() }); toast("You got away."); } }
   function lvLocal(o) { if (lvNow) return; lvNow = o; lvShow(); }
@@ -1750,14 +1757,14 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       if (d.i) { n.step = "pierce"; lvShow(); return; } return lvFinish(state.endCur || !was ? "" : "You are at 0 Endurance: you pass out.", true);
     }
     if (a === "safe") return lvFinish();
-    if (a === "wounded") return lvFinish(lvWound(), true);
+    if (a === "wounded") return lvFinish(lvWound(d), true);
     if (a === "stance") { state.stance = v; LV.fk = lvTab.fight ? lvTab.fight.key : 0; lvSave(); paint(); lsSave(); lvPush(true); lvNow = null; lvBox(false); showTab("combat"); setTimeout(lvNext, 250); return; }
     if (a === "volley") { LV.fk = d.key || n.key; lvSave(); lsSave(); lvPush(true); lvNow = null; lvBox(false); if (v === "go") { showTab("combat"); lvLocal({ k: "pickatk", key: fightKey() }); return; } else lvTell("acted", { how: "pass", f: fightKey() }); setTimeout(lvNext, 250); return; }
     if (a === "fx") {
       var msg = ""; undoable("Done.", function () {
         if (d.rest && REST[d.rest]) ACTS[d.rest][1]();
         state.fatigue += Math.max(0, num(d.fat) - (d.fat && has(state, "Cram") ? 1 : 0)); state.endCur = Math.max(0, state.endCur - num(d.end)); state.hopeCur = Math.max(0, Math.min(state.hopeMax || 99, state.hopeCur + num(d.hope) - num(d.hopeless)));
-        state.shadow = Math.max(0, state.shadow - num(d.unsh)); var room = state.hopeMax ? Math.max(0, state.hopeMax - state.shadow - state.scars) : 99; state.shadow += Math.min(room, num(v)); state.sp += num(d.sp); state.ap += num(d.ap); state.treasure += num(d.tr, 99); if (d.dn && num(d.sh) && num(v) >= num(d.sh)) { LV.daunt = LV.fid || d.dn; lvSave(); } if (d.wound) msg = lvWound();
+        state.shadow = Math.max(0, state.shadow - num(d.unsh)); var room = state.hopeMax ? Math.max(0, state.hopeMax - state.shadow - state.scars) : 99; state.shadow += Math.min(room, num(v)); state.sp += num(d.sp); state.ap += num(d.ap); state.treasure += num(d.tr, 99); if (d.dn && num(d.sh) && num(v) >= num(d.sh)) { LV.daunt = LV.fid || d.dn; lvSave(); } if (d.ko && (miserable() || num(v) >= num(d.sh))) { lvTell("out", { ko: 1 }); msg = "You fall unconscious. A friend's Song roll can wake you, or you wake in an hour."; } if (d.wound) msg = lvWound();
       });
       return lvFinish(msg, true);
     }
@@ -1805,7 +1812,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (a === "two") { n.two = !n.two; n.hb += n.two ? 1 : -1; document.getElementById("di").value = n.two ? n.alt : n.one; document.querySelector('#lvh [data-lv="two"]').setAttribute("aria-pressed", n.two); var hv = document.querySelector('#lvh [data-lv="heavy"]'); if (hv) hv.textContent = "Heavy Blow: +" + n.hb + " damage"; return; }
     if (a === "tn") {
       var ally = document.querySelector("#lvh input[name=ally]:checked"); if (n.s === "athletics" && !ally) { toast("Pick who you are protecting.", true); return; }
-      lvTell("task", { f: fightKey(), s: n.s, n: +v, who: ally ? ally.value : "" }); if (n.s === "scan") { LV.aim = { n: 1 + +v, k: lvTab.fight ? lvTab.fight.key : 0 }; lvSave(); } paint(); return lvFinish(n.s === "scan" ? "Aimed. Your next shot from Rearward gains " + (1 + +v) + "d." : "Your Loremaster has it.");
+      lvTell("task", { f: fightKey(), s: n.s, n: +v, who: ally ? ally.value : "", foe: n.s === "riddle" ? (dullFoe() || {}).i || "" : "" }); if (n.s === "scan") { LV.aim = { n: 1 + +v, k: lvTab.fight ? lvTab.fight.key : 0 }; lvSave(); } paint(); return lvFinish(n.s === "scan" ? "Aimed. Your next shot from Rearward gains " + (1 + +v) + "d." : "Your Loremaster has it.");
     }
     if (a === "ahope") { state.hopeCur = Math.max(0, state.hopeCur + (n.hope ? 1 : 0) - (+v ? 1 : 0)); n.hope = +v; paint(); touch(); lvShow(); return; }
     if (a === "acancel") { if (n.hope) { state.hopeCur += 1; paint(); touch(); } return lvFinish(); }
@@ -1820,7 +1827,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   }
   function lvKb() { return !!(LV && LV.kb && LV.kb === LV.ck); } /* once a round */
   function lvKnocked() { if (LV && LV.ck) { LV.kb = LV.ck; lvSave(); lvTell("kb", {}); } }
-  function lvWound() { if (state.wounded) { state.endCur = 0; paint(); touch(); if (LV) lvTell("out", { dying: 1 }); return "A second Wound: you are down and dying. You need a Healing roll within about an hour."; } state.wounded = true; paint(); touch(); if (LV) lvTell("out", { wound: 1 }); return "Wounded. Roll a Feat die to see how bad it is: Combat, When you are hit."; }
+  function lvWound(d) { d = d || {}; var po = d.po ? " You are also poisoned: Hero, under Conditions, says what that means." : ""; if (d.po) state.poison = true; if (state.wounded) { state.endCur = 0; paint(); touch(); if (LV) lvTell("out", { dying: 1 }); return "A second Wound: you are down and dying. You need a Healing roll within about an hour." + po; } state.wounded = true; paint(); touch(); if (LV) lvTell("out", { wound: 1, po: d.po ? 1 : 0 }); return (d.dw ? "Wounded. To see how bad it is, roll the Feat die twice and keep the worse one: Combat, When you are hit." : "Wounded. Roll a Feat die to see how bad it is: Combat, When you are hit.") + po; }
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-lv]"); if (!b) return; var a = b.getAttribute("data-lv");
     if (a === "join") { var ln = document.getElementById("lvplayer").value, code_ = document.getElementById("lvcode").value; if (ln.trim()) lvSetMe(ln); lvJoin(code_); } else if (a === "awake") { lvAw = !lvAw; try { localStorage.setItem(LS_AW, lvAw ? "on" : "off"); } catch (e) {} paintLiveBox(); } else if (a === "fell") lvLocal({ k: "fell", d: {} }); else if (a === "setme") lvLocal({ k: "me", d: {} }); else if (a === "leave") { lvLeave(); toast("You've left the live session."); }
@@ -2044,7 +2051,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     o += '<div class="pg">' + row("People", (PEOPLE.filter(function (p) { return p[0] === s.people; })[0] || [0, ""])[1]) + row("Culture", s.culture) + row("Age", s.age) + row("Blessing", s.blessing) + row("Standard of living", s.living) + row("Calling", s.calling) + row("Shadow path", s.path) + row("Patron", s.patron) + row("Features", s.features) + row("Flaws", s.flaws) + '</div>';
     o += "<h3>Attributes</h3><div class='pg'>" + ATTRS.map(function (a) { return "<div><b>" + a[1] + ":</b> " + s[a[0]] + " (TN " + fmtTN(a[0]) + ")</div>"; }).join("") + "</div>";
     o += "<h3>Endurance, hope, conditions</h3><div class='pg'><div><b>Endurance:</b> " + s.endCur + "/" + s.endMax + "</div><div><b>Load:</b> " + loadTotal() + "</div><div><b>Fatigue:</b> " + s.fatigue + "</div><div><b>Hope:</b> " + s.hopeCur + "/" + s.hopeMax + "</div><div><b>Shadow:</b> " + s.shadow + "</div><div><b>Scars:</b> " + s.scars + "</div>" +
-      "<div class='wide'><b>Conditions:</b> " + ([weary() ? "Weary" : "", miserable() ? "Miserable" : "", s.wounded ? "Wounded" : ""].filter(Boolean).join(", ") || "none") + (s.injury.trim() ? " \u2014 " + escH(s.injury) : "") + "</div></div>";
+      "<div class='wide'><b>Conditions:</b> " + ([weary() ? "Weary" : "", miserable() ? "Miserable" : "", s.wounded ? "Wounded" : "", s.poison ? "Poisoned" : ""].filter(Boolean).join(", ") || "none") + (s.injury.trim() ? " \u2014 " + escH(s.injury) : "") + "</div></div>";
     o += "<h3>Skills</h3><div class='pg'>" + Object.keys(SKILL_ATTR).map(function (k) { return "<div>" + (s.fav[k] ? "\u2605 " : "") + SKILL_NAME[k] + " " + s.skills[k] + "</div>"; }).join("") + "</div>";
     o += "<h3>Combat</h3><div class='pg'>" + PROFS.map(function (p) { return "<div>" + p[1] + " " + s.prof[p[0]] + "</div>"; }).join("") + "<div>Protection " + protTotal() + "</div><div>Parry " + parryTotal() + "</div></div>";
     s.gear.forEach(function (g) { if (g.n.trim()) o += "<div><b>" + escH(g.n) + "</b>" + (g.p ? " (" + PROF_NAME[g.p] + ")" : "") + " dmg " + escH(g.d) + ", injury " + escH(g.i) + ", load " + escH(g.l) + (g.t ? " \u2014 " + escH(g.t) : "") + "</div>"; });
@@ -2074,6 +2081,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if ((el = t.closest("[data-open]"))) { var o = el.getAttribute("data-open"); openRow = openRow === o ? null : o; paint(); return; }
     if (t.closest("[data-derive]")) { state.derive = !state.derive; paint(); touch(); return; }
     if (t.closest("[data-halve]")) { state.halveArm = !state.halveArm; paint(); touch(); return; }
+    if (t.closest("[data-poison]")) { state.poison = !state.poison; paint(); touch(); return; }
     if (t.closest("[data-wound]")) { state.wounded = !state.wounded; paint(); touch(); return; }
     if ((el = t.closest("[data-max]"))) {
       if (el.getAttribute("data-max") === "end") state.endCur = state.endMax; else state.hopeCur = state.hopeMax;
