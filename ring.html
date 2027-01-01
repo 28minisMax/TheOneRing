@@ -1548,6 +1548,8 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     var now = t.fight && t.fight.now, mineNow = !!(now && Array.isArray(now.up) && now.up.some(function (x) { return x && x.i === LV.id; }) && state.name.trim()), tk = mineNow ? t.fight.key : 0;
     if (tk && LV.tk !== tk && !t.fight.v) { try { navigator.vibrate && navigator.vibrate(120); } catch (e) {} if (tab !== "combat" && !toFight) toast("It's your turn. Tap to open Combat.", false, function () { showTab("combat"); }); }
     if (LV.tk !== tk) { LV.tk = tk; lvSave(); }
+    /* choosing a target: keep the list fresh, and close it if the moment has passed */
+    if (lvNow && lvNow.k === "pickatk") { if (!t.fight || (lvNow.key && lvNow.key !== t.fight.key)) { lvNow = null; lvBox(false); } else { var fs = JSON.stringify(t.foes); if (lvNow.fs !== fs) { lvNow.fs = fs; lvShow(); } } }
     lsSave(); paintLiveBox(); paint(); if (toFight && tab !== "combat") showTab("combat"); lvNext(); /* once, as the fight starts: after that they can look anywhere */
     var mk = document.querySelector("[data-create]"); if (mk && mk.offsetParent && !/INPUT|SELECT/.test((document.activeElement || {}).tagName || "")) paintCreate();
   }
@@ -1662,7 +1664,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     healed: function (d) { var n = Math.max(1, num(d.n, 9)); return q_(d.by ? escH(d.by) + " has treated you" : "Your wound is treated", "") + '<p>' + (d.dy ? "You will live. You come round in about an hour with 1 Endurance. Your injury takes 10 days longer, less " + n + " for the treatment, and it leaves a mark: a scar, a limp or a missing finger. You choose." : "Your injury heals " + n + " day" + (n > 1 ? "s" : "") + " sooner, though never in less than 1.") + '</p>' + b_("healok", "OK", "dangerbtn"); },
     pickatk: function () {
       var v = inVolley(), st = v ? "Rearward" : state.stance, fs = (lvTab && lvTab.foes || []).filter(function (x) { return x.h !== "Down"; }), best = Math.max.apply(0, PROFS.map(function (p) { return state.prof[p[0]]; })), mod = lvMods(st).reduce(function (t, m) { return t + m[0]; }, 0), p = lvPicked();
-      if (!fs.length) return q_("No foes to pick yet", "Your Loremaster hasn't shown them. Say who you're attacking, and ask them to press the show button.") + b_("done", "Close", "dangerbtn");
+      if (!fs.length) return q_("No foes to pick yet", "Your Loremaster hasn't shown them. This fills in by itself when they do.") + b_("done", "Close", "dangerbtn");
       var w = function (i, n, r) { var d = Math.max(0, r + mod); return '<button type="button" class="opt" data-lv="pw:' + i + '"' + (p ? "" : " disabled") + '><b>' + escH(n) + '</b><span>' + (d ? d + (d > 1 ? " dice" : " die") + " and the Feat die" : "the Feat die only") + '</span></button>'; };
       var ws = state.gear.map(function (g, i) { var far = ranged(g) || thrown(g); return !g.n.trim() || (st === "Rearward" ? !far : ranged(g)) ? "" : w(i, g.n, g.p && g.p !== "brawl" ? state.prof[g.p] : best - 1); }).join("") + (st === "Rearward" ? "" : w(-1, "A dagger", best - 1) + w(-2, "Fists", best - 1));
       return q_(v ? "Shoot or throw" : "Attack") + '<p class="sub">Who?</p>' + fs.map(function (x) { return '<button type="button" class="opt" data-lv="pf:' + escH(x.i) + '" aria-pressed="' + (x.i === lvFoe) + '"><b>' + escH(x.n) + '</b><span>' + escH(x.h) + (x.o === LV.id ? " \u00b7 fighting you" : "") + ' \u00b7 Parry +' + (+x.p || 0) + '</span></button>'; }).join("") +
@@ -1744,7 +1746,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     if (a === "safe") return lvFinish();
     if (a === "wounded") return lvFinish(lvWound(), true);
     if (a === "stance") { state.stance = v; LV.fk = lvTab.fight ? lvTab.fight.key : 0; lvSave(); paint(); lsSave(); lvPush(true); lvNow = null; lvBox(false); showTab("combat"); setTimeout(lvNext, 250); return; }
-    if (a === "volley") { LV.fk = d.key || n.key; lvSave(); lsSave(); lvPush(true); lvNow = null; lvBox(false); if (v === "go") showTab("combat"); else lvTell("acted", { how: "pass", f: fightKey() }); setTimeout(lvNext, 250); return; }
+    if (a === "volley") { LV.fk = d.key || n.key; lvSave(); lsSave(); lvPush(true); lvNow = null; lvBox(false); if (v === "go") { showTab("combat"); lvLocal({ k: "pickatk", key: fightKey() }); return; } else lvTell("acted", { how: "pass", f: fightKey() }); setTimeout(lvNext, 250); return; }
     if (a === "fx") {
       var msg = ""; undoable("Done.", function () {
         if (d.rest && REST[d.rest]) ACTS[d.rest][1]();
@@ -1821,7 +1823,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     else if (a.indexOf("task:") === 0) lvLocal({ k: "task", s: a.slice(5) });
     else if (a === "flee0") { if (state.stance === "Rearward") doFlee(); else lvLocal({ k: "fleeroll" }); }
     else if (a === "flee") doFlee();
-    else if (a === "go:atk") lvLocal({ k: "pickatk" }); else if (a.indexOf("go:task:") === 0) lvLocal({ k: "dotask", s: a.slice(8) }); else if (a === "go:other") lvLocal({ k: "other" });
+    else if (a === "go:atk") lvLocal({ k: "pickatk", key: fightKey() }); else if (a.indexOf("go:task:") === 0) lvLocal({ k: "dotask", s: a.slice(8) }); else if (a === "go:other") lvLocal({ k: "other" });
     else if (a === "go:pass") { lvTell("acted", { how: "pass", f: fightKey() }); toast("You're not shooting."); }
     else if (a === "jot") lvLocal({ k: "jot" });
     else if (a === "taskno") { lvTell("acted", { how: "task", f: fightKey() }); toast("Your Loremaster knows."); }
