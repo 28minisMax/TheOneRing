@@ -799,7 +799,7 @@
       const SAVE_VERSION = 2;
       // Things the Loremaster makes: what they are, and which boxes each needs
       const MADE = { weapon: 'Weapon', armour: 'Armour', helm: 'Helm', shield: 'Shield', item: 'Useful item', thing: 'Other thing' };
-      const cleanMade = x => ({ i: typeof x.i === 'string' && /^[\w-]{1,24}$/.test(x.i) ? x.i : 'm' + Math.random().toString(36).slice(2, 10), n: String(x.n || '').trim().slice(0, 50), k: x.k, p: ['axes', 'bows', 'spears', 'swords', 'brawl'].includes(x.p) ? x.p : '', d: String(x.d ?? '').slice(0, 6), j: String(x.j ?? '').slice(0, 8), l: String(x.l ?? '').slice(0, 4), t: String(x.t || '').trim().slice(0, 120), s: (Array.isArray(x.s) ? x.s : []).filter(k => /^[a-z]{3,10}$/.test(k)).slice(0, 2), on: x.on !== false, z: String(x.z || '').slice(0, 300) });
+      const cleanMade = x => ({ i: typeof x.i === 'string' && /^[\w-]{1,24}$/.test(x.i) ? x.i : 'm' + Math.random().toString(36).slice(2, 10), n: String(x.n || '').trim().slice(0, 50), k: x.k, p: ['axes', 'bows', 'spears', 'swords', 'brawl'].includes(x.p) ? x.p : '', d: String(x.d ?? '').slice(0, 6), j: String(x.j ?? '').slice(0, 8), l: String(x.l ?? '').slice(0, 4), t: String(x.t || '').trim().slice(0, 120), b: String(x.b || '').slice(0, 20), s: (Array.isArray(x.s) ? x.s : []).filter(k => /^[a-z]{3,10}$/.test(k)).slice(0, 2), on: x.on !== false, z: String(x.z || '').slice(0, 300) });
       const AMB = { heroes: ['Awareness', 'Battle', 'Hunting'], foes: ['Stealth', 'Battle', 'Hunting'] }; // who is surprised, and the skills that decide it
 
       // ---------- Reference Data ----------
@@ -1148,7 +1148,7 @@
       const DEFAULT_STATE = {
         saveVersion: SAVE_VERSION,
         round: 1,
-        amb: null, made: [], company: { n: '', p: '', s: '', t: [] }, phase: 'Opening Volley', fight: false, realDice: false, rally: { now: [], next: [] }, myFoes: {}, ref: { on: true, off: [] },
+        amb: null, sitOut: [], rosterOk: false, made: [], company: { n: '', p: '', s: '', t: [] }, phase: 'Opening Volley', fight: false, realDice: false, rally: { now: [], next: [] }, myFoes: {}, ref: { on: true, off: [] },
         council: { successes: 0, goal: 6, attempts: 4, introNote: '' },
         fellow: { spent: 0, bonus: 0 }, camp: { big: { name: '', threat: '', doom: '', base: '', patron: '', when: '' }, sessions: [], people: [], places: [], threads: [], cur: '' },
         eye: { on: true, add: 0, famous: 0, region: 'auto', wizard: false, discreet: false, renown: false, hunted: false },
@@ -1243,6 +1243,7 @@
         const rl = v => (Array.isArray(v) ? v : []).filter(x => ['Forward', 'Open', 'Defensive'].includes(x)); merged.rally = { now: rl(parsed.rally?.now), next: rl(parsed.rally?.next) };
         merged.made = objects(parsed.made, []).filter(x => text(x.n).trim() && MADE[x.k]).slice(0, 200).map(cleanMade);
         merged.company = (c => ({ n: text(c.n).slice(0, 60), p: text(c.p).slice(0, 120), s: text(c.s).slice(0, 120), t: objects(c.t, []).slice(-60).map(x => ({ i: safeId(x.i, 'n_'), h: text(x.h), w: text(x.w).slice(0, 40), t: text(x.t).slice(0, 240) })) }))(parsed.company && typeof parsed.company === 'object' ? parsed.company : {});
+        merged.sitOut = (Array.isArray(parsed.sitOut) ? parsed.sitOut : []).filter(x => typeof x === 'string').slice(0, 60); merged.rosterOk = !!parsed.rosterOk;
         merged.amb = (a => a && AMB[a.who] && AMB[a.who].includes(a.skill) ? { who: a.who, skill: a.skill, id: text(a.id), r: Object.fromEntries(Object.entries(a.r || {}).filter(([, v]) => [0, 1, 2].includes(v))) } : null)(parsed.amb);
         merged.realDice = !!parsed.realDice; merged.fight = !!parsed.fight; merged.phase = parsed.phase === 'Opening Volley' ? 'Opening Volley' : 'Close Combat';
         merged.myFoes = {}; for (const [k, p] of Object.entries(parsed.myFoes && typeof parsed.myFoes === 'object' ? parsed.myFoes : {})) if (/^my_\w{1,20}$/.test(k) && p && typeof p === 'object') merged.myFoes[k] = cleanFoe(p);
@@ -1598,6 +1599,15 @@
         return { s, v, heroes, foes, wait, alone, up, fl };
       }
       const CAN_DO = { Forward: 'Attack (+1d), or Intimidate Foe with Awe', Open: 'Attack, or Rally Comrades with Enhearten', Defensive: 'Attack (−1d for each foe on them), or Protect Companion with Athletics', Rearward: 'Shoot or throw, or Prepare Shot with Scan', Volley: 'Shoot a bow or throw a spear' };
+      // Who is in this fight: everyone already on the page, and connected heroes unless you leave them out
+      const inFight = h => state.combatants.some(c => c.heroId === h.id), joining = h => inFight(h) || (!fighting() && isLive(h) && !state.sitOut.includes(h.id));
+      function bringConnected() { liveParty().forEach(h => { if (!inFight(h) && !state.sitOut.includes(h.id)) sendToCombat(h); }); }
+      function rosterBody() {
+        const e = escapeHtml, hs = state.party.filter(h => String(h.name || '').trim()), B = 'px-2.5 py-1.5 rounded border text-xs font-semibold'; if (!hs.length) return 'Nobody is in the party yet.';
+        const extra = state.combatants.filter(c => c.side === 'Hero' && !state.party.some(h => h.id === c.heroId));
+        return hs.map(h => { const on = joining(h); return `<button type="button" data-roster="${e(h.id)}" aria-pressed="${on}" class="${B} ${on ? 'bg-forest border-forest text-parchment' : 'bg-white border-bronze/60 text-inkMuted'}">${on ? '✓ ' : ''}${e(heroLabel(h))}${live && !isLive(h) ? ' · not connected' : ''}</button>`; }).join('') + (extra.length ? `<span class="basis-full text-inkMuted">Also fighting: ${extra.map(c => e(c.name)).join(', ')}</span>` : '')
+          + `<span class="basis-full flex flex-wrap items-center gap-2 pt-1">${state.rosterOk ? '' : `<button type="button" data-roster-ok class="${B} bg-bronze border-bronze text-forest" ${hs.some(joining) ? '' : 'disabled'}>That’s everyone</button>`}<span class="text-xs text-inkMuted">Tap a name to put them in or leave them out.</span></span>`;
+      }
       function ambBody() {
         const s = ambState(), e = escapeHtml, B = 'px-2.5 py-1.5 rounded border text-xs font-semibold', on = 'bg-forest border-forest text-parchment', off = 'bg-white border-bronze/60';
         const pick = (v, t) => `<button type="button" data-amb="who:${v}" aria-pressed="${(s?.a.who || '') === v}" class="${B} ${(s?.a.who || '') === v ? on : off}">${t}</button>`;
@@ -1617,7 +1627,7 @@
         const head = (a, b) => `<div><h3 class="font-serif font-bold text-lg text-forest">${a}</h3><div class="text-inkMuted mt-0.5">${b}</div></div>`;
         if (t.s === 'start') {
           const f = foesAlive().length, h = heroesUp().length;
-          box.innerHTML = head('Getting ready', 'Do these in order, then the fight guides itself.') + `<ol class="space-y-1">${step(!f, f, '1. Foes', f ? `${f} added` : 'Add them below. Your saved fights are on the Campaign page.')}${step(f && !h, h, '2. Heroes', h ? names(heroesUp()) : live ? 'Connected heroes are added when the fight starts.' : 'Press <strong>Add all heroes</strong>.')}${step(f && h && !state.amb, !!state.amb && !ambState().wait.length, '3. Surprise?', ambBody())}${step(f && (!state.amb || !ambState().wait.length), false, '4. Start', 'Press <strong>Start with volleys</strong> if the two sides start apart, or <strong>Start, no volleys</strong> if they meet face to face.')}</ol>`; return;
+          box.innerHTML = head('Getting ready', 'Do these in order, then the fight guides itself.') + `<ol class="space-y-1">${step(!f, f, '1. Foes', f ? `${f} added` : 'Add them below. Your saved fights are on the Campaign page.')}${step(f && !state.rosterOk, state.rosterOk && h, '2. Who’s in?', rosterBody())}${step(f && state.rosterOk && !state.amb, !!state.amb && !ambState().wait.length, '3. Surprise?', ambBody())}${step(f && state.rosterOk && (!state.amb || !ambState().wait.length), false, '4. Start', 'Press <strong>Start with volleys</strong> if the two sides start apart, or <strong>Start, no volleys</strong> if they meet face to face.')}</ol>`; return;
         }
         const go = (id, txt, main = 1) => `<button type="button" data-go="${id}" class="px-3 py-1.5 rounded text-xs font-bold ${main ? 'bg-forest text-parchment' : 'border border-bronze bg-white text-forest'}">${txt}</button>`;
         const foe = t.fl[0], tgt = foe && foeTarget(foe);
@@ -1631,14 +1641,21 @@
         }[t.s];
         const rows = t.v ? [step(t.s === 'heroes', t.s !== 'heroes', '1. Heroes', t.heroes.map(chip).join('')), step(t.s === 'foes', t.s === 'next', '2. Foes', t.foes.map(chip).join('') || (foesAlive().some(surprised) ? 'They’re surprised, so they can’t shoot.' : 'None of them can shoot.'))]
           : [step(t.s === 'stance', !t.wait.length, '1. Stances', t.wait.length ? `Waiting for ${names(t.wait)}` : 'Everyone has one.'), step(t.s === 'pair', !t.alone.length, '2. Pair up', t.alone.length ? `No one to fight: ${names(t.alone)}` : 'Every foe has a target.'), step(t.s === 'heroes', !t.heroes.some(c => !hasActed(c)), '3. Heroes', t.heroes.map(chip).join('')), step(t.s === 'foes', !t.fl.length, '4. Foes', t.foes.map(chip).join(''))];
-        box.innerHTML = head(...h) + `<ol class="space-y-1">${rows.join('')}</ol><p class="text-xs text-inkMuted">${live ? 'Connected players are ticked off when they use the buttons on their sheet. ' : ''}Tap a name to tick or untick it yourself.</p>`;
+        box.innerHTML = head(...h) + `<ol class="space-y-1">${rows.join('')}</ol><p class="text-xs text-inkMuted">${live ? 'Connected players are ticked off when they use the buttons on their sheet. ' : ''}Tap a name to tick or untick it yourself.</p>${(l => l.length ? `<div class="flex flex-wrap items-center gap-1.5 text-xs border-t border-bronze/30 pt-2"><span class="text-inkMuted">Connected, but not in this fight:</span>${l.map(x => `<button type="button" data-roster="${e(x.id)}" class="px-2.5 py-1.5 rounded border border-bronze/60 bg-white font-semibold">Bring in ${e(heroLabel(x))}</button>`).join('')}</div>` : '')(liveParty().filter(x => !inFight(x)))}`;
       }
       document.getElementById('turn-box').addEventListener('change', ev => { if (ev.target.id !== 'amb-skill' || !state.amb) return; Object.assign(state.amb, { skill: ev.target.value, id: '', r: {} }); saveState(); renderRound(); });
       document.getElementById('turn-box').addEventListener('click', ev => {
+        const rb = ev.target.closest('[data-roster]');
+        if (rb) {
+          const h = state.party.find(x => x.id === rb.dataset.roster); if (!h) return;
+          if (joining(h)) { state.combatants = state.combatants.filter(c => c.heroId !== h.id); state.sitOut = [...new Set([...state.sitOut, h.id])]; saveState(); renderCombat(); } else sendToCombat(h);
+          return;
+        }
+        if (ev.target.closest('[data-roster-ok]')) { bringConnected(); state.rosterOk = true; saveState(); renderCombat(); return; }
         const ab = ev.target.closest('[data-amb]');
         if (ab) {
           const [k, v] = ab.dataset.amb.split(':'), a = state.amb;
-          if (k === 'who') { if ((a?.who || '') === v) return; state.amb = v ? { who: v, skill: AMB[v][0], id: '', r: {} } : null; if (v) liveParty().forEach(h => { if (!state.combatants.some(c => c.heroId === h.id)) sendToCombat(h); }); }
+          if (k === 'who') { if ((a?.who || '') === v) return; state.amb = v ? { who: v, skill: AMB[v][0], id: '', r: {} } : null; if (v) bringConnected(); }
           else if (!a) return;
           else if (k === 'set') { if (a.r[ab.dataset.hero] === Number(v)) delete a.r[ab.dataset.hero]; else a.r[ab.dataset.hero] = Number(v); }
           else if (k === 'auto') heroesUp().forEach(c => { if (a.r[c.id] !== 2) a.r[c.id] = a.who === 'heroes' ? 0 : 1; });
@@ -1652,7 +1669,7 @@
       function nextStep(how) {
         if (!fighting()) {
           if (live) live.fid = Date.now(); // tells phones a new fight apart from a new round
-          liveParty().forEach(h => { if (!state.combatants.some(c => c.heroId === h.id)) sendToCombat(h); });
+          bringConnected(); state.rosterOk = true;
           state.round = 1; state.phase = how === 'volley' ? 'Opening Volley' : 'Close Combat';
           const s = ambState(); state.combatants.forEach(c => { c.sur = !!s && (c.side === 'Hero' ? s.a.who === 'heroes' && s.a.r[c.id] === 0 : s.works); }); state.amb = null;
         } else if (isVolley()) { state.phase = 'Close Combat'; state.round = 1; } else { state.round++; state.combatants.forEach(c => { c.sur = false; }); }
@@ -2032,6 +2049,7 @@
           if (item) { item.parry = Math.max(0, parseInt(p.value, 10) || 0); p.value = item.parry; saveState(); }
         }));
         list.querySelectorAll('.remove-combatant').forEach(b => b.addEventListener('click', () => {
+          const gone = state.combatants.find(x => x.id === b.dataset.id); if (gone?.heroId) state.sitOut = [...new Set([...state.sitOut, gone.heroId])];
           state.combatants = state.combatants.filter(x => x.id !== b.dataset.id);
           saveState(); renderCombat();
         }));
@@ -2911,7 +2929,21 @@
       const MADE_BASE = { 'Short Sword': ['swords', 3, '16', 1], Sword: ['swords', 4, '16', 2], 'Long Sword': ['swords', 5, '16/18', 3], Axe: ['axes', 5, '18', 2], 'Long-hafted Axe': ['axes', 6, '18/20', 3], 'Great Axe': ['axes', 7, '20', 4], Mattock: ['axes', 7, '18', 3], 'Short Spear': ['spears', 3, '14', 2], Spear: ['spears', 4, '14/16', 3], 'Great Spear': ['spears', 5, '16', 4], Bow: ['bows', 3, '14', 2], 'Great Bow': ['bows', 4, '16', 4], Dagger: ['brawl', 2, '14', 0], Cudgel: ['brawl', 3, '12', 0], Club: ['brawl', 4, '14', 1] };
       const MADE_ARM = { armour: { 'Leather Shirt': ['1d', 3], 'Leather Corslet': ['2d', 6], 'Mail-shirt': ['3d', 9], 'Coat of Mail': ['4d', 12] }, helm: { Helm: ['1d', 4] }, shield: { Buckler: ['1', 2], Shield: ['2', 4], 'Great Shield': ['3', 6] } };
       let madeNow = null, madeGone = '';
-      const madeBlank = k => ({ i: '', n: '', k: k || 'item', p: 'swords', d: '', j: '', l: '', t: '', s: [], on: true, z: '' });
+      const madeBlank = k => ({ i: '', n: '', k: k || 'item', p: 'swords', d: '', j: '', l: '', t: '', b: '', s: [], on: true, z: '' });
+      // The usual numbers for its kind, and small changes that match what the book's Rewards do (p. 79)
+      const madeBase = m => m.k === 'weapon' ? (b => b && { p: b[0], d: String(b[1]), j: b[2], l: String(b[3]) })(MADE_BASE[m.b]) : (b => b && { d: b[0], l: String(b[1]) })(MADE_ARM[m.k]?.[m.b]);
+      const numOf = v => parseInt(v, 10) || 0, injUp = (v, n) => String(v).replace(/\d+/g, x => Number(x) + n);
+      const TWISTS = {
+        harder: ['Hits harder: damage +1', m => m.k === 'weapon', m => { m.d = String(numOf(m.d) + 1); }], deeper: ['Cuts deeper: injury +2', m => m.k === 'weapon' && m.j, m => { m.j = injUp(m.j, 2); }],
+        keen: ['Keen: pierces on a 9 too', m => m.k === 'weapon' && !/keen/i.test(m.t), m => { m.t = [m.t.trim(), 'Keen'].filter(Boolean).join('. '); }], block: ['Blocks better: Parry +1', m => m.k === 'shield', m => { m.d = String(numOf(m.d) + 1); }],
+        fit: ['Fits closely: +2 to Protection rolls', m => ['armour', 'helm'].includes(m.k) && !/close-fitting/i.test(m.n), m => { m.n = `${(m.n.trim() || m.b).slice(0, 34)} (Close-fitting)`; }], light: ['Lighter: load −1', m => m.k === 'weapon' && numOf(m.l) > 0, m => { m.l = String(numOf(m.l) - 1); }], light2: ['Lighter: load −2', m => m.k !== 'weapon' && numOf(m.l) > 0, m => { m.l = String(Math.max(0, numOf(m.l) - 2)); }]
+      };
+      function madeTypical(m) {
+        const b = madeBase(m); if (!b) return ''; const w = m.k === 'weapon', main = w ? 'damage' : m.k === 'shield' ? 'Parry' : 'protection', d = (a, c) => { const n = numOf(a) - numOf(c); return n ? `${n > 0 ? '+' : '−'}${Math.abs(n)}` : ''; };
+        const diff = [[main, d(m.d, b.d)], w && ['injury', d(m.j, b.j)], ['load', d(m.l, b.l)]].filter(x => x && x[1]).map(x => `${x[0]} ${x[1]}`);
+        const far = numOf(m.d) - numOf(b.d) > 1 || (w && numOf(m.j) - numOf(b.j) > 2) || numOf(b.l) - numOf(m.l) > 2;
+        return `<p><strong>A usual ${escapeHtml(m.b)}:</strong> ${main} ${b.d}${w ? `, injury ${b.j}` : ''}, load ${b.l}. ${diff.length ? `Yours: <strong>${diff.join(', ')}</strong>.` : 'Yours is the same.'}</p>${far ? '<p class="text-crimson font-semibold">That’s stronger than the book’s own upgrades, so keep it for something legendary.</p>' : ''}`;
+      }
       const madeWords = x => [MADE[x.k], x.k === 'weapon' && ({ axes: 'Axes', bows: 'Bows', spears: 'Spears', swords: 'Swords', brawl: 'Brawling' }[x.p]), x.k === 'weapon' && x.d && `damage ${x.d}`, x.k === 'weapon' && x.j && `injury ${x.j}`, ['armour', 'helm'].includes(x.k) && `protection ${x.d || 0}`, x.k === 'shield' && `Parry +${x.d || 0}`, !['item', 'thing'].includes(x.k) && `load ${x.l || 0}`, x.s.length && `helps with ${x.s.map(k => HERO_SKILLS[k]).join(' or ')}`].filter(Boolean).join(' · ');
       function renderMade() {
         const box = document.getElementById('made-box'), e = escapeHtml; if (!box || (box.contains(document.activeElement) && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))) return;
@@ -2920,8 +2952,9 @@
         const base = m.k === 'weapon' ? MADE_BASE : MADE_ARM[m.k], skills = [['', 'Nothing'], ...Object.entries(HERO_SKILLS)];
         box.innerHTML = `<div><h3 class="font-serif font-bold text-lg text-forest">Things you make up</h3><p class="text-inkMuted text-xs">Weapons, armour and items of your own. Players can pick the ones you share from the lists on their Gear page, or you can hand one over.</p></div>
           <form id="made-form" class="rounded border border-bronze/50 bg-white/50 p-3 space-y-2"><div class="grid grid-cols-2 md:grid-cols-4 gap-2"><div class="col-span-2">${inp('n', 'Name', 'Old Tom’s lucky lantern', 50)}</div>${sel('k', 'What is it?', Object.entries(MADE), m.k)}
-            ${base ? sel('base', 'Start from', [['', 'Nothing'], ...Object.keys(base).map(k => [k, k])], '') : m.k === 'item' ? sel('s', 'Helps with (+1d)', skills, m.s[0] || '') : ''}
+            ${base ? sel('base', 'Based on', [['', 'Nothing'], ...Object.keys(base).map(k => [k, k])], m.b) : m.k === 'item' ? sel('s', 'Helps with (+1d)', skills, m.s[0] || '') : ''}
             ${m.k === 'weapon' ? sel('p', 'Skill used', [['swords', 'Swords'], ['axes', 'Axes'], ['spears', 'Spears'], ['bows', 'Bows'], ['brawl', 'Brawling']], m.p) + inp('d', 'Damage', '4', 6) + inp('j', 'Injury', '16', 8) + inp('l', 'Load', '2', 4) : base ? inp('d', m.k === 'shield' ? 'Parry bonus' : 'Protection', m.k === 'shield' ? '2' : '3d', 6) + inp('l', 'Load', '4', 4) : ''}</div>
+            ${m.b && base ? `<div class="rounded bg-bronze/10 border border-bronze/40 p-2.5 space-y-2 text-xs"><div id="made-typ">${madeTypical(m)}</div><div class="flex flex-wrap gap-1.5">${Object.entries(TWISTS).filter(([, t]) => t[1](m)).map(([k, t]) => `<button type="button" data-made="tw:${k}" class="${B}">${t[0]}</button>`).join('')}<button type="button" data-made="usual:" class="${B}">Back to the usual numbers</button></div></div>` : ''}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${inp('t', 'What players see about it', 'It never blows out', 120)}${inp('z', 'My secret note', 'It belonged to a Ranger who is looking for it', 300)}</div>
             <div class="flex flex-wrap items-center gap-3"><label class="flex items-center gap-2 font-semibold text-xs"><input type="checkbox" name="on" ${m.on ? 'checked' : ''} class="accent-forest w-4 h-4" /> Players can pick it from their Gear page</label><button class="px-3 py-1.5 rounded bg-forest text-parchment font-bold text-xs">${m.i ? 'Save changes' : 'Make it'}</button>${m.i ? `<button type="button" data-made="new" class="${B}">Cancel</button>` : ''}</div></form>
           <div class="space-y-2">${state.made.map(x => `<div class="rounded border border-bronze/50 bg-white/70 p-2.5 space-y-1.5"><p><strong>${e(x.n)}</strong> <span class="text-inkMuted text-xs">${e(madeWords(x))}</span></p>${x.t ? `<p class="text-xs">${e(x.t)}</p>` : ''}${x.z ? `<p class="text-xs text-crimson">Only you: ${e(x.z)}</p>` : ''}
@@ -2929,11 +2962,13 @@
       }
       const madeBox = document.getElementById('made-box');
       function madeRead() { const f = document.getElementById('made-form').elements; ['n', 'p', 'd', 'j', 'l', 't', 'z'].forEach(k => { if (f[k]) madeNow[k] = f[k].value; }); if (f.s) madeNow.s = f.s.value ? [f.s.value] : []; madeNow.on = f.on.checked; }
-      madeBox.addEventListener('input', () => madeRead());
+      madeBox.addEventListener('input', () => { madeRead(); const t = document.getElementById('made-typ'); if (t) t.innerHTML = madeTypical(madeNow); });
+      const madeUsual = (m, b) => { const was = m.b; m.b = b; Object.assign(m, madeBase(m) || {}); if (!m.n.trim() || m.n === was) m.n = b; };
       madeBox.addEventListener('change', e => {
         const t = e.target;
-        if (t.name === 'k') { madeRead(); madeNow.k = t.value; madeNow.d = madeNow.j = madeNow.l = ''; document.activeElement?.blur(); renderMade(); }
-        else if (t.name === 'base' && t.value) { madeRead(); if (madeNow.k === 'weapon') { const b = MADE_BASE[t.value]; Object.assign(madeNow, { p: b[0], d: String(b[1]), j: b[2], l: String(b[3]) }); } else { const b = MADE_ARM[madeNow.k][t.value]; Object.assign(madeNow, { d: b[0], l: String(b[1]) }); } if (!madeNow.n.trim()) madeNow.n = t.value; document.activeElement?.blur(); renderMade(); }
+        if (t.name === 'k') { madeRead(); madeNow.k = t.value; madeNow.d = madeNow.j = madeNow.l = ''; if (madeNow.n === madeNow.b) madeNow.n = ''; madeNow.b = ''; const first = t.value === 'weapon' ? 'Sword' : Object.keys(MADE_ARM[t.value] || {})[0]; if (first) { const n = madeNow.n; madeUsual(madeNow, first); madeNow.n = n; } document.activeElement?.blur(); renderMade(); }
+        else if (t.name === 'p' && MADE_BASE[madeNow.b]?.[0] !== t.value) { madeRead(); madeUsual(madeNow, { swords: 'Sword', axes: 'Axe', spears: 'Spear', bows: 'Bow', brawl: 'Club' }[t.value]); document.activeElement?.blur(); renderMade(); }
+        else if (t.name === 'base') { madeRead(); if (t.value) madeUsual(madeNow, t.value); else madeNow.b = ''; document.activeElement?.blur(); renderMade(); }
         else if (t.dataset.give) { const x = state.made.find(y => y.i === t.dataset.give), h = state.party.find(y => y.id === t.value); t.value = ''; t.blur(); if (x && h && isLive(h)) { const { z, on, ...out } = x; tell(h, 'gift', { x: out }); showToast(`Offered ${x.n} to ${heroLabel(h)}.`); } }
       });
       madeBox.addEventListener('submit', e => {
@@ -2943,7 +2978,8 @@
       });
       madeBox.addEventListener('click', e => {
         const b = e.target.closest('[data-made]'); if (!b) return; const [a, i] = b.dataset.made.split(':'), x = state.made.find(y => y.i === i);
-        if (a === 'new') madeNow = madeBlank(); else if (!x) return; else if (a === 'on') { x.on = !x.on; saveState(); } else if (a === 'edit') { madeNow = { ...x, s: [...x.s] }; setTimeout(() => madeBox.scrollIntoView({ block: 'start' })); }
+        if (a === 'tw' || a === 'usual') { madeRead(); if (a === 'tw') TWISTS[i][2](madeNow); else Object.assign(madeNow, madeBase(madeNow) || {}); }
+        else if (a === 'new') madeNow = madeBlank(); else if (!x) return; else if (a === 'on') { x.on = !x.on; saveState(); } else if (a === 'edit') { madeNow = { ...x, s: [...x.s] }; setTimeout(() => madeBox.scrollIntoView({ block: 'start' })); }
         else if (madeGone !== i) { madeGone = i; setTimeout(() => { if (madeGone === i) { madeGone = ''; renderMade(); } }, 4000); } else { madeGone = ''; state.made = state.made.filter(y => y.i !== i); saveState(); showToast(`${x.n} is deleted. Anyone carrying it still has it.`); }
         document.activeElement?.blur(); renderMade();
       });
@@ -3359,7 +3395,8 @@
         const t = {
           own: { d: live.dev, t: live.since },
           who: liveParty().map(h => { let s = {}; try { s = JSON.parse(h.raw) || {}; } catch {} return { i: h.liveId, n: h.name, p: h.player || '', c: String(s.calling || '').slice(0, 40), k: SKILL_ORDER.map(k => Math.max(0, Math.min(9, Number(s.skills?.[k]) || 0))).join('') }; }), // skill ranks let a new player see what the group is missing
-          fight: live.fight ? { key: live.fight, id: live.fid || 0, round: state.round, v: isVolley() ? 1 : 0, rally: state.rally.now, rear: rearwardOk() ? 1 : 0, sur: state.combatants.filter(c => c.side === 'Hero' && surprised(c)).map(c => liveOf(c)?.liveId).filter(Boolean), fsur: foesAlive().some(surprised) ? 1 : 0, now: (w => ({ s: w.s, up: w.s === 'heroes' ? w.up.map(c => ({ i: liveOf(c)?.liveId || '', n: turnName(c) })) : [] }))(turnNow()) } : null, ref: state.ref,
+          fight: live.fight ? { key: live.fight, id: live.fid || 0, round: state.round, v: isVolley() ? 1 : 0, rally: state.rally.now, rear: rearwardOk() ? 1 : 0, inn: state.combatants.filter(c => c.side === 'Hero').map(c => state.party.find(h => h.id === c.heroId)?.liveId).filter(Boolean), // not liveParty: straight after a reload nobody has been heard from yet
+            sur: state.combatants.filter(c => c.side === 'Hero' && surprised(c)).map(c => liveOf(c)?.liveId).filter(Boolean), fsur: foesAlive().some(surprised) ? 1 : 0, now: (w => ({ s: w.s, up: w.s === 'heroes' ? w.up.map(c => ({ i: liveOf(c)?.liveId || '', n: turnName(c) })) : [] }))(turnNow()) } : null, ref: state.ref,
           foes: state.combatants.filter(c => c.side !== 'Hero' && c.shown).map(c => ({ i: c.id, n: c.alias || c.name, p: c.parry, h: hurtWord(c), o: target(c), e: CLOSE.includes(c.stance) ? 1 : 0 })),
           council: state.council.shared ? { g: state.council.goal, s: state.council.successes, a: state.council.attempts, m: state.council.mood || 0, i: !!state.council.intro } : null,
           free: !!live.free,
@@ -3657,7 +3694,7 @@
       $id('round-ask').addEventListener('click', () => nextStep('volley'));
       $id('round-skip').addEventListener('click', () => nextStep('skip'));
       $id('round-stop').addEventListener('click', () => {
-        if (live) { live.fight = 0; saveLive(); } state.fight = false; state.round = 1; state.phase = 'Opening Volley'; state.amb = null; state.combatants.forEach(c => { c.sur = false; }); newRound(true);
+        if (live) { live.fight = 0; saveLive(); } state.fight = false; state.round = 1; state.phase = 'Opening Volley'; state.amb = null; state.sitOut = []; state.rosterOk = false; state.combatants.forEach(c => { c.sur = false; }); newRound(true);
         state.combatants.forEach(c => { if (c.side !== 'Hero') c.shown = false; if (c.stance !== 'Volley') c.back = c.side === 'Hero' ? 'Open' : c.stance; c.stance = 'Volley'; });
         saveState(); renderCombat(); renderRound(); liveTable(); showToast(live ? 'Fight over. Foes are hidden from players.' : 'Fight over.');
       });
@@ -3773,7 +3810,7 @@
       $id('move-copy').addEventListener('click', async e => { const b = e.currentTarget, was = b.textContent; try { await navigator.clipboard.writeText(moveLink); b.textContent = 'Copied'; } catch { b.textContent = 'This browser won’t copy it'; } setTimeout(() => { b.textContent = was; }, 3000); });
 
       function sendToCombat(hero) {
-        if (!hero) return;
+        if (!hero) return; state.sitOut = state.sitOut.filter(x => x !== hero.id);
         const stats = combatStats(hero);
         const there = state.combatants.find(c => c.heroId === hero.id);
         if (there) Object.assign(there, stats);
