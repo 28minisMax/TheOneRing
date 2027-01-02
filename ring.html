@@ -380,15 +380,15 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     Object.keys(SKILL_ATTR).forEach(function (k) { sk[k] = 0; fv[k] = false; });
     fv.valour = false; fv.wisdom = false;
     PROFS.forEach(function (p) { pr[p[0]] = 0; });
-    for (var i = 0; i < MAXG; i++) gear.push({ n: "", p: "", d: "", i: "", l: "", t: "", c: false });
+    for (var i = 0; i < MAXG; i++) gear.push({ n: "", p: "", d: "", i: "", l: "", t: "", c: false, b: "", ok: false });
     for (var j = 0; j < MAXT; j++) travel.push("");
     return {
       name: "", people: "", culture: "", age: "", blessing: "", living: "", calling: "", path: "", patron: "", features: "", flaws: "", history: "",
       str: 0, heart: 0, wits: 0, skills: sk, fav: fv, prof: pr, cother: false,
       derive: false, eoff: 0, hoff: 0, poff: 0, ebon: 0, hbon: 0, pbon: 0, halveArm: false, injDays: 0,
-      endMax: 0, endCur: 0, fatigue: 0, loadx: 0, hopeMax: 0, hopeCur: 0, shadow: 0, scars: 0, wounded: false, poison: false, injury: "",
+      endMax: 0, endCur: 0, fatigue: 0, loadx: 0, hopeMax: 0, hopeCur: 0, shadow: 0, scars: 0, wounded: false, poison: false, nosh: false, injury: "",
       ap: 0, sp: 0, fp: 0, valour: 1, wisdom: 1, virtues: "",
-      gearN: 2, gear: gear, armour: { n: "", p: "", l: "", c: false }, helm: { n: "", p: "", l: "", c: false }, shield: { n: "", p: "", l: "", c: false }, parryBase: 0, stance: "",
+      gearN: 2, gear: gear, armour: { n: "", p: "", l: "", c: false }, helm: { n: "", p: "", l: "", c: false }, shield: { n: "", p: "", l: "", c: false, b: "", ok: false }, parryBase: 0, stance: "",
       travel: travel, treasure: 0,
       pwstr: 0, pwheart: 0, pwwits: 0, vigour: 0, cGoal: 6, cSucc: 0, cAtt: 4, cMood: 0, engaged: 0, foeParry: 0, fmod: 0, hit: 0, yule: 0, fpb: "", pick: "",
       role: "", cname: "", fscore: 0, members: "", haven: "", notes: ""
@@ -464,7 +464,14 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   function daunted() { return !!(LV && LV.daunt && lvTab && lvTab.fight && LV.daunt === LV.fid); }
   function closeFit() { return has(state, "Close-fitting") || /close-fitting/i.test(state.armour.n + state.helm.n); }
   function protTotal() { return iv(state.armour.p) + iv(state.helm.p); }
-  function parryTotal() { return state.parryBase + iv(state.shield.p); }
+  function parryTotal() { return state.parryBase + (shieldOff() ? 0 : iv(state.shield.p)); }
+  /* the shield is down while both hands are busy with a bow or a two-handed weapon. Only in a live fight */
+  function shieldOff() { return !!(state.nosh && state.shield.n.trim() && LV && lvTab && lvTab.fight); }
+  /* which weapon in the book something is or is based on, and whether this hero's people can use it (p. 34, 38) */
+  function kindOf(n, b) { if (b && (ARMS[b] || BRAWL[b] || b === "Great Shield")) return b; var t = " " + String(n || "").toLowerCase().replace(/[^a-z]+/g, " ") + " "; return Object.keys(ARMS).concat(Object.keys(BRAWL), "Great Shield").filter(function (k) { return t.indexOf(" " + k.toLowerCase().replace(/[^a-z]+/g, " ") + " ") >= 0; }).sort(function (x, y) { return y.length - x.length; })[0] || ""; }
+  function barred(n, b) { var c = MAKE[state.culture], k = c && kindOf(n, b); return !!k && ((c.no || []).indexOf(k) >= 0 || !!(c.only && ARMS[k] && c.only.indexOf(k) < 0)); }
+  function bothHands(g) { var k = ARMS[kindOf(g.n, g.b)]; return ranged(g) || /2-handed/i.test(g.t) || !!(k && /2-handed/.test(k[4])); }
+  function notMine() { var l = state.gear.concat(state.shield).filter(function (g) { return g.n.trim() && !g.ok && barred(g.n, g.b); }).map(function (g) { return g.n.trim(); }); return l.length ? '<p class="note warnline"><b>Not for your people:</b> ' + escH(l.join(", ")) + ". Check with your Loremaster before you use " + (l.length > 1 ? "them" : "it") + ".</p>" : ""; }
 
   /* ---------- building the screens ---------- */
   function ctr(path, label, cls) {
@@ -569,16 +576,16 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   function madeItems(k) { return (LV && lvTab && Array.isArray(lvTab.items) ? lvTab.items : []).filter(function (x) { return x && x.n && (k === "item" ? x.k === "item" || x.k === "thing" : x.k === k); }); }
   function pickBox(k, label, body, cur) {
     var m = madeItems(k);
-    return '<select class="box" data-pick="' + k + '" aria-label="' + label + '"><option value="">' + label + '</option>' + (m.length ? '<optgroup label="From your Loremaster">' + m.map(function (x) { return '<option value="x:' + escH(x.i) + '">' + escH(x.n) + '</option>'; }).join("") + '</optgroup>' : "") + body + '<option value="own">Something else\u2026</option>' + (cur ? '<option value="none">None</option>' : "") + '</select>';
+    return '<select class="box" data-pick="' + k + '" aria-label="' + label + '"><option value="">' + label + '</option>' + (m.length ? '<optgroup label="From your Loremaster">' + m.map(function (x) { var z = (x.k === "weapon" || x.k === "shield") && barred(x.n, x.b); return '<option value="x:' + escH(x.i) + '"' + (z ? " disabled" : "") + '>' + escH(x.n) + (z ? " (not for your people)" : "") + '</option>'; }).join("") + '</optgroup>' : "") + body + '<option value="own">Something else\u2026</option>' + (cur ? '<option value="none">None</option>' : "") + '</select>';
   }
   LIVE["pick-weapon"] = function () {
     var c = MAKE[state.culture] || {}, no = function (n) { return (c.no && c.no.indexOf(n) >= 0) || (c.only && c.only.indexOf(n) < 0); }, full = !state.gear.some(gearFree);
-    if (full) return '<p class="note">That\'s six weapons, which is all the sheet has room for. Remove one to add another.</p>';
-    var g = function (title, set, p) { return '<optgroup label="' + title + '">' + Object.keys(set).filter(function (n) { return set[n][0] === p; }).map(function (n) { var x = set[n]; return '<option value="' + n + '">' + n + " \u00b7 damage " + x[1] + ", load " + x[3] + (p !== "brawl" && no(n) ? " (not for your people)" : "") + '</option>'; }).join("") + '</optgroup>'; };
-    return pickBox("weapon", "Add a weapon\u2026", PROFS.map(function (p) { return g(p[1], ARMS, p[0]); }).join("") + g("Brawling", BRAWL, "brawl"));
+    if (full) return notMine() + '<p class="note">That\'s six weapons, which is all the sheet has room for. Remove one to add another.</p>';
+    var g = function (title, set, p) { return '<optgroup label="' + title + '">' + Object.keys(set).filter(function (n) { return set[n][0] === p; }).map(function (n) { var x = set[n]; return '<option value="' + n + '"' + (p !== "brawl" && no(n) ? " disabled" : "") + '>' + n + " \u00b7 damage " + x[1] + ", load " + x[3] + (p !== "brawl" && no(n) ? " (not for your people)" : "") + '</option>'; }).join("") + '</optgroup>'; };
+    return notMine() + pickBox("weapon", "Add a weapon\u2026", PROFS.map(function (p) { return g(p[1], ARMS, p[0]); }).join("") + g("Brawling", BRAWL, "brawl"));
   };
   ["armour", "helm", "shield"].forEach(function (k) {
-    LIVE["pick-" + k] = function () { var has = !!state[k].n.trim(); return pickBox(k, has ? "Change\u2026" : "Choose\u2026", PRESETS[k].map(function (x) { var c = MAKE[state.culture] || {}; return '<option value="' + x[0] + '">' + x[0] + " \u00b7 " + (k === "shield" ? "Parry +" : "protection ") + x[1] + ", load " + x[2] + (c.no && c.no.indexOf(x[0]) >= 0 ? " (not for your people)" : "") + '</option>'; }).join(""), has); };
+    LIVE["pick-" + k] = function () { var has = !!state[k].n.trim(); return pickBox(k, has ? "Change\u2026" : "Choose\u2026", PRESETS[k].map(function (x) { var c = MAKE[state.culture] || {}; return '<option value="' + x[0] + '"' + (c.no && c.no.indexOf(x[0]) >= 0 ? " disabled" : "") + '>' + x[0] + " \u00b7 " + (k === "shield" ? "Parry +" : "protection ") + x[1] + ", load " + x[2] + (c.no && c.no.indexOf(x[0]) >= 0 ? " (not for your people)" : "") + '</option>'; }).join(""), has); };
   });
   LIVE["pick-item"] = function () {
     if (state.travel.every(function (x) { return x.trim(); })) return '<p class="note">Your pack is full. Remove something first.</p>';
@@ -593,8 +600,8 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   function gearFree(g) { return !(g.n || g.p || g.d || g.i || g.l || g.t || g.c); }
   /* puts a weapon, armour or item made by the Loremaster, or from the lists, where it belongs. Gives false if there is no room */
   function takeItem(x) {
-    if (x.k === "weapon") { var i = state.gear.findIndex(gearFree); if (i < 0) return false; state.gear[i] = { n: x.n, p: x.p === "brawl" || PROF_NAME[x.p] ? x.p : "", d: String(x.d || ""), i: String(x.j || ""), l: String(x.l || ""), t: x.t || "", c: false }; return true; }
-    if (x.k === "armour" || x.k === "helm" || x.k === "shield") { state[x.k] = { n: x.n, p: String(x.d || ""), l: String(x.l || ""), c: false }; return true; }
+    if (x.k === "weapon") { var i = state.gear.findIndex(gearFree); if (i < 0) return false; state.gear[i] = { n: x.n, p: x.p === "brawl" || PROF_NAME[x.p] ? x.p : "", d: String(x.d || ""), i: String(x.j || ""), l: String(x.l || ""), t: x.t || "", c: false, b: x.b || "", ok: !!x.ok }; return true; }
+    if (x.k === "armour" || x.k === "helm" || x.k === "shield") { state[x.k] = { n: x.n, p: String(x.d || ""), l: String(x.l || ""), c: false }; if (x.k === "shield") { state.shield.b = x.b || ""; state.shield.ok = !!x.ok; } return true; }
     var j = state.travel.findIndex(function (y) { return !y.trim(); }); if (j < 0) return false;
     var sk = (x.s || []).filter(function (k) { return SKILL_NAME[k]; }).map(function (k) { return SKILL_NAME[k]; }); state.travel[j] = x.n + (x.t ? ": " + x.t : "") + (sk.length ? " (" + sk.join(" or ") + ")" : ""); return true;
   }
@@ -605,12 +612,13 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
   }
   function pickGear(k, v) {
     if (!v) return; if (k === "item" && v === "own") { document.getElementById("it-own").hidden = false; document.getElementById("it-n").focus(); return; } document.getElementById("it-own").hidden = true;
-    if (v === "own") { var tgt = k === "weapon" ? state.gear.find(gearFree) : state[k]; if (k !== "weapon") { tgt.n = tgt.p = tgt.l = ""; } tgt.c = true; paint(); touch(); var f = document.querySelector('[data-k="' + (k === "weapon" ? "gear." + state.gear.indexOf(tgt) : k) + '.n"]'); if (f) f.focus(); return; }
+    if (v === "own") { var tgt = k === "weapon" ? state.gear.find(gearFree) : state[k]; if (k !== "weapon") { tgt.n = tgt.p = tgt.l = ""; } tgt.c = true; tgt.b = ""; tgt.ok = false; paint(); touch(); var f = document.querySelector('[data-k="' + (k === "weapon" ? "gear." + state.gear.indexOf(tgt) : k) + '.n"]'); if (f) f.focus(); return; }
     if (v === "none") { undoable("Taken off.", function () { state[k] = { n: "", p: "", l: "", c: false }; }); return; }
     var x = v.indexOf("x:") === 0 ? madeItems(k).filter(function (y) { return "x:" + y.i === v; })[0] : null;
     if (!x && k === "weapon") { var w = ARMS[v] || BRAWL[v]; x = { k: k, n: v, p: w[0], d: w[1], j: w[2], l: w[3], t: w[4] }; }
     if (!x && PRESETS[k]) { var a = PRESETS[k].filter(function (y) { return y[0] === v; })[0]; x = { k: k, n: a[0], d: a[1], l: a[2] }; }
     if (!x && k === "item") x = { k: "item", n: v };
+    if (x && (x.k === "weapon" || x.k === "shield") && barred(x.n, x.b)) { toast("Your people can't use that. Your Loremaster can still give you one.", true); paint(); return; }
     if (x) undoable("Added.", function () { takeItem(x); });
   }
   /* ---------- a finished hero is mostly for reading ---------- */
@@ -897,7 +905,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     var cf = closeFit();
     return '<div class="btnrow">' + act("hit", "Take it", "", !state.hit) + act("knock", lvKb() ? "Already knocked back" : "Knocked back (" + Math.ceil(state.hit / 2) + ")", "", !state.hit || lvKb()) + '</div><p class="note">Being knocked back halves the loss, once a round, but costs your next main action.</p>' +
       '<div class="roll"><div class="rl"><b>Protection</b><span>Against a Piercing Blow. The target is the weapon\'s Injury' + (cf ? ". Close-fitting: add 2" : "") + '</span></div><div class="rd"><b>' + (protTotal() ? protTotal() + "d + Feat" : "Feat only") + '</b></div></div>' +
-      '<p class="note">Foes attack against your Parry: <b>' + (parryTotal() + lvParry()) + '</b>' + (lvParry() ? ", with +" + lvParry() + " for Fend Off this round" : "") + '.</p>' +
+      '<p class="note">Foes attack against your Parry: <b>' + (parryTotal() + lvParry()) + '</b>' + (lvParry() ? ", with +" + lvParry() + " for Fend Off this round" : "") + '.</p>' + (LV && lvTab && lvTab.fight && state.shield.n.trim() ? '<p class="note">' + (shieldOff() ? "<b>Your shield is down,</b> because both hands are busy." : "Your shield is up, and counted.") + ' <button type="button" class="actbtn sm" data-lv="shld">' + (shieldOff() ? "Put it back up" : "Both hands are busy") + '</button></p>' : "") +
       (state.wounded ? '<p class="note warnline"><b>You are already Wounded.</b> A second Wound drops you to 0 Endurance, and you are dying.</p>' : act("wound", "I failed: I'm Wounded")) +
       '<p class="note"><b>New Wound:</b> roll a Feat die. \u16a0: clear it a few hours after the fight. 1\u201310: that many days to heal. Eye: 0 Endurance and dying. A dying hero needs a Healing roll within about an hour.</p>';
   };
@@ -1527,6 +1535,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     var mine = t.foes.filter(function (f) { return f.o === LV.id && f.h !== "Down"; }), picked = lvPicked(); if (picked && picked.h === "Down") { lvFoe = ""; state.foeParry = 0; }
     if (!lvFoe && mine.length === 1) lvFoe = mine[0].i;
     if (!refOn()) closeRef();
+    if (state.nosh && (!t.fight || (t.fight.id && LV.fid !== t.fight.id))) { state.nosh = false; touch(); }
     if (t.fight) {
       countEngaged(); tellPick();
       if (LV.ck !== t.fight.key) { if (state.name.trim() && tab !== "create" && (t.fight.id ? LV.fid !== t.fight.id : !LV.ck)) toFight = true; LV.fid = t.fight.id || 0; LV.down = LV.kb && LV.kb === LV.ck ? 1 : 0; LV.ck = t.fight.key; lvSave(); }
@@ -1732,11 +1741,16 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     },
     cres: function (d, n) { return q_(n.intro ? "Your introduction succeeded" : "A success!") + '<p>How many Tengwar did you roll?</p><div class="btnrow three">' + [0, 1, 2, 3].map(function (x) { return b_("cn:" + x, x === 3 ? "3+" : String(x)); }).join("") + '</div>' + b_("done", "Cancel"); }
   };
+  function grip(two, name) {
+    if (!state.shield.n.trim() || two === state.nosh) return; state.nosh = two; paint(); touch();
+    toast(two ? (name || "That") + " takes both hands, so your shield doesn't count until you put it back up." : "Your shield is up again.");
+  }
   function startAttack(gi) {
       var foe = lvPicked(), g = state.gear[gi] || (gi === -2 ? { n: "Fists", d: "1", i: "", t: "" } : { n: "Dagger", d: "2", i: "14", t: "" }); if (!foe) return; if (standsBack(foe) === "busy") { toast(foe.n + " is standing back. You can't reach it while you're fighting another foe.", true); return; }
+      var wasDown = state.nosh; grip(bothHands(g), g.n);
       var alt = /(\d+)\D+(\d+)/.exec(String(g.i || "")), far = lvTab.fight && (lvTab.fight.v || state.stance === "Rearward"), P = { swords: 2, spears: 3 };
       var best = Math.max.apply(0, PROFS.map(function (p) { return state.prof[p[0]]; }));
-      lvTell("aim", { f: fightKey(), foe: foe.i }); lvLocal({ k: "atk", ill: foeIll(foe.i), g: g, rank: g.p && g.p !== "brawl" ? state.prof[g.p] : best - 1, hope: 0, foe: foe, w: g.n, dmg: iv(g.d) || 1, inj: alt ? alt[1] : String(g.i || ""), alt: alt && !far ? alt[2] : "", one: alt ? alt[1] : "", fists: gi === -2, far: ranged(g) || (thrown(g) && far), fendBy: far || ranged(g) ? 0 : P[g.p] || 1, fend: 0, thrust: 0, shield: !far && !!state.shield.n.trim() && !/2-handed/i.test(g.t), pBy: ({ swords: 1, bows: 2, spears: 3 })[g.p] || (gi === -1 ? 1 : 0), keen: /keen/i.test(g.t), hb: state.str + (has(state, "Dour-handed") ? 1 : 0) + (/2-handed/i.test(g.t) ? 1 : 0) });
+      lvTell("aim", { f: fightKey(), foe: foe.i }); lvLocal({ k: "atk", wasDown: wasDown, ill: foeIll(foe.i), g: g, rank: g.p && g.p !== "brawl" ? state.prof[g.p] : best - 1, hope: 0, foe: foe, w: g.n, dmg: iv(g.d) || 1, inj: alt ? alt[1] : String(g.i || ""), alt: alt && !far ? alt[2] : "", one: alt ? alt[1] : "", fists: gi === -2, far: ranged(g) || (thrown(g) && far), fendBy: far || ranged(g) ? 0 : P[g.p] || 1, fend: 0, thrust: 0, shield: !far && !!state.shield.n.trim() && !bothHands(g), pBy: ({ swords: 1, bows: 2, spears: 3 })[g.p] || (gi === -1 ? 1 : 0), keen: /keen/i.test(g.t), hb: state.str + (has(state, "Dour-handed") ? 1 : 0) + (/2-handed/i.test(g.t) ? 1 : 0) });
   }
   async function doFlee() { if (await confirmSheet({ q: "Leave the fight?", sub: "Your friends carry on without you.", yes: "Get away", no: "Stay and fight" })) { lvTell("flee", { f: fightKey() }); toast("You got away."); } }
   function lvLocal(o) { if (lvNow) return; lvNow = o; lvShow(); }
@@ -1770,7 +1784,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     }
     if (a === "ar") { undoable("Fatigue reduced.", function () { state.fatigue = Math.max(0, state.fatigue - state.vigour - num(v)); }); return lvFinish(); }
     if (a === "gift") {
-      var gx = n.d.x || {}; if (v === "1") { var gs = JSON.stringify(state); if (!takeItem(gx)) { toast(gx.k === "weapon" ? "You already carry six weapons. Remove one under Gear first." : "Your pack is full. Remove something under Gear first.", true); return; } paint(); touch(); }
+      var gx = n.d.x || {}; if (v === "1") { var gs = JSON.stringify(state); if (!takeItem(Object.assign({}, gx, { ok: true }))) { toast(gx.k === "weapon" ? "You already carry six weapons. Remove one under Gear first." : "Your pack is full. Remove something under Gear first.", true); return; } paint(); touch(); }
       lvTell("took", { n: String(gx.n || "").slice(0, 60), ok: v === "1" }); return lvFinish(v === "1" ? gx.n + " is on your Gear page." : "Left behind.");
     }
     if (a === "pf") { lvFoe = v; var pf = lvPicked(); state.foeParry = pf ? Math.max(0, +pf.p || 0) : 0; countEngaged(); tellPick(); paint(); lsSave(); lvShow(); return; }
@@ -1808,19 +1822,21 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
       if (lvTab.free) { lvWhisperGo(id, "ok"); return lvFinish(); }
       lvTell("wask", { w: id, to: to.map(function (x) { return x.n; }).join(", ") }); return lvFinish("Waiting for your Loremaster.");
     }
-    if (a === "fend" || a === "thrust") { var fb = document.querySelector('#lvh [data-lv="' + a + '"]'); if (a === "fend") { n.fend += n.fendBy; fb.textContent = "Fend Off: +" + n.fend + " Parry (tap for more)"; } else { n.thrust = n.thrust ? 0 : 1; } fb.setAttribute("aria-pressed", a === "fend" || !!n.thrust); return; }
-    if (a === "two") { n.two = !n.two; n.hb += n.two ? 1 : -1; document.getElementById("di").value = n.two ? n.alt : n.one; document.querySelector('#lvh [data-lv="two"]').setAttribute("aria-pressed", n.two); var hv = document.querySelector('#lvh [data-lv="heavy"]'); if (hv) hv.textContent = "Heavy Blow: +" + n.hb + " damage"; return; }
+    if (a === "two" && !n.two && n.thrust) { toast("You used your shield in this attack, so one hand is taken.", true); return; }
+    if (a === "thrust" && n.two && !n.thrust) { toast("Both hands are on your weapon, so you can't use your shield.", true); return; }
+    if (a === "two") { n.two = !n.two; grip(n.two, n.w + " held that way"); n.hb += n.two ? 1 : -1; document.getElementById("di").value = n.two ? n.alt : n.one; document.querySelector('#lvh [data-lv="two"]').setAttribute("aria-pressed", n.two); var hv = document.querySelector('#lvh [data-lv="heavy"]'); if (hv) hv.textContent = "Heavy Blow: +" + n.hb + " damage"; return; }
     if (a === "tn") {
       var ally = document.querySelector("#lvh input[name=ally]:checked"); if (n.s === "athletics" && !ally) { toast("Pick who you are protecting.", true); return; }
       lvTell("task", { f: fightKey(), s: n.s, n: +v, who: ally ? ally.value : "", foe: n.s === "riddle" ? (dullFoe() || {}).i || "" : "" }); if (n.s === "scan") { LV.aim = { n: 1 + +v, k: lvTab.fight ? lvTab.fight.key : 0 }; lvSave(); } paint(); return lvFinish(n.s === "scan" ? "Aimed. Your next shot from Rearward gains " + (1 + +v) + "d." : "Your Loremaster has it.");
     }
     if (a === "ahope") { state.hopeCur = Math.max(0, state.hopeCur + (n.hope ? 1 : 0) - (+v ? 1 : 0)); n.hope = +v; paint(); touch(); lvShow(); return; }
-    if (a === "acancel") { if (n.hope) { state.hopeCur += 1; paint(); touch(); } return lvFinish(); }
+    if (a === "acancel") { if (state.nosh !== !!n.wasDown) { state.nosh = !!n.wasDown; paint(); touch(); } if (n.hope) { state.hopeCur += 1; paint(); touch(); } return lvFinish(); }
     if (a === "miss") { lvTell("acted", { how: "miss", foe: n.foe.i, f: fightKey() }); if (n.far) LV.aim = null; lvSave(); paint(); return lvFinish("Missed. Your Loremaster knows."); }
     if (a === "ah") { n.k = "dmg"; n.teng = +v; n.left = +v === 3 ? 99 : +v; n.pAmt = n.pBy + (has(state, "Dour-handed") ? 1 : 0); n.padd = 0; lvShow(); return; }
     if (a === "heavy" || a === "fend" || a === "pierce" || (a === "thrust" && !n.thrust)) { if (n.left < 1) { toast("You've used all your Tengwar.", true); return; } n.left -= 1; } else if (a === "thrust") n.left += 1;
     if (document.getElementById("dleft") && n.k === "dmg") document.getElementById("dleft").textContent = tengLeft(n);
     if (a === "pierce") { n.padd += n.pAmt; var pb = document.querySelector('#lvh [data-lv="pierce"]'); pb.textContent = pierceTxt(n); pb.setAttribute("aria-pressed", "true"); return; }
+    if (a === "fend" || a === "thrust") { var fb = document.querySelector('#lvh [data-lv="' + a + '"]'); if (a === "fend") { n.fend += n.fendBy; fb.textContent = "Fend Off: +" + n.fend + " Parry (tap for more)"; } else { n.thrust = n.thrust ? 0 : 1; } fb.setAttribute("aria-pressed", a === "fend" || !!n.thrust); return; }
     if (a === "heavy") { var e = document.getElementById("dn"); e.value = num(iv(e.value), 200) + n.hb; return; }
     if (a === "dsend") { lvTell("dmg", { f: fightKey(), foe: n.foe.i, w: n.w, d: num(iv(document.getElementById("dn").value), 200), i: !n.fists && v === "p" ? num(iv(document.getElementById("di").value), 40) || 1 : 0, j: n.fists ? 0 : num(iv(document.getElementById("di").value), 40), fend: n.fend, thrust: n.thrust }); if (n.fend) LV.par = { n: lvParry() + n.fend, k: lvTab.fight ? lvTab.fight.key : 0 }; if (n.far) LV.aim = null; lvSave(); paint(); return lvFinish("Sent. Your Loremaster will apply it."); }
     if (a === "cn") { lvTell("council", { intro: n.intro ? 1 : 0, ok: 1, n: +v }); return lvFinish("Counted."); }
@@ -1836,6 +1852,7 @@ select.box { appearance: none; background-image: linear-gradient(45deg, transpar
     else if (a.indexOf("task:") === 0) lvLocal({ k: "task", s: a.slice(5) });
     else if (a === "flee0") { if (state.stance === "Rearward") doFlee(); else lvLocal({ k: "fleeroll" }); }
     else if (a === "flee") doFlee();
+    else if (a === "shld") grip(!state.nosh, "What you're holding");
     else if (a === "go:atk") lvLocal({ k: "pickatk", key: fightKey() }); else if (a.indexOf("go:task:") === 0) lvLocal({ k: "dotask", s: a.slice(8) }); else if (a === "go:other") lvLocal({ k: "other" });
     else if (a === "go:pass") { lvTell("acted", { how: "pass", f: fightKey() }); toast("You're not shooting."); }
     else if (a === "jot") lvLocal({ k: "jot" });
